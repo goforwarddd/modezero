@@ -1,0 +1,137 @@
+---
+// Teaching: Avi, Douceur, booking him, and the online course that is being filmed.
+import Base from '~/layouts/Base.astro';
+import Logo from '~/components/Logo.astro';
+import Img from '~/components/Img.astro';
+import BookingForm from '~/components/BookingForm.astro';
+import { site } from '~/data/site';
+import { course } from '~/data/teaching';
+
+// rendered per visit so the booking form can show its answer without JavaScript too
+export const prerender = false;
+
+const joined = Astro.url.searchParams.get('joined') === '1';
+const price = (p: number) => `€${Number.isInteger(p) ? p : p.toFixed(2)}`;
+---
+
+<Base
+  title="Teaching | Douceur with Avi"
+  description="Avi teaches Douceur, urban kiz and tarraxa at schools and festivals. Book him for a workshop, and hear first when his online Douceur course opens."
+  light="dou"
+  imageAlt="Douceur, taught by Avi of Mode Zero"
+>
+  <section class="mode page" data-light="dou">
+    <div class="inner cols end">
+      <div class="text">
+        <h1 class="wordmark douceur">
+          <span class="sr">Teaching: Douceur with Avi</span>
+          <Logo name="douceur" />
+        </h1>
+        <p class="big lead">Douceur means softness</p>
+        <p class="copy lead">It is the soft side of kizomba: grounded feet, a calm embrace, breathing together. Avi teaches it.</p>
+        <p class="links">
+          <a class="btn" href="#book">Book Avi</a>
+          <a href="#course">The online course</a>
+        </p>
+      </div>
+      <div class="hero-portrait">
+        <Img
+          class="portrait"
+          mediaKey="avi/7594"
+          alt="Avi in a suede jacket, hand at his chin, looking down"
+          eager
+          sizes="(min-width:900px) 40vw, 90vw"
+          data-speed="-0.04"
+        />
+      </div>
+    </div>
+  </section>
+
+  <section class="mode tight" aria-labelledby="avi-title">
+    <div class="inner cols center">
+      <div class="portraits">
+        <Img class="portrait" mediaKey="avi/7611" alt="Avi crouching in a black shirt and yellow sneakers" sizes="(min-width:900px) 22vw, 45vw" />
+        <Img class="portrait" mediaKey="avi/7553" alt="Avi standing in a dark suit" sizes="(min-width:900px) 22vw, 45vw" />
+      </div>
+      <div class="text">
+        <h2 class="mid" id="avi-title">Avi</h2>
+        <p class="copy wide lead">
+          Avinash, Avi for short, started dancing kizomba in early 2015. He was noticed in the Mode Zero classes, joined the team,
+          and has been teaching since late 2017.
+        </p>
+        <p class="copy wide">
+          Since then he has taught in Russia, Ukraine, Norway, Sweden and the Netherlands: urban kiz, tarraxa and Douceur.
+        </p>
+        <p class="fine">Portraits by {site.portraitCredit}.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="book" class="mode" aria-labelledby="book-title">
+    <div class="inner cols">
+      <div class="text">
+        <h2 class="mid" id="book-title">Book Avi</h2>
+        <p class="copy lead">For a workshop, a festival, weekly classes or a private class. Tell us what you have in mind and we will answer by email.</p>
+        <div class="stack lead">
+          <div class="wide">
+            <Img
+              mediaKey="douceur/wall"
+              alt="Two people in white Douceur Mode shirts standing by a panelled wall in warm lamp light"
+              sizes="(min-width:900px) 38vw, 100vw"
+            />
+          </div>
+        </div>
+      </div>
+      <BookingForm />
+    </div>
+  </section>
+
+  <section id="course" class="mode" aria-labelledby="course-title">
+    <div class="inner cols">
+      <div class="text">
+        <h2 class="mid" id="course-title">The online course is being filmed</h2>
+        <p class="copy lead">Avi is filming a Douceur course in short lessons, to follow at home at your own pace. The first lessons are done.</p>
+        {
+          course.showPrices && (
+            <p class="copy">
+              {price(course.monthly)} a month or {price(course.yearly)} a year. The first {course.trialDays} days are free.
+            </p>
+          )
+        }
+        <form class="form inline-form lead" method="post" action="/api/notify/" data-form>
+          <div class="field">
+            <label for="nf-email">Your email</label>
+            <input id="nf-email" name="email" type="email" autocomplete="email" required maxlength="200" />
+          </div>
+          <div class="field trap" aria-hidden="true">
+            <label for="nf-website">Leave this empty</label>
+            <input id="nf-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+          <button class="btn" type="submit">Tell me when it opens</button>
+          <p class="form-status" role="status" data-status>{joined && 'You are on the list. We will email you when the course opens.'}</p>
+        </form>
+        <p class="fine">We only use your address to tell you the course is open.</p>
+      </div>
+      <div>
+        <h3 class="sub">Filmed so far</h3>
+        <ul class="list lead">
+          {
+            course.inside.flatMap((part) =>
+              part.lessons.map((lesson) => (
+                <li>
+                  <span class="part">{part.part}</span>
+                  {lesson}
+                </li>
+              )),
+            )
+          }
+        </ul>
+        <div class="stack lead">
+          <div class="wide" data-speed="-0.03">
+            <Img mediaKey="douceur/stool" alt="A man in black sitting on a stool against a plaster wall" sizes="(min-width:900px) 56vw, 100vw" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>

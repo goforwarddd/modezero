@@ -1,0 +1,44 @@
+---
+// "Playlist of the week" from Mode Zero's SoundCloud. Without JavaScript each volume is a plain
+// link to SoundCloud. With it, the volume plays on the page: SoundCloud's own player is loaded
+// only after someone presses play (nothing from SoundCloud loads before that), and it is driven
+// from this list. If the browser refuses to start the sound, SoundCloud's player is shown instead.
+import { playlists } from '~/data/playlists';
+import { site } from '~/data/site';
+---
+
+<section id="playlists" class="mode shift" data-light="zero" aria-labelledby="playlists-title">
+  <div class="inner cols">
+    <div class="text">
+      <h2 class="big" id="playlists-title">Playlist of the week</h2>
+      <p class="copy lead">The music from our floors, volume by volume. Pick a number to listen here.</p>
+      <p class="links">
+        <a href={site.social.soundcloud} rel="noopener">Mode Zero on SoundCloud</a>
+      </p>
+    </div>
+    <div class="player" data-player>
+      <ol class="vols">
+        {
+          playlists.map((p) => (
+            <li>
+              <a class="vol" href={p.url} rel="noopener" data-playlist={p.url}>
+                <span class="vol-num">
+                  <span class="sr">Volume </span>
+                  {p.vol}
+                </span>
+                <span class="vol-state" data-idle="Play">Play</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+      <div class="now" hidden>
+        <button type="button" class="plain" data-prev>Previous track</button>
+        <p class="now-title" aria-live="polite"></p>
+        <button type="button" class="plain" data-next>Next track</button>
+        <div class="now-bar" aria-hidden="true"><span></span></div>
+      </div>
+      <div class="sc-frame" data-frame></div>
+    </div>
+  </div>
+</section>

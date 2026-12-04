@@ -1,0 +1,94 @@
+---
+// Invite: the party, four times a year. The next edition and its tickets come live from CM.com.
+import Base from '~/layouts/Base.astro';
+import Logo from '~/components/Logo.astro';
+import Img from '~/components/Img.astro';
+import Frame from '~/components/Frame.astro';
+import Gallery from '~/components/Gallery.astro';
+import Tickets from '~/components/Tickets.astro';
+import { site } from '~/data/site';
+import { invite } from '~/data/invite';
+import { nextEvent } from '~/lib/cm';
+import { getEnv } from '~/lib/env';
+import { mediaIn } from '~/lib/media';
+import { eventLd } from '~/lib/seo';
+import { shortDate, today } from '~/lib/time';
+
+export const prerender = false;
+
+const edition = await nextEvent('invite');
+const typed = invite.next && invite.next.date >= today().iso ? invite.next : null;
+// CM_SHOP_EMBED=1 opens the shop in a window on this page; without it the button opens the shop in a new tab
+const embed = getEnv('CM_SHOP_EMBED') === '1';
+
+const clipAlt = [
+  'Film clip of a couple dancing close in violet light',
+  'Film clip of a couple dancing in pink light among the crowd',
+  'Film clip of a couple dancing under draped ceiling lamps',
+  'Film clip of the dance floor seen from the back of the room',
+  'Film clip of a couple holding hands as they dance',
+  'Film clip of a woman on the dance floor in front of a neon sign',
+];
+---
+
+<Base
+  title="Invite | The kizomba party, four times a year"
+  description="Invite is Mode Zero's party: four nights a year, one room, one long night of kizomba. See the next edition, get tickets and look back at past nights."
+  light="inv"
+  imageAlt="Invite, the kizomba party by Mode Zero"
+  schema={[eventLd(edition, '/invite/')]}
+>
+  <section class="mode flush" data-light="inv">
+    <div class="band top">
+      <Img
+        mediaKey="hero/inv-door"
+        alt="Looking through an open doorway lined with light bulbs onto a full dance floor"
+        eager
+        sizes="100vw"
+        data-speed="0.1"
+      />
+      <div class="veil"></div>
+      <h1 class="wordmark">
+        <span class="sr">Invite</span>
+        <Logo name="invite" />
+      </h1>
+    </div>
+    <div class="inner">
+      <div class="cols even">
+        <div class="text">
+          <p class="big">Four nights a year</p>
+          <p class="copy lead">Invite is the party. Four nights a year, one room, one long night of kizomba.</p>
+        </div>
+        <Tickets event={edition} manual={typed} embed={embed} instagram={site.social.inviteInstagram} brand="Invite" />
+      </div>
+    </div>
+  </section>
+
+  <section class="mode tight" aria-label="Invite on film">
+    <div class="film">
+      {invite.clips.map((n, i) => <Frame clip={n} alt={clipAlt[i] ?? 'Film clip from Invite'} speed={i % 2 ? 0.04 : -0.04} />)}
+    </div>
+  </section>
+
+  <section class="mode tight" aria-labelledby="past-title">
+    <div class="inner">
+      <h2 class="mid" id="past-title">Past editions</h2>
+      <div class="lead">
+        {
+          invite.editions.map((e) => {
+            const when = shortDate(e.date);
+            return (
+              <div class="set">
+                <div class="set-head">
+                  <h3 class="sub">{[e.name, when].filter(Boolean).join(', ')}</h3>
+                  <p>{[e.venue, `Photos by ${site.photoCredit}`].filter(Boolean).join('. ')}</p>
+                </div>
+                <Gallery keys={mediaIn(`invite/${e.folder}`)} label={`Invite, ${when}`} credit={site.photoCredit} />
+              </div>
+            );
+          })
+        }
+      </div>
+    </div>
+  </section>
+</Base>

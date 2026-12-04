@@ -1,0 +1,16 @@
+# Copy to .dev.vars for local development (never commit .dev.vars).
+# CM.com ticketing: the product token of the Mode Zero account (header X-CM-ProductToken).
+CM_PRODUCT_TOKEN=
+# Show one sample Invite edition while there is no token (local preview only).
+CM_MOCK=1
+# How CM.com gives ticket prices: "euros" (24.5) or "cents" (2450). Prices stay hidden until this is set.
+CM_PRICE_UNIT=
+# Set to 1 to open the CM.com shop in a window on the Invite page instead of a new tab (test it with a real shop first).
+CM_SHOP_EMBED=
+# A long random word of your own; the webhook address in CM.com then ends with ?key=<that word>.
+CM_WEBHOOK_KEY=
+# Mail for the booking form (resend.com, with modezero.nl verified).
+RESEND_API_KEY=
+# Optional: a Supabase project that keeps booking requests and the course waiting list.
+SUPABASE_URL=
+SUPABASE_SECRET_KEY=

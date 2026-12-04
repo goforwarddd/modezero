@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "modezero",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS"
+  },
+  "observability": { "enabled": true },
+  // Variables added in the Cloudflare dashboard (for example SUPABASE_URL) stay when the repo deploys.
+  "keep_vars": true,
+  // Plain settings. Secrets (CM_PRODUCT_TOKEN, CM_WEBHOOK_KEY, RESEND_API_KEY, SUPABASE_SECRET_KEY) are added
+  // in the Cloudflare dashboard or with `npx wrangler secret put NAME`, never here.
+  "vars": {
+    "CM_API_BASE": "https://api.cm.com/ticketing/v1",
+    "CONTACT_TO": "info@modezero.nl",
+    "BOOKINGS_TO": "bookings@modezero.nl",
+    "CONTACT_FROM": "Mode Zero <website@modezero.nl>"
+  }
+}

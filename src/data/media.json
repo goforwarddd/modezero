@@ -1,0 +1,1160 @@
+{
+  "afterworkz/oct-001": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/oct-001-640.webp",
+      "1280": "/media/afterworkz/oct-001-1280.webp",
+      "1800": "/media/afterworkz/oct-001-1800.webp"
+    }
+  },
+  "afterworkz/oct-003": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/oct-003-640.webp",
+      "1280": "/media/afterworkz/oct-003-1280.webp",
+      "1800": "/media/afterworkz/oct-003-1800.webp"
+    }
+  },
+  "afterworkz/oct-014": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/oct-014-640.webp",
+      "1280": "/media/afterworkz/oct-014-1280.webp",
+      "1800": "/media/afterworkz/oct-014-1800.webp"
+    }
+  },
+  "afterworkz/oct-020": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/oct-020-640.webp",
+      "1280": "/media/afterworkz/oct-020-1280.webp",
+      "1800": "/media/afterworkz/oct-020-1800.webp"
+    }
+  },
+  "afterworkz/oct-027": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(56 40 40)",
+    "src": {
+      "640": "/media/afterworkz/oct-027-640.webp",
+      "1280": "/media/afterworkz/oct-027-1280.webp",
+      "1800": "/media/afterworkz/oct-027-1800.webp"
+    }
+  },
+  "afterworkz/oct-029": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/oct-029-640.webp",
+      "1280": "/media/afterworkz/oct-029-1280.webp",
+      "1800": "/media/afterworkz/oct-029-1800.webp"
+    }
+  },
+  "afterworkz/oct-033": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/oct-033-640.webp",
+      "1280": "/media/afterworkz/oct-033-1280.webp",
+      "1800": "/media/afterworkz/oct-033-1800.webp"
+    }
+  },
+  "afterworkz/oct-035": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/oct-035-640.webp",
+      "1280": "/media/afterworkz/oct-035-1280.webp",
+      "1800": "/media/afterworkz/oct-035-1800.webp"
+    }
+  },
+  "afterworkz/oct-039": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/oct-039-640.webp",
+      "1280": "/media/afterworkz/oct-039-1280.webp",
+      "1800": "/media/afterworkz/oct-039-1800.webp"
+    }
+  },
+  "afterworkz/oct-046": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/oct-046-640.webp",
+      "1280": "/media/afterworkz/oct-046-1280.webp",
+      "1800": "/media/afterworkz/oct-046-1800.webp"
+    }
+  },
+  "afterworkz/oct-057": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/oct-057-640.webp",
+      "1280": "/media/afterworkz/oct-057-1280.webp",
+      "1800": "/media/afterworkz/oct-057-1800.webp"
+    }
+  },
+  "afterworkz/sep-001": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/sep-001-640.webp",
+      "1280": "/media/afterworkz/sep-001-1280.webp",
+      "1800": "/media/afterworkz/sep-001-1800.webp"
+    }
+  },
+  "afterworkz/sep-008": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/sep-008-640.webp",
+      "1280": "/media/afterworkz/sep-008-1280.webp",
+      "1800": "/media/afterworkz/sep-008-1800.webp"
+    }
+  },
+  "afterworkz/sep-016": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/sep-016-640.webp",
+      "1280": "/media/afterworkz/sep-016-1280.webp",
+      "1800": "/media/afterworkz/sep-016-1800.webp"
+    }
+  },
+  "afterworkz/sep-021": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/sep-021-640.webp",
+      "1280": "/media/afterworkz/sep-021-1280.webp",
+      "1800": "/media/afterworkz/sep-021-1800.webp"
+    }
+  },
+  "afterworkz/sep-026": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/sep-026-640.webp",
+      "1280": "/media/afterworkz/sep-026-1280.webp",
+      "1800": "/media/afterworkz/sep-026-1800.webp"
+    }
+  },
+  "afterworkz/sep-036": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/sep-036-640.webp",
+      "1280": "/media/afterworkz/sep-036-1280.webp",
+      "1800": "/media/afterworkz/sep-036-1800.webp"
+    }
+  },
+  "afterworkz/sep-041": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/sep-041-640.webp",
+      "1280": "/media/afterworkz/sep-041-1280.webp",
+      "1800": "/media/afterworkz/sep-041-1800.webp"
+    }
+  },
+  "afterworkz/sep-053": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/sep-053-640.webp",
+      "1280": "/media/afterworkz/sep-053-1280.webp",
+      "1800": "/media/afterworkz/sep-053-1800.webp"
+    }
+  },
+  "afterworkz/sep-061": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/sep-061-640.webp",
+      "1280": "/media/afterworkz/sep-061-1280.webp",
+      "1800": "/media/afterworkz/sep-061-1800.webp"
+    }
+  },
+  "afterworkz/sep-066": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/sep-066-640.webp",
+      "1280": "/media/afterworkz/sep-066-1280.webp",
+      "1800": "/media/afterworkz/sep-066-1800.webp"
+    }
+  },
+  "afterworkz/sep-068": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/sep-068-640.webp",
+      "1280": "/media/afterworkz/sep-068-1280.webp",
+      "1800": "/media/afterworkz/sep-068-1800.webp"
+    }
+  },
+  "archive/1748": {
+    "width": 1067,
+    "height": 1600,
+    "ratio": 0.6669,
+    "color": "rgb(56 72 56)",
+    "src": {
+      "480": "/media/archive/1748-480.webp",
+      "960": "/media/archive/1748-960.webp"
+    }
+  },
+  "archive/2018": {
+    "width": 1067,
+    "height": 1600,
+    "ratio": 0.6669,
+    "color": "rgb(248 248 248)",
+    "src": {
+      "480": "/media/archive/2018-480.webp",
+      "960": "/media/archive/2018-960.webp"
+    }
+  },
+  "archive/2023": {
+    "width": 1600,
+    "height": 1067,
+    "ratio": 1.4995,
+    "color": "rgb(8 8 8)",
+    "src": {
+      "480": "/media/archive/2023-480.webp",
+      "960": "/media/archive/2023-960.webp"
+    }
+  },
+  "archive/2209": {
+    "width": 1067,
+    "height": 1600,
+    "ratio": 0.6669,
+    "color": "rgb(24 24 24)",
+    "src": {
+      "480": "/media/archive/2209-480.webp",
+      "960": "/media/archive/2209-960.webp"
+    }
+  },
+  "archive/9132": {
+    "width": 1600,
+    "height": 1067,
+    "ratio": 1.4995,
+    "color": "rgb(24 24 40)",
+    "src": {
+      "480": "/media/archive/9132-480.webp",
+      "960": "/media/archive/9132-960.webp"
+    }
+  },
+  "archive/banner": {
+    "width": 1243,
+    "height": 496,
+    "ratio": 2.506,
+    "color": "rgb(248 248 232)",
+    "src": {
+      "480": "/media/archive/banner-480.webp",
+      "960": "/media/archive/banner-960.webp"
+    }
+  },
+  "archive/class": {
+    "width": 1600,
+    "height": 1067,
+    "ratio": 1.4995,
+    "color": "rgb(248 248 248)",
+    "src": {
+      "480": "/media/archive/class-480.webp",
+      "960": "/media/archive/class-960.webp"
+    }
+  },
+  "archive/quincy": {
+    "width": 1067,
+    "height": 1600,
+    "ratio": 0.6669,
+    "color": "rgb(232 232 248)",
+    "src": {
+      "480": "/media/archive/quincy-480.webp",
+      "960": "/media/archive/quincy-960.webp"
+    }
+  },
+  "archive/teachers": {
+    "width": 1600,
+    "height": 1069,
+    "ratio": 1.4967,
+    "color": "rgb(248 248 248)",
+    "src": {
+      "480": "/media/archive/teachers-480.webp",
+      "960": "/media/archive/teachers-960.webp"
+    }
+  },
+  "avi/7553": {
+    "width": 1602,
+    "height": 2400,
+    "ratio": 0.6675,
+    "color": "rgb(248 248 248)",
+    "src": {
+      "480": "/media/avi/7553-480.webp",
+      "960": "/media/avi/7553-960.webp",
+      "1600": "/media/avi/7553-1600.webp"
+    }
+  },
+  "avi/7578": {
+    "width": 1602,
+    "height": 2400,
+    "ratio": 0.6675,
+    "color": "rgb(248 248 248)",
+    "src": {
+      "480": "/media/avi/7578-480.webp",
+      "960": "/media/avi/7578-960.webp",
+      "1600": "/media/avi/7578-1600.webp"
+    }
+  },
+  "avi/7594": {
+    "width": 1602,
+    "height": 2400,
+    "ratio": 0.6675,
+    "color": "rgb(248 248 248)",
+    "src": {
+      "480": "/media/avi/7594-480.webp",
+      "960": "/media/avi/7594-960.webp",
+      "1600": "/media/avi/7594-1600.webp"
+    }
+  },
+  "avi/7611": {
+    "width": 1602,
+    "height": 2400,
+    "ratio": 0.6675,
+    "color": "rgb(248 248 248)",
+    "src": {
+      "480": "/media/avi/7611-480.webp",
+      "960": "/media/avi/7611-960.webp",
+      "1600": "/media/avi/7611-1600.webp"
+    }
+  },
+  "douceur/pair": {
+    "width": 1920,
+    "height": 1080,
+    "ratio": 1.7778,
+    "color": "rgb(8 8 8)",
+    "src": {
+      "800": "/media/douceur/pair-800.webp",
+      "1280": "/media/douceur/pair-1280.webp",
+      "1920": "/media/douceur/pair-1920.webp"
+    }
+  },
+  "douceur/stool": {
+    "width": 1920,
+    "height": 1080,
+    "ratio": 1.7778,
+    "color": "rgb(136 136 120)",
+    "src": {
+      "800": "/media/douceur/stool-800.webp",
+      "1280": "/media/douceur/stool-1280.webp",
+      "1920": "/media/douceur/stool-1920.webp"
+    }
+  },
+  "douceur/wall": {
+    "width": 2400,
+    "height": 1603,
+    "ratio": 1.4972,
+    "color": "rgb(8 8 8)",
+    "src": {
+      "800": "/media/douceur/wall-800.webp",
+      "1280": "/media/douceur/wall-1280.webp",
+      "2000": "/media/douceur/wall-2000.webp"
+    }
+  },
+  "frames/aw-1": {
+    "width": 580,
+    "height": 1032,
+    "ratio": 0.562,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "360": "/media/frames/aw-1-360.webp",
+      "580": "/media/frames/aw-1-580.webp"
+    }
+  },
+  "frames/aw-2": {
+    "width": 580,
+    "height": 1032,
+    "ratio": 0.562,
+    "color": "rgb(56 40 40)",
+    "src": {
+      "360": "/media/frames/aw-2-360.webp",
+      "580": "/media/frames/aw-2-580.webp"
+    }
+  },
+  "frames/aw-3": {
+    "width": 580,
+    "height": 1032,
+    "ratio": 0.562,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "360": "/media/frames/aw-3-360.webp",
+      "580": "/media/frames/aw-3-580.webp"
+    }
+  },
+  "frames/aw-4": {
+    "width": 580,
+    "height": 1032,
+    "ratio": 0.562,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "360": "/media/frames/aw-4-360.webp",
+      "580": "/media/frames/aw-4-580.webp"
+    }
+  },
+  "frames/aw-5": {
+    "width": 580,
+    "height": 1032,
+    "ratio": 0.562,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "360": "/media/frames/aw-5-360.webp",
+      "580": "/media/frames/aw-5-580.webp"
+    }
+  },
+  "frames/inv-1": {
+    "width": 900,
+    "height": 1600,
+    "ratio": 0.5625,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "360": "/media/frames/inv-1-360.webp",
+      "580": "/media/frames/inv-1-580.webp",
+      "810": "/media/frames/inv-1-810.webp"
+    }
+  },
+  "frames/inv-2": {
+    "width": 900,
+    "height": 1600,
+    "ratio": 0.5625,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "360": "/media/frames/inv-2-360.webp",
+      "580": "/media/frames/inv-2-580.webp",
+      "810": "/media/frames/inv-2-810.webp"
+    }
+  },
+  "hero/aw-room": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "800": "/media/hero/aw-room-800.webp",
+      "1280": "/media/hero/aw-room-1280.webp",
+      "1800": "/media/hero/aw-room-1800.webp"
+    }
+  },
+  "hero/inv-door": {
+    "width": 2400,
+    "height": 1600,
+    "ratio": 1.5,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "800": "/media/hero/inv-door-800.webp",
+      "1280": "/media/hero/inv-door-1280.webp",
+      "1920": "/media/hero/inv-door-1920.webp",
+      "2400": "/media/hero/inv-door-2400.webp"
+    }
+  },
+  "invite/2026-02/047": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-02/047-640.webp",
+      "1280": "/media/invite/2026-02/047-1280.webp",
+      "1800": "/media/invite/2026-02/047-1800.webp"
+    }
+  },
+  "invite/2026-02/054": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-02/054-640.webp",
+      "1280": "/media/invite/2026-02/054-1280.webp",
+      "1800": "/media/invite/2026-02/054-1800.webp"
+    }
+  },
+  "invite/2026-02/061": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-02/061-640.webp",
+      "1280": "/media/invite/2026-02/061-1280.webp",
+      "1800": "/media/invite/2026-02/061-1800.webp"
+    }
+  },
+  "invite/2026-02/069": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-02/069-640.webp",
+      "1280": "/media/invite/2026-02/069-1280.webp",
+      "1800": "/media/invite/2026-02/069-1800.webp"
+    }
+  },
+  "invite/2026-02/083": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-02/083-640.webp",
+      "1280": "/media/invite/2026-02/083-1280.webp",
+      "1800": "/media/invite/2026-02/083-1800.webp"
+    }
+  },
+  "invite/2026-02/105": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-02/105-640.webp",
+      "1280": "/media/invite/2026-02/105-1280.webp",
+      "1800": "/media/invite/2026-02/105-1800.webp"
+    }
+  },
+  "invite/2026-02/134": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-02/134-640.webp",
+      "1280": "/media/invite/2026-02/134-1280.webp",
+      "1800": "/media/invite/2026-02/134-1800.webp"
+    }
+  },
+  "invite/2026-02/185": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-02/185-640.webp",
+      "1280": "/media/invite/2026-02/185-1280.webp",
+      "1800": "/media/invite/2026-02/185-1800.webp"
+    }
+  },
+  "invite/2026-02/192": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-02/192-640.webp",
+      "1280": "/media/invite/2026-02/192-1280.webp",
+      "1800": "/media/invite/2026-02/192-1800.webp"
+    }
+  },
+  "invite/2026-02/200": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-02/200-640.webp",
+      "1280": "/media/invite/2026-02/200-1280.webp",
+      "1800": "/media/invite/2026-02/200-1800.webp"
+    }
+  },
+  "invite/2026-02/207": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-02/207-640.webp",
+      "1280": "/media/invite/2026-02/207-1280.webp",
+      "1800": "/media/invite/2026-02/207-1800.webp"
+    }
+  },
+  "invite/2026-02/229": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-02/229-640.webp",
+      "1280": "/media/invite/2026-02/229-1280.webp",
+      "1800": "/media/invite/2026-02/229-1800.webp"
+    }
+  },
+  "invite/2026-02/243": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-02/243-640.webp",
+      "1280": "/media/invite/2026-02/243-1280.webp",
+      "1800": "/media/invite/2026-02/243-1800.webp"
+    }
+  },
+  "invite/2026-02/251": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-02/251-640.webp",
+      "1280": "/media/invite/2026-02/251-1280.webp",
+      "1800": "/media/invite/2026-02/251-1800.webp"
+    }
+  },
+  "invite/2026-08/001": {
+    "width": 2400,
+    "height": 1600,
+    "ratio": 1.5,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-08/001-640.webp",
+      "1280": "/media/invite/2026-08/001-1280.webp",
+      "1920": "/media/invite/2026-08/001-1920.webp"
+    }
+  },
+  "invite/2026-08/006": {
+    "width": 2400,
+    "height": 1600,
+    "ratio": 1.5,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-08/006-640.webp",
+      "1280": "/media/invite/2026-08/006-1280.webp",
+      "1920": "/media/invite/2026-08/006-1920.webp"
+    }
+  },
+  "invite/2026-08/012": {
+    "width": 2400,
+    "height": 1600,
+    "ratio": 1.5,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-08/012-640.webp",
+      "1280": "/media/invite/2026-08/012-1280.webp",
+      "1920": "/media/invite/2026-08/012-1920.webp"
+    }
+  },
+  "invite/2026-08/017": {
+    "width": 2400,
+    "height": 1600,
+    "ratio": 1.5,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-08/017-640.webp",
+      "1280": "/media/invite/2026-08/017-1280.webp",
+      "1920": "/media/invite/2026-08/017-1920.webp"
+    }
+  },
+  "invite/2026-08/023": {
+    "width": 2400,
+    "height": 1600,
+    "ratio": 1.5,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-08/023-640.webp",
+      "1280": "/media/invite/2026-08/023-1280.webp",
+      "1920": "/media/invite/2026-08/023-1920.webp"
+    }
+  },
+  "invite/2026-08/028": {
+    "width": 2400,
+    "height": 1600,
+    "ratio": 1.5,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-08/028-640.webp",
+      "1280": "/media/invite/2026-08/028-1280.webp",
+      "1920": "/media/invite/2026-08/028-1920.webp"
+    }
+  },
+  "invite/2026-08/044": {
+    "width": 2400,
+    "height": 1600,
+    "ratio": 1.5,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-08/044-640.webp",
+      "1280": "/media/invite/2026-08/044-1280.webp",
+      "1920": "/media/invite/2026-08/044-1920.webp"
+    }
+  },
+  "invite/2026-08/050": {
+    "width": 2400,
+    "height": 1600,
+    "ratio": 1.5,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-08/050-640.webp",
+      "1280": "/media/invite/2026-08/050-1280.webp",
+      "1920": "/media/invite/2026-08/050-1920.webp"
+    }
+  },
+  "invite/2026-08/077": {
+    "width": 2400,
+    "height": 1600,
+    "ratio": 1.5,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-08/077-640.webp",
+      "1280": "/media/invite/2026-08/077-1280.webp",
+      "1920": "/media/invite/2026-08/077-1920.webp"
+    }
+  },
+  "invite/2026-08/082": {
+    "width": 2400,
+    "height": 1600,
+    "ratio": 1.5,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-08/082-640.webp",
+      "1280": "/media/invite/2026-08/082-1280.webp",
+      "1920": "/media/invite/2026-08/082-1920.webp"
+    }
+  },
+  "invite/2026-08/087": {
+    "width": 2400,
+    "height": 1600,
+    "ratio": 1.5,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-08/087-640.webp",
+      "1280": "/media/invite/2026-08/087-1280.webp",
+      "1920": "/media/invite/2026-08/087-1920.webp"
+    }
+  },
+  "invite/2026-08/109": {
+    "width": 2400,
+    "height": 1600,
+    "ratio": 1.5,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-08/109-640.webp",
+      "1280": "/media/invite/2026-08/109-1280.webp",
+      "1920": "/media/invite/2026-08/109-1920.webp"
+    }
+  },
+  "invite/2026-08/141": {
+    "width": 2400,
+    "height": 1600,
+    "ratio": 1.5,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-08/141-640.webp",
+      "1280": "/media/invite/2026-08/141-1280.webp",
+      "1920": "/media/invite/2026-08/141-1920.webp"
+    }
+  },
+  "invite/2026-08/152": {
+    "width": 2400,
+    "height": 1600,
+    "ratio": 1.5,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-08/152-640.webp",
+      "1280": "/media/invite/2026-08/152-1280.webp",
+      "1920": "/media/invite/2026-08/152-1920.webp"
+    }
+  },
+  "invite/2026-08/163": {
+    "width": 2400,
+    "height": 1600,
+    "ratio": 1.5,
+    "color": "rgb(24 24 24)",
+    "src": {
+      "640": "/media/invite/2026-08/163-640.webp",
+      "1280": "/media/invite/2026-08/163-1280.webp",
+      "1920": "/media/invite/2026-08/163-1920.webp"
+    }
+  },
+  "invite/2026-08/168": {
+    "width": 2400,
+    "height": 1600,
+    "ratio": 1.5,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-08/168-640.webp",
+      "1280": "/media/invite/2026-08/168-1280.webp",
+      "1920": "/media/invite/2026-08/168-1920.webp"
+    }
+  },
+  "invite/2026-08/174": {
+    "width": 2400,
+    "height": 1600,
+    "ratio": 1.5,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-08/174-640.webp",
+      "1280": "/media/invite/2026-08/174-1280.webp",
+      "1920": "/media/invite/2026-08/174-1920.webp"
+    }
+  },
+  "invite/2026-11/007": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-11/007-640.webp",
+      "1280": "/media/invite/2026-11/007-1280.webp",
+      "1800": "/media/invite/2026-11/007-1800.webp"
+    }
+  },
+  "invite/2026-11/023": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-11/023-640.webp",
+      "1280": "/media/invite/2026-11/023-1280.webp",
+      "1800": "/media/invite/2026-11/023-1800.webp"
+    }
+  },
+  "invite/2026-11/029": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-11/029-640.webp",
+      "1280": "/media/invite/2026-11/029-1280.webp",
+      "1800": "/media/invite/2026-11/029-1800.webp"
+    }
+  },
+  "invite/2026-11/045": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-11/045-640.webp",
+      "1280": "/media/invite/2026-11/045-1280.webp",
+      "1800": "/media/invite/2026-11/045-1800.webp"
+    }
+  },
+  "invite/2026-11/068": {
+    "width": 1799,
+    "height": 1032,
+    "ratio": 1.7432,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-11/068-640.webp",
+      "1280": "/media/invite/2026-11/068-1280.webp",
+      "1799": "/media/invite/2026-11/068-1799.webp"
+    }
+  },
+  "invite/2026-11/079": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-11/079-640.webp",
+      "1280": "/media/invite/2026-11/079-1280.webp",
+      "1800": "/media/invite/2026-11/079-1800.webp"
+    }
+  },
+  "invite/2026-11/095": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-11/095-640.webp",
+      "1280": "/media/invite/2026-11/095-1280.webp",
+      "1800": "/media/invite/2026-11/095-1800.webp"
+    }
+  },
+  "invite/2026-11/117": {
+    "width": 1799,
+    "height": 1032,
+    "ratio": 1.7432,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-11/117-640.webp",
+      "1280": "/media/invite/2026-11/117-1280.webp",
+      "1799": "/media/invite/2026-11/117-1799.webp"
+    }
+  },
+  "invite/2026-11/145": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-11/145-640.webp",
+      "1280": "/media/invite/2026-11/145-1280.webp",
+      "1800": "/media/invite/2026-11/145-1800.webp"
+    }
+  },
+  "invite/2026-11/151": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-11/151-640.webp",
+      "1280": "/media/invite/2026-11/151-1280.webp",
+      "1800": "/media/invite/2026-11/151-1800.webp"
+    }
+  },
+  "invite/2026-11/163": {
+    "width": 1799,
+    "height": 1032,
+    "ratio": 1.7432,
+    "color": "rgb(24 24 24)",
+    "src": {
+      "640": "/media/invite/2026-11/163-640.webp",
+      "1280": "/media/invite/2026-11/163-1280.webp",
+      "1799": "/media/invite/2026-11/163-1799.webp"
+    }
+  },
+  "invite/2026-11/175": {
+    "width": 1799,
+    "height": 1032,
+    "ratio": 1.7432,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-11/175-640.webp",
+      "1280": "/media/invite/2026-11/175-1280.webp",
+      "1799": "/media/invite/2026-11/175-1799.webp"
+    }
+  },
+  "invite/2026-11/186": {
+    "width": 1799,
+    "height": 1032,
+    "ratio": 1.7432,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/2026-11/186-640.webp",
+      "1280": "/media/invite/2026-11/186-1280.webp",
+      "1799": "/media/invite/2026-11/186-1799.webp"
+    }
+  },
+  "nabrasa/001": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/nabrasa/001-640.webp",
+      "1280": "/media/nabrasa/001-1280.webp",
+      "1800": "/media/nabrasa/001-1800.webp"
+    }
+  },
+  "nabrasa/004": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/nabrasa/004-640.webp",
+      "1280": "/media/nabrasa/004-1280.webp",
+      "1800": "/media/nabrasa/004-1800.webp"
+    }
+  },
+  "nabrasa/006": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/nabrasa/006-640.webp",
+      "1280": "/media/nabrasa/006-1280.webp",
+      "1800": "/media/nabrasa/006-1800.webp"
+    }
+  },
+  "nabrasa/008": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/nabrasa/008-640.webp",
+      "1280": "/media/nabrasa/008-1280.webp",
+      "1800": "/media/nabrasa/008-1800.webp"
+    }
+  },
+  "nabrasa/035": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/nabrasa/035-640.webp",
+      "1280": "/media/nabrasa/035-1280.webp",
+      "1800": "/media/nabrasa/035-1800.webp"
+    }
+  },
+  "nabrasa/036": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/nabrasa/036-640.webp",
+      "1280": "/media/nabrasa/036-1280.webp",
+      "1800": "/media/nabrasa/036-1800.webp"
+    }
+  },
+  "nabrasa/039": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/nabrasa/039-640.webp",
+      "1280": "/media/nabrasa/039-1280.webp",
+      "1800": "/media/nabrasa/039-1800.webp"
+    }
+  },
+  "nabrasa/044": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/nabrasa/044-640.webp",
+      "1280": "/media/nabrasa/044-1280.webp",
+      "1800": "/media/nabrasa/044-1800.webp"
+    }
+  },
+  "nabrasa/045": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/nabrasa/045-640.webp",
+      "1280": "/media/nabrasa/045-1280.webp",
+      "1800": "/media/nabrasa/045-1800.webp"
+    }
+  },
+  "nabrasa/050": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/nabrasa/050-640.webp",
+      "1280": "/media/nabrasa/050-1280.webp",
+      "1800": "/media/nabrasa/050-1800.webp"
+    }
+  },
+  "posters/invite-1": {
+    "width": 720,
+    "height": 1280,
+    "ratio": 0.5625,
+    "color": "rgb(8 8 24)",
+    "src": {
+      "360": "/media/posters/invite-1-360.webp",
+      "720": "/media/posters/invite-1-720.webp"
+    }
+  },
+  "posters/invite-2": {
+    "width": 720,
+    "height": 1280,
+    "ratio": 0.5625,
+    "color": "rgb(8 8 24)",
+    "src": {
+      "360": "/media/posters/invite-2-360.webp",
+      "720": "/media/posters/invite-2-720.webp"
+    }
+  },
+  "posters/invite-3": {
+    "width": 720,
+    "height": 1280,
+    "ratio": 0.5625,
+    "color": "rgb(8 8 8)",
+    "src": {
+      "360": "/media/posters/invite-3-360.webp",
+      "720": "/media/posters/invite-3-720.webp"
+    }
+  },
+  "posters/invite-4": {
+    "width": 720,
+    "height": 1280,
+    "ratio": 0.5625,
+    "color": "rgb(24 8 24)",
+    "src": {
+      "360": "/media/posters/invite-4-360.webp",
+      "720": "/media/posters/invite-4-720.webp"
+    }
+  },
+  "posters/invite-5": {
+    "width": 720,
+    "height": 1280,
+    "ratio": 0.5625,
+    "color": "rgb(8 8 8)",
+    "src": {
+      "360": "/media/posters/invite-5-360.webp",
+      "720": "/media/posters/invite-5-720.webp"
+    }
+  },
+  "posters/invite-6": {
+    "width": 720,
+    "height": 1280,
+    "ratio": 0.5625,
+    "color": "rgb(8 8 8)",
+    "src": {
+      "360": "/media/posters/invite-6-360.webp",
+      "720": "/media/posters/invite-6-720.webp"
+    }
+  }
+}

@@ -1,0 +1,59 @@
+---
+// Privacy and cookies: what this site actually does with data. Written to match the build;
+// Mode Zero should read it and add its company details before the site goes live.
+import Base from '~/layouts/Base.astro';
+import { site } from '~/data/site';
+---
+
+<Base title="Privacy and cookies" description="What modezero.nl stores about you, what it does not, and how to have it removed.">
+  <section class="mode page">
+    <div class="inner">
+      <div class="prose">
+        <h1 class="mid">Privacy and cookies</h1>
+        <p>
+          This page explains what happens with your data on modezero.nl. The short version: the site does not track you, and we
+          only receive what you send us yourself.
+        </p>
+
+        <h2>Cookies and tracking</h2>
+        <p>
+          This site sets no tracking cookies and uses no advertising or analytics scripts. The typeface and the photos are served
+          from our own address. Your browser remembers one thing for the length of your visit: that you have already seen the
+          opening animation, so it does not play twice.
+        </p>
+
+        <h2>Forms</h2>
+        <p>
+          When you send a booking request for Avi, we receive your name, your email address and whatever you write. When you join
+          the list for the online course, we receive your email address. We use these only to answer you or to tell you the course
+          is open. To slow down spam, the site keeps a scrambled fingerprint of the internet address a form was sent from. It
+          cannot be turned back into your address.
+        </p>
+
+        <h2>Tickets</h2>
+        <p>
+          Tickets are sold in the shop of CM.com, our ticket partner. CM.com handles your order and payment under its own privacy
+          statement, and gives us the order details we need to let you in.
+        </p>
+
+        <h2>Music</h2>
+        <p>
+          The playlists come from SoundCloud. Nothing is loaded from SoundCloud until you press play. From that moment SoundCloud
+          can see your visit and may set its own cookies, as described in its privacy policy.
+        </p>
+
+        <h2>Hosting and email</h2>
+        <p>
+          The site runs on Cloudflare, which keeps short technical logs to keep the site safe and fast. Emails from our forms are
+          sent through Resend.
+        </p>
+
+        <h2>Your rights</h2>
+        <p>
+          You can ask us what we hold about you, and have it corrected or removed. Write to
+          <a href={`mailto:${site.email}`}>{site.email}</a> and we will take care of it.
+        </p>
+      </div>
+    </div>
+  </section>
+</Base>

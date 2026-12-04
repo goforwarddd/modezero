@@ -1,0 +1,53 @@
+---
+// The end of every page: back to black, with the handwriting as a sign-off.
+import Hand from './Hand.astro';
+import ForwardddCredit from './ForwardddCredit.astro';
+import { site } from '~/data/site';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="foot" id="contact" data-light="zero">
+  <div class="inner">
+    <div class="foot-hand"><Hand /></div>
+    <div class="foot-cols">
+      <div>
+        <h2>Write to us</h2>
+        <ul>
+          <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
+          <li>
+            <a href={`mailto:${site.bookings}`}>{site.bookings}</a>
+            <span class="note">to book Avi</span>
+          </li>
+          <li>
+            <a href={`mailto:${site.events}`}>{site.events}</a>
+            <span class="note">about our nights</span>
+          </li>
+        </ul>
+      </div>
+      <div>
+        <h2>Follow</h2>
+        <ul>
+          <li><a href={site.social.instagram} rel="noopener">Mode Zero on Instagram</a></li>
+          <li><a href={site.social.afterworkzInstagram} rel="noopener">Afterworkz on Instagram</a></li>
+          <li><a href={site.social.afterworkzFacebook} rel="noopener">Afterworkz on Facebook</a></li>
+          <li><a href={site.social.inviteInstagram} rel="noopener">Invite on Instagram</a></li>
+          <li><a href={site.social.soundcloud} rel="noopener">Mode Zero on SoundCloud</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Pages</h2>
+        <ul>
+          {site.nav.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+          <li><a href="/code-of-conduct/">Code of conduct</a></li>
+          <li><a href="/privacy/">Privacy</a></li>
+          <li><a href="/terms/">Terms</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-base">
+      <p>© {year} Mode Zero. Event photos by {site.photoCredit}.</p>
+      <ForwardddCredit />
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,28 @@
+---
+// One 9:16 frame: a still from media-src/frames/, or a film clip from public/video/ with its poster.
+// `speed` lets it drift a little against the scroll (positive = slower than the page).
+import Img from './Img.astro';
+import { media, srcset } from '~/lib/media';
+
+interface Props {
+  /** A key from the media manifest, for a still. */
+  still?: string;
+  /** The number of a clip: public/video/invite-N.mp4 with media-src/posters/invite-N. */
+  clip?: number;
+  alt: string;
+  speed?: number;
+  sizes?: string;
+}
+
+const { still, clip, alt, speed, sizes = '(min-width:900px) 20vw, 45vw' } = Astro.props;
+const poster = clip ? media(`posters/invite-${clip}`) : undefined;
+---
+
+<div class="frame" data-speed={speed}>
+  {still && <Img mediaKey={still} alt={alt} sizes={sizes} />}
+  {
+    clip && (
+      <video muted loop playsinline preload="none" poster={poster ? srcset(poster).largest : undefined} src={`/video/invite-${clip}.mp4`} aria-label={alt} />
+    )
+  }
+</div>

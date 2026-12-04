@@ -1,0 +1,22 @@
+---
+// The terms and conditions are Mode Zero's own document (public/tac.pdf), carried over from the old site.
+import Base from '~/layouts/Base.astro';
+import { site } from '~/data/site';
+---
+
+<Base title="Terms and conditions" description="The terms and conditions of Mode Zero, as a PDF.">
+  <section class="mode page">
+    <div class="inner">
+      <div class="prose">
+        <h1 class="mid">Terms and conditions</h1>
+        <p>Our terms and conditions are one document of four pages.</p>
+        <p class="actions">
+          <a class="btn" href="/tac.pdf">Open the terms (PDF)</a>
+        </p>
+        <p>
+          Questions about them? Write to <a href={`mailto:${site.email}`}>{site.email}</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+</Base>

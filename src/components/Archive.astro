@@ -1,0 +1,39 @@
+---
+// A small pile of prints from the years before. A tap puts the top one at the back;
+// while it is on screen it also turns over by itself every few seconds (not with reduced motion).
+import Img from './Img.astro';
+import { media } from '~/lib/media';
+
+const prints = [
+  { key: 'archive/banner', alt: 'A large group of dancers posing in front of harbour cranes' },
+  { key: 'archive/2023', alt: 'The team posing on and around an old train' },
+  { key: 'archive/class', alt: 'Two teachers showing a step in a bright studio' },
+  { key: 'archive/teachers', alt: 'Four dancers walking through a white tiled hall' },
+  { key: 'archive/9132', alt: 'Five dancers walking across a rooftop at dusk' },
+  { key: 'archive/1748', alt: 'A man sitting and a woman standing on a wooden jetty' },
+  { key: 'archive/2209', alt: 'A man and a woman in white tops against a patterned wall' },
+  { key: 'archive/2018', alt: 'A woman and a man in matching yellow shirts' },
+  { key: 'archive/quincy', alt: 'A dancer in a white shirt with his hand on his forehead' },
+];
+// a fixed, slightly uneven set of angles, so the pile looks put down by hand
+const tilt = [-3.5, 2.5, -1.5, 4, -2.5, 1.5, -4, 3, -1];
+// every print fits inside the square: wide ones by their width, tall ones by their height
+const FIT = 86;
+const width = (key: string) => {
+  const ratio = media(key)?.ratio ?? 1;
+  return ratio >= 1 ? FIT : +(FIT * ratio).toFixed(1);
+};
+---
+
+<div class="pile" data-pile>
+  <ul>
+    {
+      prints.map((p, i) => (
+        <li class="print" style={`--tilt:${tilt[i % tilt.length]}deg;--w:${width(p.key)}%;z-index:${prints.length - i}`}>
+          <Img mediaKey={p.key} alt={p.alt} sizes="(min-width:900px) 420px, 78vw" />
+        </li>
+      ))
+    }
+  </ul>
+  <button type="button" class="plain pile-next" data-pile-next>Next photo</button>
+</div>

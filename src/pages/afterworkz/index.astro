@@ -1,0 +1,156 @@
+---
+// Afterworkz: the Tuesday social. Details that are not confirmed yet stay off the page
+// until they are filled in in src/data/afterworkz.ts.
+import Base from '~/layouts/Base.astro';
+import Logo from '~/components/Logo.astro';
+import Mark from '~/components/Mark.astro';
+import Img from '~/components/Img.astro';
+import Frame from '~/components/Frame.astro';
+import Gallery from '~/components/Gallery.astro';
+import { site } from '~/data/site';
+import { afterworkz as a } from '~/data/afterworkz';
+import { nextAfterworkz } from '~/lib/afterworkz';
+import { nextEvent } from '~/lib/cm';
+import { eventLd } from '~/lib/seo';
+
+export const prerender = false;
+
+const night = nextAfterworkz();
+const event = await nextEvent('afterworkz');
+const special = night.special;
+const venue = special?.venue || [a.venue.name, a.venue.address].filter(Boolean).join(', ');
+const hours = a.doors ? (a.until ? `from ${a.doors} to ${a.until}` : `from ${a.doors}`) : '';
+---
+
+<Base
+  title="Afterworkz | The Tuesday kizomba social in Rotterdam"
+  description="Afterworkz is Mode Zero's weekday social: kizomba every Tuesday in Rotterdam. Come straight from work and stay for one more song."
+  light="aw"
+  imageAlt="Afterworkz, the Tuesday kizomba social in Rotterdam"
+  schema={[eventLd(event, '/afterworkz/')]}
+>
+  <section class="mode flush" data-light="aw">
+    <div class="band top">
+      <Img mediaKey="hero/aw-room" alt="A full dance floor between concrete pillars, lit amber and red" eager sizes="100vw" data-speed="0.1" />
+      <div class="veil"></div>
+      <h1 class="wordmark">
+        <span class="sr">Afterworkz</span>
+        <Logo name="afterworkz" />
+      </h1>
+    </div>
+    <div class="inner">
+      <div class="cols">
+        <div class="text">
+          <p class="big">Every Tuesday</p>
+          <p class="when" data-mark>
+            <span>{night.label}</span>
+            <Mark kind="circle" />
+          </p>
+          {special?.title && <p class="sub">{special.title}</p>}
+          <p class="copy">The weekday social in Rotterdam. Come straight from work, dance kizomba, and stay for one more song.</p>
+          {special?.note && <p class="copy">{special.note}</p>}
+          {
+            event?.shopUrl && !event.soldOut && (
+              <p class="actions">
+                <a class="btn" href={event.shopUrl} target="_blank" rel="noopener">
+                  Get tickets
+                </a>
+              </p>
+            )
+          }
+        </div>
+        <div class="frames three">
+          <Frame still="frames/aw-3" alt="A woman in a yellow top smiling at her dance partner" speed={-0.05} />
+          <Frame still="frames/aw-5" alt="A couple dancing with their foreheads almost touching" speed={0.07} />
+          <Frame still="frames/aw-1" alt="Two people dancing in a close embrace under warm amber light" speed={-0.1} />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mode tight" aria-labelledby="night-title">
+    <div class="inner cols">
+      <h2 class="mid" id="night-title">The night</h2>
+      <div>
+        <dl class="facts">
+          <dt>When</dt>
+          <dd>Every Tuesday{hours && `, ${hours}`}</dd>
+          <dt>Where</dt>
+          <dd>
+            {
+              venue ? (
+                a.venue.mapUrl && !special?.venue ? (
+                  <a href={a.venue.mapUrl} rel="noopener">
+                    {venue}
+                  </a>
+                ) : (
+                  venue
+                )
+              ) : (
+                a.city
+              )
+            }
+          </dd>
+          {
+            a.entry && (
+              <>
+                <dt>Entry</dt>
+                <dd>{a.entry}</dd>
+              </>
+            )
+          }
+          <dt>Dance</dt>
+          <dd>Kizomba, social dancing all night</dd>
+        </dl>
+        {!venue && <p class="fine">Check Afterworkz on Instagram for this week's place and time.</p>}
+        <p class="links">
+          <a href={site.social.afterworkzInstagram} rel="noopener">Afterworkz on Instagram</a>
+          <a href={site.social.afterworkzFacebook} rel="noopener">Afterworkz on Facebook</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="mode tight" aria-labelledby="photos-title">
+    <div class="inner">
+      <h2 class="sr" id="photos-title">Photos</h2>
+      {
+        a.galleries.map((set) => (
+          <div class="set">
+            <div class="set-head">
+              <h3 class="sub">{set.title}</h3>
+              <p>Photos by {site.photoCredit}</p>
+            </div>
+            <Gallery keys={set.keys.map((k) => `afterworkz/${k}`)} label={`Afterworkz, ${set.title}`} credit={site.photoCredit} />
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section id="na-brasa" class="mode flush" data-light="gold" aria-labelledby="nabrasa-title">
+    <div class="band low">
+      <Img mediaKey="nabrasa/044" alt="The sun setting over the sea behind dune grass" sizes="100vw" data-speed="0.08" />
+      <div class="veil"></div>
+    </div>
+    <div class="inner">
+      <div class="cols">
+        <h2 class="big" id="nabrasa-title">Na Brasa</h2>
+        <div>
+          <p class="copy wide">
+            In summer Afterworkz sometimes moves to the beach. At Na Brasa the sun goes down on one side and the dancing goes on
+            on the other.
+          </p>
+          <p class="fine">Photos from {a.nabrasa.shot}, by {site.photoCredit}.</p>
+        </div>
+      </div>
+      <div class="set lead">
+        <Gallery
+          keys={a.nabrasa.keys.filter((k) => k !== '044').map((k) => `nabrasa/${k}`)}
+          label="Afterworkz at Na Brasa"
+          credit={site.photoCredit}
+        />
+      </div>
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,21 @@
+---
+import Base from '~/layouts/Base.astro';
+import Mark from '~/components/Mark.astro';
+import { site } from '~/data/site';
+---
+
+<Base title="Page not found" description="This page does not exist on modezero.nl." noindex>
+  <section class="mode page">
+    <div class="inner">
+      <h1 class="big">Nobody is dancing here</h1>
+      <p class="when line" data-mark>
+        <span>This page does not exist, or it has moved.</span>
+        <Mark kind="underline" />
+      </p>
+      <p class="links">
+        <a class="btn" href="/">Go to the home page</a>
+        {site.nav.map((item) => <a href={item.href}>{item.label}</a>)}
+      </p>
+    </div>
+  </section>
+</Base>

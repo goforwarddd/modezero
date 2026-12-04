@@ -1,0 +1,30 @@
+// Teaching: Avi, bookings, and the online course that is being filmed.
+
+export const avi = {
+  name: 'Avinash',
+  short: 'Avi',
+  // Facts from the old site's artist page. TODO (Avi): replace with his own words.
+  facts: [
+    'Started dancing kizomba in early 2015',
+    'Teaching since late 2017',
+    'Has taught in Russia, Ukraine, Norway, Sweden and the Netherlands',
+    'Urban kiz, tarraxa and Douceur',
+  ],
+  portraits: ['avi/7578', 'avi/7611', 'avi/7553'],
+};
+
+export const bookingKinds = ['Workshop', 'Festival', 'Weekly classes', 'Private class', 'Something else'];
+
+export const course = {
+  // Names taken from the lesson files filmed so far.
+  inside: [
+    { part: 'Module 2', lessons: ['Breathing together'] },
+    { part: 'Module 3', lessons: ['Grounding: feet, knees, the floor', 'The basic counting'] },
+    { part: 'Dictionary', lessons: ['Box breath', 'Reset step', 'Croissant'] },
+  ],
+  // Planned prices. They only show on the site when `showPrices` is true.
+  showPrices: false,
+  monthly: 24.95,
+  yearly: 199,
+  trialDays: 10,
+};

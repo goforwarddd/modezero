@@ -1,0 +1,1235 @@
+/* Mode Zero
+   The idea: Mode Zero is the room with the lights off, and each mode is a light.
+   Black and chalk at rest. Colour only ever arrives as light, sampled from Mode Zero's own photos:
+   amber for Afterworkz, red and violet for Invite, plaster and daylight for Douceur.
+   One typeface (Jost, close to the wordmarks) plus a second voice: the handwriting and three
+   chalk marks. Layout is built from 9:16 frames, phone first.
+
+   The light itself is three custom properties (--base, --g1, --g2) that src/scripts/site.ts mixes
+   while you scroll. Text is chalk on dark light and ink on bright light (--fg). */
+
+@property --fg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f2eee6;
+}
+@property --on-fg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #000;
+}
+@view-transition {
+  navigation: auto;
+}
+
+:root {
+  --chalk: #f2eee6;
+  --ink: #1a1612;
+  --fg: #f2eee6;
+  --on-fg: #000;
+  --base: rgb(0 0 0);
+  --g1: rgb(0 0 0);
+  --g2: rgb(0 0 0);
+  --rule: color-mix(in srgb, var(--fg) 28%, transparent);
+  --font: 'Jost Variable', 'Futura', 'Century Gothic', 'Avenir Next', sans-serif;
+  --gut: clamp(18px, 5vw, 72px);
+  --ease: cubic-bezier(0.5, 0, 0.3, 1);
+  color-scheme: dark;
+  transition:
+    --fg 0.35s ease,
+    --on-fg 0.35s ease;
+}
+html.on-light {
+  --fg: #1a1612;
+  --on-fg: #f2eee6;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: #000;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+fieldset {
+  margin: 0;
+}
+img,
+video,
+svg {
+  display: block;
+  max-width: 100%;
+}
+img,
+video {
+  height: auto;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+}
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+::selection {
+  background: var(--fg);
+  color: var(--on-fg);
+}
+[hidden] {
+  display: none !important;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip {
+  position: fixed;
+  z-index: 50;
+  left: 12px;
+  top: -80px;
+  padding: 0.7em 1em;
+  background: var(--chalk);
+  color: #000;
+}
+.skip:focus {
+  top: 12px;
+}
+
+/* The light behind everything */
+#light {
+  position: fixed;
+  z-index: -1;
+  inset: 0 0 auto 0;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+  background:
+    radial-gradient(120vmax 95vmax at 92% 8%, var(--g1), transparent 62%),
+    radial-gradient(115vmax 90vmax at 0% 100%, var(--g2), transparent 60%),
+    var(--base);
+}
+
+/* The chalk marks */
+.mark {
+  position: absolute;
+  max-width: none;
+  overflow: visible;
+  pointer-events: none;
+}
+.mark path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1 1.2;
+  stroke-dashoffset: 1.05;
+  transition: stroke-dashoffset 0.9s var(--ease);
+}
+.on .mark path,
+.mark.on path {
+  stroke-dashoffset: 0;
+}
+
+/* ── The bar ─────────────────────────────────────────────────────────────── */
+#bar {
+  position: fixed;
+  z-index: 20;
+  inset: 0 0 auto 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: clamp(8px, 1.3vw, 16px) var(--gut);
+  color: var(--fg);
+  transition:
+    transform 0.45s var(--ease),
+    opacity 0.7s ease;
+}
+#bar.stuck {
+  background: var(--base);
+}
+#bar.away {
+  transform: translateY(-102%);
+}
+#bar .logo {
+  flex: none;
+  width: clamp(74px, 8.4vw, 112px);
+  padding: 8px 0;
+}
+#bar .logo svg {
+  width: 100%;
+  height: auto;
+}
+#bar nav {
+  display: flex;
+  gap: clamp(12px, 2.6vw, 36px);
+  font-size: clamp(0.94rem, 1.1vw, 1.05rem);
+  letter-spacing: 0.01em;
+}
+#bar nav a {
+  padding: 11px 0;
+  text-decoration: none;
+}
+#bar nav a:hover,
+#bar nav a[aria-current] {
+  text-decoration: underline;
+}
+/* on the home page the bar waits for the handwriting */
+.home #bar {
+  opacity: 0;
+}
+.home.intro-done #bar,
+.home.scrolled #bar {
+  opacity: 1;
+}
+
+/* ── Type ────────────────────────────────────────────────────────────────── */
+.big {
+  font-size: clamp(2.6rem, 7.4vw, 6.25rem);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.mid {
+  font-size: clamp(1.9rem, 4.2vw, 3.4rem);
+  font-weight: 300;
+  line-height: 1.06;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.sub {
+  font-size: clamp(1.2rem, 1.9vw, 1.6rem);
+  font-weight: 400;
+  line-height: 1.25;
+}
+.copy {
+  max-width: 34ch;
+  font-size: clamp(1.0625rem, 1.35vw, 1.28rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.copy.wide {
+  max-width: 46ch;
+}
+.copy + .copy {
+  margin-top: 1em;
+}
+.lead {
+  margin-top: 1.6em;
+}
+.fine {
+  max-width: 52ch;
+  margin-top: 1.4em;
+  font-size: 0.94rem;
+  opacity: 0.8;
+}
+.when {
+  position: relative;
+  display: inline-block;
+  margin: 1.3em 0 0.9em;
+  padding: 0.2em 0.1em;
+  font-size: clamp(1.2rem, 2vw, 1.7rem);
+}
+.when .mark-circle {
+  left: -13%;
+  top: -40%;
+  width: 126%;
+  height: 180%;
+}
+.when.line {
+  padding: 0 0 0.35em;
+}
+.when.line .mark {
+  left: -2%;
+  top: auto;
+  bottom: -0.1em;
+  width: 104%;
+  height: 0.7em;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 30px;
+  margin-top: 1.7em;
+  font-size: clamp(1rem, 1.2vw, 1.15rem);
+}
+.links a {
+  padding: 6px 0;
+}
+.actions {
+  margin-top: 1.6em;
+}
+.btn {
+  display: inline-block;
+  padding: 0.9em 1.5em;
+  border: 0;
+  border-radius: 0;
+  background: var(--fg);
+  color: var(--on-fg);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:hover {
+  background: color-mix(in srgb, var(--fg) 86%, var(--on-fg));
+}
+.btn[disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+button.plain {
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+  cursor: pointer;
+}
+
+/* ── Sections ────────────────────────────────────────────────────────────── */
+.mode {
+  position: relative;
+  padding-block: clamp(88px, 16vh, 180px) clamp(72px, 13vh, 150px);
+}
+/* a section where the light changes between dark and bright gets room for it */
+.mode.shift {
+  padding-top: clamp(130px, 26vh, 280px);
+}
+.mode.flush {
+  padding-top: 0;
+}
+.mode.tight {
+  padding-top: clamp(40px, 7vh, 80px);
+}
+.inner {
+  max-width: calc(1280px + 2 * var(--gut));
+  margin-inline: auto;
+  padding-inline: var(--gut);
+}
+.wordmark svg {
+  width: 100%;
+  height: auto;
+}
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 48px;
+}
+.wordmark + .cols,
+.band + .inner > .cols:first-child {
+  margin-top: clamp(40px, 7vh, 88px);
+}
+@media (min-width: 900px) {
+  .cols {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(32px, 5vw, 96px);
+  }
+  .cols.wide-right {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  }
+  .cols.even {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .cols.center {
+    align-items: center;
+  }
+  .cols.end {
+    align-items: end;
+  }
+}
+
+/* 9:16 frames */
+.frames {
+  display: grid;
+  gap: clamp(10px, 1.6vw, 22px);
+  align-items: start;
+}
+.frame {
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  background: #000;
+  will-change: transform;
+}
+.frame img,
+.frame video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.three {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.three .frame:nth-child(2) {
+  margin-top: 26%;
+}
+.three .frame:nth-child(3) {
+  display: none;
+}
+.four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.four .frame:nth-child(even) {
+  margin-top: 24%;
+}
+.four .frame:nth-child(3) {
+  margin-top: -12%;
+}
+.four .frame:nth-child(4) {
+  margin-top: 12%;
+}
+@media (min-width: 900px) {
+  .three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .three .frame:nth-child(2) {
+    margin-top: 30%;
+  }
+  .three .frame:nth-child(3) {
+    display: block;
+    margin-top: 11%;
+  }
+  .four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .four .frame:nth-child(1) {
+    margin-top: 0;
+  }
+  .four .frame:nth-child(2) {
+    margin-top: 34%;
+  }
+  .four .frame:nth-child(3) {
+    margin-top: 12%;
+  }
+  .four .frame:nth-child(4) {
+    margin-top: 46%;
+  }
+}
+
+/* a photo across the full width, with the wordmark on it */
+/* the photo fades out at the top and bottom, into whatever the light is at that moment */
+.band {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: min(92vh, 860px);
+  height: min(92svh, 860px);
+  overflow: hidden;
+  color: var(--chalk);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 66%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 66%, transparent 100%);
+}
+.band > img {
+  position: absolute;
+  left: 0;
+  top: -9%;
+  width: 100%;
+  height: 118%;
+  object-fit: cover;
+  will-change: transform;
+}
+/* a light tint of the current light over the photo, so the wordmark stays readable */
+.band .veil {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--base) 22%, transparent);
+}
+.band .wordmark {
+  position: relative;
+  width: min(80vw, 940px);
+  filter: drop-shadow(0 2px 30px rgba(0, 0, 0, 0.45));
+}
+.band.top {
+  height: min(86vh, 820px);
+  height: min(86svh, 820px);
+}
+.band.low {
+  height: min(58vh, 540px);
+  height: min(58svh, 540px);
+}
+.band.low > img {
+  object-position: 50% 82%;
+}
+.band.low .veil {
+  display: none;
+}
+
+/* ── Home: the pinned opening ────────────────────────────────────────────── */
+#zero {
+  position: relative;
+  height: 240vh;
+  height: 240svh;
+}
+.stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  height: 100svh;
+  min-height: 480px;
+  overflow: hidden;
+  background: #000;
+  color: var(--chalk);
+  /* --m goes from 0 to 1 while the room lights up: the lower edge of the stage then lets the next light through */
+  --m: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--m) * 24%), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--m) * 24%), transparent 100%);
+}
+.stage .room {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 40%;
+}
+.stage .dark {
+  --r: -30;
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0) 58%),
+    radial-gradient(circle at 50% 30%, rgba(10, 4, 2, 0.5) calc(var(--r) * 1%), #000 calc(var(--r) * 1% + 30%));
+}
+.hand {
+  position: relative;
+  width: min(94vw, 1120px);
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.hand svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.hw {
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1.2;
+  stroke-dashoffset: 1.05;
+}
+#hw-full {
+  opacity: 0;
+}
+.say {
+  position: absolute;
+  left: var(--gut);
+  right: var(--gut);
+  bottom: clamp(64px, 13vh, 150px);
+  max-width: 21em;
+  margin: 0 auto;
+  font-size: clamp(1.3rem, 3.5vw, 3rem);
+  font-weight: 300;
+  line-height: 1.16;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-wrap: balance;
+  opacity: 0;
+}
+.say span {
+  opacity: 0.14;
+}
+.cue {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(18px, 4vh, 40px);
+  width: 26px;
+  height: 58px;
+  margin-left: -13px;
+}
+.cue .mark {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.intro-done .cue .mark path {
+  stroke-dashoffset: 0;
+}
+
+/* Douceur on the home page: two photos, one laid over the other */
+.stack {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  row-gap: clamp(12px, 2vw, 24px);
+}
+.stack .wide {
+  grid-column: 1 / -1;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+}
+.stack .small {
+  grid-column: 4 / -1;
+  aspect-ratio: 16 / 9;
+  margin-top: -9%;
+  overflow: hidden;
+  border: clamp(6px, 1vw, 12px) solid var(--base);
+}
+.stack img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wordmark.douceur {
+  max-width: min(100%, 720px);
+}
+
+/* ── Playlist of the week ────────────────────────────────────────────────── */
+.vols {
+  padding: 0;
+  list-style: none;
+}
+.vol {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1em;
+  padding: 0.12em 0 0.2em;
+  border-top: 1px solid var(--rule);
+  text-decoration: none;
+}
+.vols li:last-child .vol {
+  border-bottom: 1px solid var(--rule);
+}
+.vol-num {
+  font-size: clamp(2.5rem, 6vw, 4.9rem);
+  font-weight: 300;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.vol-state {
+  font-size: 1rem;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+}
+.vol.is-current .vol-num {
+  font-weight: 400;
+}
+.now {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.2em 1.2em;
+  margin-top: 1em;
+  font-size: 0.98rem;
+}
+.now-title {
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.now-bar {
+  grid-column: 1 / -1;
+  height: 2px;
+  background: var(--rule);
+}
+.now-bar span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--fg);
+}
+/* SoundCloud's own player: there, at a real size, but out of sight until it is needed */
+.player {
+  position: relative;
+}
+.sc-frame {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 300px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  clip-path: inset(50%);
+}
+.sc-frame.show {
+  position: static;
+  height: auto;
+  margin-top: 1.2em;
+  opacity: 1;
+  pointer-events: auto;
+  clip-path: none;
+}
+.sc-frame iframe {
+  display: block;
+  width: 100%;
+  height: 300px;
+  border: 0;
+}
+
+/* ── The pile of old prints ──────────────────────────────────────────────── */
+.pile {
+  width: min(100%, 440px);
+  margin-inline: auto;
+}
+.pile ul {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  list-style: none;
+}
+.print {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.6s var(--ease);
+  pointer-events: none;
+}
+.print img {
+  width: var(--w, 86%);
+  height: auto;
+  border: 6px solid var(--chalk);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.print.leaving {
+  transform: translate(62%, -5%) rotate(calc(var(--tilt, 0deg) + 13deg));
+}
+.pile-next {
+  display: block;
+  margin: 0.6em auto 0;
+}
+
+/* ── Photo grids and the viewer ──────────────────────────────────────────── */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(6px, 1vw, 14px);
+}
+.gallery a {
+  display: block;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: #000;
+}
+.gallery img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s var(--ease);
+}
+.gallery a:hover img {
+  transform: scale(1.03);
+}
+@media (max-width: 799px) {
+  .gallery a:nth-child(3n + 1),
+  .gallery a:last-child:nth-child(3n + 2) {
+    grid-column: span 2;
+  }
+}
+@media (min-width: 800px) {
+  .gallery {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .gallery a {
+    grid-column: span 2;
+  }
+  .gallery a:nth-child(5n + 1),
+  .gallery a:nth-child(5n + 2),
+  .gallery a:nth-last-child(2):nth-child(5n + 3),
+  .gallery a:last-child:nth-child(5n + 4) {
+    grid-column: span 3;
+  }
+  .gallery a:last-child:nth-child(5n + 1),
+  .gallery a:last-child:nth-child(5n + 3) {
+    grid-column: span 6;
+    aspect-ratio: 2.4 / 1;
+  }
+}
+.set + .set {
+  margin-top: clamp(56px, 9vh, 110px);
+}
+.set-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 24px;
+  margin-bottom: clamp(16px, 2.4vh, 28px);
+}
+.set-head p {
+  opacity: 0.75;
+}
+
+.lightbox,
+.shop {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--chalk);
+}
+.lightbox::backdrop,
+.shop::backdrop {
+  background: rgba(0, 0, 0, 0.95);
+}
+.lightbox[open] {
+  display: grid;
+}
+.lightbox figure {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  padding: 56px 12px 20px;
+}
+.lightbox figure img {
+  width: auto;
+  max-width: min(94vw, 1700px);
+  height: auto;
+  max-height: calc(100dvh - 150px);
+  object-fit: contain;
+}
+.lightbox figcaption {
+  font-size: 0.94rem;
+  opacity: 0.8;
+  text-align: center;
+}
+.lb-btn {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 76px;
+  margin-top: -38px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.lb-btn .mark {
+  position: static;
+  width: 20px;
+  height: 46px;
+  filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.9));
+}
+.lb-prev {
+  left: 0;
+}
+.lb-next {
+  right: 0;
+}
+.lb-prev .mark {
+  transform: rotate(90deg);
+}
+.lb-next .mark {
+  transform: rotate(-90deg);
+}
+.lb-close {
+  position: absolute;
+  top: 6px;
+  right: 18px;
+}
+.shop[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.shop-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 4px 18px;
+}
+.shop iframe {
+  width: min(100%, 980px);
+  height: 100%;
+  margin-inline: auto;
+  border: 0;
+  background: #fff;
+}
+
+/* ── Tickets ─────────────────────────────────────────────────────────────── */
+.tickets .when {
+  margin-top: 0;
+  font-size: clamp(1.5rem, 2.8vw, 2.3rem);
+  font-weight: 300;
+}
+.where {
+  font-size: clamp(1.0625rem, 1.35vw, 1.28rem);
+}
+.types {
+  max-width: 34em;
+  margin-top: 1.6em;
+  padding: 0;
+  list-style: none;
+}
+.types li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 1.2em;
+  padding: 0.72em 0;
+  border-top: 1px solid var(--rule);
+}
+.types li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.types small {
+  display: block;
+  font-size: 0.92rem;
+  opacity: 0.72;
+}
+.types .off .type-name,
+.types .off .type-price {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.type-price {
+  min-width: 3.2em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* a strip of film clips: sideways on a phone, a staggered row on a wide screen */
+.film {
+  display: grid;
+  grid-auto-columns: min(58vw, 280px);
+  grid-auto-flow: column;
+  gap: clamp(10px, 1.6vw, 22px);
+  padding-inline: var(--gut);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.film::-webkit-scrollbar {
+  display: none;
+}
+.film .frame {
+  scroll-snap-align: center;
+}
+@media (min-width: 1000px) {
+  .film {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    max-width: calc(1280px + 2 * var(--gut));
+    margin-inline: auto;
+    padding-bottom: 9%;
+    overflow: visible;
+  }
+  .film .frame:nth-child(even) {
+    margin-top: 28%;
+  }
+  .film .frame:nth-child(3n) {
+    margin-top: 52%;
+  }
+}
+
+/* ── Facts and long text ─────────────────────────────────────────────────── */
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  max-width: 34em;
+  font-size: clamp(1.0625rem, 1.35vw, 1.28rem);
+}
+.facts dt,
+.facts dd {
+  padding: 0.7em 0;
+  border-top: 1px solid var(--rule);
+}
+.facts dt {
+  padding-right: 2.4em;
+  font-weight: 500;
+}
+.facts dt:last-of-type,
+.facts dd:last-of-type {
+  border-bottom: 1px solid var(--rule);
+}
+.list {
+  max-width: 34em;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(1.0625rem, 1.35vw, 1.28rem);
+}
+.list li {
+  padding: 0.6em 0;
+  border-top: 1px solid var(--rule);
+}
+.list li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.list .part {
+  display: block;
+  font-size: 0.94rem;
+  opacity: 0.72;
+}
+.prose {
+  max-width: 62ch;
+}
+.prose h1 {
+  margin-bottom: 0.8em;
+}
+.prose h2 {
+  margin: 2em 0 0.5em;
+  font-size: 1.3rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.prose p + p,
+.prose ul {
+  margin-top: 0.9em;
+}
+.prose ul {
+  padding-left: 1.2em;
+}
+.prose li + li {
+  margin-top: 0.35em;
+}
+.page {
+  padding-top: clamp(130px, 22vh, 220px);
+}
+
+/* ── Teaching ────────────────────────────────────────────────────────────── */
+/* studio portraits on white: multiplied onto the plaster, so Avi stands in the light of the page */
+.portrait {
+  mix-blend-mode: multiply;
+  filter: brightness(1.07) contrast(1.05);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 11%, #000 89%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 4%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent 0%, #000 11%, #000 89%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 4%);
+  mask-composite: intersect;
+}
+.portraits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 2vw, 28px);
+  align-items: end;
+}
+.portraits .portrait:nth-child(2) {
+  margin-bottom: 14%;
+}
+.hero-portrait {
+  width: min(100%, 520px);
+  margin-inline: auto;
+}
+
+/* ── Forms ───────────────────────────────────────────────────────────────── */
+.form {
+  max-width: 46em;
+}
+.field {
+  min-width: 0;
+  margin-top: 1.5em;
+  padding: 0;
+  border: 0;
+}
+.field label,
+.field legend {
+  display: block;
+  padding: 0;
+  font-size: 0.98rem;
+}
+.field .opt {
+  opacity: 0.7;
+}
+.field input[type='text'],
+.field input[type='email'],
+.field textarea {
+  display: block;
+  width: 100%;
+  padding: 0.5em 0;
+  border: 0;
+  border-bottom: 1.5px solid var(--fg);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.15rem;
+}
+.field textarea {
+  resize: vertical;
+}
+.field input:focus-visible,
+.field textarea:focus-visible {
+  outline: 0;
+  border-bottom-width: 3px;
+}
+.field-row {
+  display: grid;
+  gap: 0 clamp(20px, 3vw, 44px);
+}
+@media (min-width: 700px) {
+  .field-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.option-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 0.6em;
+}
+.option {
+  position: relative;
+  cursor: pointer;
+}
+.option input {
+  position: absolute;
+  opacity: 0;
+}
+.option span {
+  display: block;
+  padding: 0.55em 0.95em;
+  border: 1.5px solid var(--rule);
+}
+.option input:checked + span {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--on-fg);
+}
+.option input:focus-visible + span {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.form-status {
+  min-height: 1.5em;
+  margin-top: 1em;
+  font-weight: 500;
+}
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px 24px;
+  max-width: 34em;
+}
+.inline-form .field {
+  flex: 1 1 15em;
+  margin-top: 0;
+}
+
+/* ── The end of every page ───────────────────────────────────────────────── */
+.foot {
+  position: relative;
+  padding-block: clamp(130px, 24vh, 260px) clamp(24px, 4vh, 44px);
+}
+.foot-hand {
+  width: min(74vw, 460px);
+  color: var(--chalk);
+}
+.foot-hand svg {
+  width: 100%;
+  height: auto;
+}
+.foot-cols {
+  display: grid;
+  gap: 40px;
+  margin-top: clamp(48px, 9vh, 104px);
+}
+@media (min-width: 800px) {
+  .foot-cols {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.foot h2 {
+  margin-bottom: 0.7em;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.foot ul {
+  padding: 0;
+  list-style: none;
+}
+.foot li a {
+  display: inline-block;
+  padding: 0.3em 0;
+  text-decoration: none;
+}
+.foot li a:hover {
+  text-decoration: underline;
+}
+.foot .note {
+  margin-left: 0.5em;
+  opacity: 0.62;
+}
+.foot-base {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px 32px;
+  margin-top: clamp(48px, 9vh, 104px);
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+  font-size: 0.94rem;
+}
+.foot-base p {
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  @view-transition {
+    navigation: none;
+  }
+}

@@ -1,0 +1,67 @@
+---
+// The booking request for Avi. Posts to /api/booking/, which emails bookings@modezero.nl
+// and keeps a copy in the database when one is connected. Works without JavaScript too.
+import { bookingKinds } from '~/data/teaching';
+import { site } from '~/data/site';
+
+const sent = Astro.url.searchParams.get('sent') === '1';
+const error = Astro.url.searchParams.get('error');
+---
+
+<form class="form" id="book-form" method="post" action="/api/booking/" data-form>
+  <fieldset class="field options">
+    <legend>What is it for?</legend>
+    <div class="option-row">
+      {
+        bookingKinds.map((kind, i) => (
+          <label class="option">
+            <input type="radio" name="kind" value={kind} checked={i === 0} />
+            <span>{kind}</span>
+          </label>
+        ))
+      }
+    </div>
+  </fieldset>
+  <div class="field-row">
+    <div class="field">
+      <label for="bf-name">Your name</label>
+      <input id="bf-name" name="name" type="text" autocomplete="name" required maxlength="120" />
+    </div>
+    <div class="field">
+      <label for="bf-email">Email</label>
+      <input id="bf-email" name="email" type="email" autocomplete="email" required maxlength="200" />
+    </div>
+  </div>
+  <div class="field-row">
+    <div class="field">
+      <label for="bf-org">School, festival or organisation <span class="opt">(if any)</span></label>
+      <input id="bf-org" name="organisation" type="text" autocomplete="organization" maxlength="160" />
+    </div>
+    <div class="field">
+      <label for="bf-place">City and country</label>
+      <input id="bf-place" name="place" type="text" maxlength="160" />
+    </div>
+  </div>
+  <div class="field">
+    <label for="bf-date">When <span class="opt">(a date or a rough period)</span></label>
+    <input id="bf-date" name="date" type="text" maxlength="120" />
+  </div>
+  <div class="field">
+    <label for="bf-message">Anything else we should know</label>
+    <textarea id="bf-message" name="message" rows="4" maxlength="3000"></textarea>
+  </div>
+  <div class="field trap" aria-hidden="true">
+    <label for="bf-website">Leave this empty</label>
+    <input id="bf-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+  </div>
+  <p class="actions">
+    <button class="btn" type="submit">Send request</button>
+  </p>
+  <p class="form-status" role="status" data-status>
+    {sent && 'Thanks, your request is in. We will get back to you by email.'}
+    {!sent && error}
+  </p>
+  <p class="fine">
+    Prefer email? Write to <a href={`mailto:${site.bookings}`}>{site.bookings}</a>.
+  </p>
+</form>

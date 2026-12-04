@@ -1,0 +1,26 @@
+---
+// The chalk marks: a circle, an underline and an arrow, drawn by hand once and reused.
+// They draw themselves when their parent gets the class "on" (see src/scripts/site.ts);
+// pass `drawn` for a mark that is simply there.
+interface Props {
+  kind: 'circle' | 'underline' | 'arrow';
+  drawn?: boolean;
+  class?: string;
+}
+
+const { kind, drawn = false, class: cls } = Astro.props;
+
+const MARKS = {
+  circle: {
+    box: '0 0 320 110',
+    paths: ['M30 62C22 30 96 10 170 9C248 8 306 26 304 56C302 88 214 102 142 100C78 98 18 88 16 58C15 40 34 26 62 18'],
+  },
+  underline: { box: '0 0 320 24', paths: ['M6 14C58 6 116 18 172 10C220 4 274 12 314 8'] },
+  arrow: { box: '0 0 44 96', paths: ['M22 4C19 28 25 54 22 86', 'M9 68C14 76 19 83 22 88C26 81 31 74 36 66'] },
+};
+const mark = MARKS[kind];
+---
+
+<svg class:list={['mark', `mark-${kind}`, { on: drawn }, cls]} viewBox={mark.box} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+  {mark.paths.map((d, i) => <path pathLength="1" d={d} style={i ? `transition-delay:${i * 0.5}s` : undefined} />)}
+</svg>

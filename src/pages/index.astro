@@ -1,0 +1,175 @@
+---
+// Home: the handwriting in the dark, then one chapter per mode, each in its own light.
+import Base from '~/layouts/Base.astro';
+import Hand from '~/components/Hand.astro';
+import Logo from '~/components/Logo.astro';
+import Mark from '~/components/Mark.astro';
+import Img from '~/components/Img.astro';
+import Frame from '~/components/Frame.astro';
+import Playlists from '~/components/Playlists.astro';
+import Archive from '~/components/Archive.astro';
+import { site } from '~/data/site';
+import { invite } from '~/data/invite';
+import { nextAfterworkz } from '~/lib/afterworkz';
+import { nextEvent } from '~/lib/cm';
+import { eventLd } from '~/lib/seo';
+import { longDate, today } from '~/lib/time';
+
+// rendered per visit: the coming Tuesday and the next Invite edition are worked out on the spot
+export const prerender = false;
+
+const night = nextAfterworkz();
+const edition = await nextEvent('invite');
+const typed = invite.next && invite.next.date >= today().iso ? invite.next : null;
+const inviteDate = edition?.date ?? typed?.date;
+const sentence = 'A social every Tuesday. A party four times a year. And Douceur, taught by Avi.'.split(' ');
+---
+
+<Base
+  title="Mode Zero | Kizomba made me do it"
+  description={site.description}
+  home
+  schema={[eventLd(edition, '/invite/')]}
+>
+  <section id="zero" aria-label="Mode Zero">
+    <div class="stage">
+      <Img class="room" mediaKey="hero/aw-room" alt="" eager sizes="100vw" />
+      <div class="dark"></div>
+      <h1 class="hand">
+        <span class="sr">Mode Zero.</span>
+        <Hand animate />
+      </h1>
+      <p class="say">
+        {
+          sentence.map((word) => (
+            <>
+              <span>{word}</span>{' '}
+            </>
+          ))
+        }
+      </p>
+      <div class="cue" aria-hidden="true"><Mark kind="arrow" /></div>
+    </div>
+  </section>
+
+  <section id="afterworkz" class="mode" data-light="aw">
+    <div class="inner">
+      <h2 class="wordmark">
+        <span class="sr">Afterworkz</span>
+        <Logo name="afterworkz" />
+      </h2>
+      <div class="cols">
+        <div class="text">
+          <p class="big">Every Tuesday</p>
+          <p class="when" data-mark>
+            <span>{night.label}</span>
+            <Mark kind="circle" />
+          </p>
+          <p class="copy">The weekday social in Rotterdam. Come straight from work, dance kizomba, and stay for one more song.</p>
+          <p class="links">
+            <a href="/afterworkz/">More about Afterworkz</a>
+            <a href={site.social.afterworkzInstagram} rel="noopener">Afterworkz on Instagram</a>
+          </p>
+        </div>
+        <div class="frames three">
+          <Frame still="frames/aw-1" alt="Two people dancing in a close embrace under warm amber light" speed={-0.05} />
+          <Frame still="frames/aw-4" alt="A woman laughing while she dances" speed={0.07} />
+          <Frame still="frames/aw-2" alt="A couple dancing with their eyes closed in red light" speed={-0.1} />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="invite" class="mode flush" data-light="inv">
+    <div class="band">
+      <Img
+        mediaKey="hero/inv-door"
+        alt="Looking through an open doorway lined with light bulbs onto a full dance floor"
+        sizes="100vw"
+        data-speed="0.12"
+      />
+      <div class="veil"></div>
+      <h2 class="wordmark">
+        <span class="sr">Invite</span>
+        <Logo name="invite" />
+      </h2>
+    </div>
+    <div class="inner">
+      <div class="cols wide-right center">
+        <div class="text">
+          <p class="big">Four nights a year</p>
+          <p class="when line" data-mark>
+            <span>{inviteDate ? longDate(inviteDate, true) : 'Next edition to be announced'}</span>
+            <Mark kind="underline" />
+          </p>
+          <p class="copy">Invite is the party. Four nights a year, one room, one long night of kizomba.</p>
+          <p class="links">
+            {
+              inviteDate && !edition?.soldOut ? (
+                <a class="btn" href="/invite/#tickets">
+                  Get tickets
+                </a>
+              ) : (
+                <a href="/invite/">More about Invite</a>
+              )
+            }
+            <a href={site.social.inviteInstagram} rel="noopener">Invite on Instagram</a>
+          </p>
+        </div>
+        <div class="frames four">
+          <Frame clip={1} alt="Film clip of a couple dancing close in violet light" speed={-0.06} />
+          <Frame still="frames/inv-1" alt="A couple in white dancing forehead to forehead in magenta light" speed={0.05} />
+          <Frame clip={2} alt="Film clip of a couple dancing in pink light among the crowd" speed={-0.09} />
+          <Frame still="frames/inv-2" alt="A woman laughing as her partner leans in" speed={0.08} />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="douceur" class="mode shift" data-light="dou">
+    <div class="inner">
+      <h2 class="wordmark douceur">
+        <span class="sr">Douceur, teaching by Avi</span>
+        <Logo name="douceur" />
+      </h2>
+      <div class="cols end">
+        <div class="text">
+          <p class="big">Douceur means softness</p>
+          <p class="copy lead">Avi teaches it at schools and festivals, and an online course is on its way.</p>
+          <p class="links">
+            <a href="/teaching/">Teaching and the course</a>
+            <a href="/teaching/#book">Book Avi</a>
+          </p>
+        </div>
+        <div class="stack">
+          <div class="wide" data-speed="-0.04">
+            <Img
+              mediaKey="douceur/wall"
+              alt="Two people in white Douceur Mode shirts standing by a panelled wall in warm lamp light"
+              sizes="(min-width:900px) 56vw, 100vw"
+            />
+          </div>
+          <div class="small" data-speed="0.06">
+            <Img mediaKey="douceur/stool" alt="A man in black sitting on a stool against a plaster wall" sizes="(min-width:900px) 42vw, 75vw" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <Playlists />
+
+  <section id="about" class="mode" aria-labelledby="about-title">
+    <div class="inner cols center">
+      <div class="text">
+        <h2 class="mid" id="about-title">More than ten years of kizomba</h2>
+        <p class="copy wide lead">
+          Mode Zero began with classes and a team of teachers. Today it is three things: a social every Tuesday, a party four
+          times a year, and Avi's teaching.
+        </p>
+        <p class="copy wide">A few prints from the years before are on the pile.</p>
+      </div>
+      <Archive />
+    </div>
+  </section>
+</Base>

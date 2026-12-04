@@ -1,0 +1,16 @@
+---
+// The wordmarks as vectors (src/data/logos.json), drawn in the current text colour.
+import logos from '~/data/logos.json';
+
+interface Props {
+  name: keyof typeof logos;
+  class?: string;
+}
+
+const { name, class: cls } = Astro.props;
+const logo = logos[name];
+---
+
+<svg class={cls} viewBox={logo.vb.join(' ')} aria-hidden="true" focusable="false">
+  <path fill="currentColor" fill-rule="evenodd" d={logo.d}></path>
+</svg>

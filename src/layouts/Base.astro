@@ -1,0 +1,107 @@
+---
+import '@fontsource-variable/jost/wght.css';
+import '~/styles/global.css';
+import Header from '~/components/Header.astro';
+import Footer from '~/components/Footer.astro';
+import Mark from '~/components/Mark.astro';
+import { site } from '~/data/site';
+import { LIGHTS, isLight, lightStyle, type LightName } from '~/data/lights';
+import { graph, organizationLd, websiteLd } from '~/lib/seo';
+import jostLatin from '@fontsource-variable/jost/files/jost-latin-wght-normal.woff2?url';
+
+interface Props {
+  title: string;
+  description: string;
+  /** The light this page opens in (src/data/lights.ts). */
+  light?: LightName;
+  /** Path for the canonical URL; defaults to the current path. */
+  path?: string;
+  image?: string;
+  imageAlt?: string;
+  /** Extra JSON-LD nodes for this page; Organization and WebSite are always added. */
+  schema?: (object | undefined)[];
+  noindex?: boolean;
+  /** The home page keeps the bar hidden until the handwriting has been written. */
+  home?: boolean;
+}
+
+const {
+  title,
+  description,
+  light = 'zero',
+  path = Astro.url.pathname,
+  image = '/og.jpg',
+  imageAlt = 'Kizomba made me do it, in Mode Zero handwriting',
+  schema = [],
+  noindex = false,
+  home = false,
+} = Astro.props;
+
+const canonical = new URL(path.endsWith('/') ? path : `${path}/`, site.url).toString();
+const ogImage = new URL(image, site.url).toString();
+const fullTitle = title.includes('Mode Zero') ? title : `${title} | Mode Zero`;
+const ld = graph(organizationLd(), websiteLd(), ...schema);
+const onLight = isLight(LIGHTS[light][0]);
+---
+
+<!doctype html>
+<html lang="en" class:list={{ 'on-light': onLight }} style={lightStyle(light)}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'} />
+    <meta name="theme-color" content="#000000" />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href={jostLatin} as="font" type="font/woff2" crossorigin />
+
+    <meta property="og:site_name" content="Mode Zero" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:alt" content={imageAlt} />
+    <meta property="og:locale" content="en_GB" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script type="application/ld+json" set:html={ld} />
+    <noscript>
+      <style>
+        #hw-full { opacity: 1 !important; }
+        #bar { opacity: 1 !important; }
+        .mark path { stroke-dashoffset: 0 !important; }
+        .say, .say span { opacity: 1 !important; }
+      </style>
+    </noscript>
+    <slot name="head" />
+  </head>
+  <body class:list={{ home }} data-page-light={light}>
+    <a class="skip" href="#main">Skip to content</a>
+    <div id="light" aria-hidden="true"></div>
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+
+    <dialog class="lightbox" id="lightbox" aria-label="Photo">
+      <figure>
+        <img alt="" />
+        <figcaption></figcaption>
+      </figure>
+      <button type="button" class="lb-btn lb-prev" data-prev aria-label="Previous photo"><Mark kind="arrow" drawn /></button>
+      <button type="button" class="lb-btn lb-next" data-next aria-label="Next photo"><Mark kind="arrow" drawn /></button>
+      <button type="button" class="plain lb-close" data-close>Close</button>
+    </dialog>
+
+    <script>
+      import '~/scripts/site';
+    </script>
+  </body>
+</html>

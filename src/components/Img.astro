@@ -1,0 +1,35 @@
+---
+// A responsive image from the media manifest (src/data/media.json, made by `npm run media`).
+import { media, srcset } from '~/lib/media';
+
+interface Props {
+  mediaKey: string;
+  alt: string;
+  sizes?: string;
+  class?: string;
+  eager?: boolean;
+  [key: string]: unknown;
+}
+
+const { mediaKey, alt, sizes = '100vw', class: cls, eager = false, ...rest } = Astro.props;
+const entry = media(mediaKey);
+const set = entry ? srcset(entry) : undefined;
+---
+
+{
+  entry && set && (
+    <img
+      src={set.src}
+      srcset={set.srcset}
+      sizes={sizes}
+      width={entry.width}
+      height={entry.height}
+      alt={alt}
+      class={cls}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : undefined}
+      decoding="async"
+      {...rest}
+    />
+  )
+}

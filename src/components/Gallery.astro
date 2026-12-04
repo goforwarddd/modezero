@@ -1,0 +1,41 @@
+---
+// A grid of photos that open large (the viewer itself is in Base.astro, the behaviour in src/scripts/site.ts).
+// Phones: one wide photo, then two side by side. Wider screens: rows of two and three.
+import { media, srcset } from '~/lib/media';
+
+interface Props {
+  /** Keys from the media manifest, in the order they should show. */
+  keys: string[];
+  /** What the photos are of, for screen readers and the caption: "Afterworkz, October 2026". */
+  label: string;
+  credit?: string;
+}
+
+const { keys, label, credit } = Astro.props;
+const items = keys
+  .map((key) => ({ key, entry: media(key) }))
+  .filter((i): i is { key: string; entry: NonNullable<ReturnType<typeof media>> } => Boolean(i.entry));
+const caption = credit ? `${label}. Photo: ${credit}` : label;
+---
+
+<div class="gallery" data-gallery>
+  {
+    items.map(({ entry }, i) => {
+      const set = srcset(entry);
+      return (
+        <a href={set.largest} data-w={entry.width} data-h={entry.height} data-caption={caption}>
+          <img
+            src={set.src}
+            srcset={set.srcset}
+            sizes="(min-width:800px) 50vw, 100vw"
+            width={entry.width}
+            height={entry.height}
+            alt={`${label}, photo ${i + 1} of ${items.length}`}
+            loading="lazy"
+            decoding="async"
+          />
+        </a>
+      );
+    })
+  }
+</div>
