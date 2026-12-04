@@ -285,7 +285,7 @@ a {
   margin-top: 1.7em;
   font-size: clamp(1rem, 1.2vw, 1.15rem);
 }
-.links a {
+.links a:not(.btn) {
   padding: 6px 0;
 }
 .actions {
