@@ -5,7 +5,7 @@ import Logo from '~/components/Logo.astro';
 import Img from '~/components/Img.astro';
 import Frame from '~/components/Frame.astro';
 import Gallery from '~/components/Gallery.astro';
-import Tickets from '~/components/Tickets.astro';
+import Invitation from '~/components/Invitation.astro';
 import { site } from '~/data/site';
 import { invite } from '~/data/invite';
 import { nextEvent } from '~/lib/cm';
@@ -54,12 +54,12 @@ const clipAlt = [
       </h1>
     </div>
     <div class="inner">
-      <div class="cols even">
+      <div class="cols wide-right center">
         <div class="text">
           <p class="big">Four nights a year</p>
           <p class="copy lead">Invite is the party. Four nights a year, one room, one long night of kizomba.</p>
         </div>
-        <Tickets event={edition} manual={typed} embed={embed} instagram={site.social.inviteInstagram} brand="Invite" />
+        <Invitation event={edition} manual={typed} embed={embed} instagram={site.social.inviteInstagram} />
       </div>
     </div>
   </section>
@@ -89,6 +89,9 @@ const clipAlt = [
           })
         }
       </div>
+      <p class="fine">
+        In a photo and rather not? Write to <a href={`mailto:${site.email}`}>{site.email}</a> and we take it down.
+      </p>
     </div>
   </section>
 </Base>

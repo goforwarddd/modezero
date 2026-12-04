@@ -289,6 +289,27 @@ if (lightbox && typeof lightbox.showModal === 'function') {
 }
 $$('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog')?.close()));
 
+/* ── The invitation: closed while it is below the screen, it opens as it comes into view ───── */
+$$('[data-invitation]').forEach((card) => {
+  if (reduce || !('IntersectionObserver' in window)) return;
+  // already on screen when the page loads: leave it open
+  if (card.getBoundingClientRect().top < innerHeight * 0.7) return;
+  card.classList.add('closed');
+  const open = () => card.classList.remove('closed');
+  const seen = new IntersectionObserver(
+    (es) =>
+      es.forEach((e) => {
+        if (e.isIntersecting) {
+          setTimeout(open, 200);
+          seen.disconnect();
+        }
+      }),
+    { threshold: 0.5 },
+  );
+  seen.observe(card);
+  card.addEventListener('click', open);
+});
+
 /* ── Ticket shop in a window on the page (only when the page asks for it) ──────────────────── */
 const shop = $<HTMLDialogElement>('#shop');
 if (shop && typeof shop.showModal === 'function') {

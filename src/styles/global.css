@@ -102,6 +102,10 @@ a {
 [hidden] {
   display: none !important;
 }
+/* a link that jumps to a part of the page lands below the bar, not under it */
+[id] {
+  scroll-margin-top: 92px;
+}
 .sr {
   position: absolute;
   width: 1px;
@@ -892,14 +896,192 @@ button.plain {
   background: #fff;
 }
 
-/* ── Tickets ─────────────────────────────────────────────────────────────── */
-.tickets .when {
-  margin-top: 0;
-  font-size: clamp(1.5rem, 2.8vw, 2.3rem);
-  font-weight: 300;
+/* ── The invitation (Invite page) ────────────────────────────────────────────
+   A folded card of chalk paper. Closed it shows the Invite symbol; open, the date on the left
+   and the tickets on the right, with the button on a tear-off stub. It is open by default
+   (so it reads without JavaScript); the script closes it while it is below the screen and
+   lets it open when it scrolls into view. A phone gets the same card folded top to bottom. */
+.invitation {
+  --pw: min(100%, 350px);
+  --fg: #1a1612;
+  --on-fg: #f2eee6;
+  --rule: rgba(26, 22, 18, 0.26);
+  --pad: clamp(22px, 2.3vw, 30px);
+  --crease: rgba(26, 22, 18, 0.13);
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--pw);
+  grid-template-rows: 1fr 1fr;
+  justify-content: center;
+  color: #1a1612;
+  perspective: 1900px;
+  transition: transform 1.25s var(--ease);
 }
-.where {
-  font-size: clamp(1.0625rem, 1.35vw, 1.28rem);
+.invitation.closed {
+  transform: translateY(-25%);
+  cursor: pointer;
+}
+.inv-panel {
+  position: relative;
+  padding: var(--pad);
+  background-color: var(--chalk);
+}
+/* the printed keyline */
+.inv-panel::after {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border: 1px solid rgba(26, 22, 18, 0.2);
+  pointer-events: none;
+}
+.inv-inside {
+  grid-row: 2;
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 280px;
+  background-image: linear-gradient(to bottom, var(--crease), transparent 13%);
+  box-shadow: 0 26px 46px rgba(0, 0, 0, 0.42);
+}
+.inv-cover {
+  grid-row: 2;
+  grid-column: 1;
+  position: relative;
+  z-index: 1;
+  transform: rotateX(180deg);
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+  transition: transform 1.25s var(--ease);
+}
+.invitation.closed .inv-cover {
+  transform: rotateX(0deg);
+}
+.inv-face {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  box-shadow: 0 26px 46px rgba(0, 0, 0, 0.42);
+}
+.inv-front {
+  display: grid;
+  place-items: center;
+}
+.inv-back {
+  display: flex;
+  flex-direction: column;
+  transform: rotateX(180deg);
+  background-image: linear-gradient(to top, var(--crease), transparent 13%);
+  /* opened upwards, its shadow falls up and away, not over the tickets below it */
+  box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.36);
+}
+.inv-symbol {
+  width: 24%;
+  height: auto;
+}
+.inv-word {
+  width: 42%;
+  height: auto;
+}
+.inv-you {
+  margin-top: 1.2em;
+  font-size: 0.98rem;
+}
+.inv-date {
+  margin-top: auto;
+  font-size: clamp(1.7rem, 2.5vw, 2.3rem);
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+}
+.inv-date span,
+.inv-where span {
+  display: block;
+}
+.inv-where {
+  margin-top: 0.9em;
+  font-size: 0.98rem;
+  line-height: 1.4;
+}
+.inv-title {
+  font-size: 1rem;
+  font-weight: 500;
+}
+.inv-inside > p {
+  margin-top: 0.9em;
+  margin-bottom: 1.3em;
+}
+.inv-inside .types {
+  max-width: none;
+  margin: 0.8em 0 1.3em;
+  font-size: 0.98rem;
+}
+.inv-inside .types li {
+  gap: 0.7em;
+  padding: 0.58em 0;
+}
+/* the stub: torn off along the dotted line */
+.inv-stub {
+  position: relative;
+  margin-top: auto;
+  padding-top: 1.25em;
+}
+.inv-stub::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(10px - var(--pad)) auto;
+  border-top: 2px dotted rgba(26, 22, 18, 0.4);
+}
+.inv-stub .btn {
+  display: block;
+  text-align: center;
+}
+.inv-note {
+  margin-top: 0.8em;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  opacity: 0.8;
+}
+@media (min-width: 761px) {
+  .invitation {
+    --pw: min(330px, 42vw);
+    grid-template-columns: var(--pw) var(--pw);
+    grid-template-rows: auto;
+  }
+  .invitation.closed {
+    transform: translateX(calc(var(--pw) * -0.5));
+  }
+  .inv-inside {
+    grid-row: 1;
+    grid-column: 2;
+    min-height: calc(var(--pw) * 1.42);
+    background-image: linear-gradient(to right, var(--crease), transparent 13%);
+  }
+  .inv-cover {
+    grid-row: 1;
+    grid-column: 2;
+    transform: rotateY(-180deg);
+    transform-origin: 0 50%;
+  }
+  .invitation.closed .inv-cover {
+    transform: rotateY(0deg);
+  }
+  .inv-back {
+    transform: rotateY(180deg);
+    background-image: linear-gradient(to left, var(--crease), transparent 13%);
+    box-shadow: -10px 26px 46px rgba(0, 0, 0, 0.42);
+  }
+  .inv-symbol {
+    width: 44%;
+  }
+  .inv-word {
+    width: 48%;
+  }
+}
+@media (min-width: 900px) {
+  .invitation {
+    --pw: min(340px, 24vw);
+  }
 }
 .types {
   max-width: 34em;

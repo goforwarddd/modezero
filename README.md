@@ -7,7 +7,7 @@ Built by Forwarddd.
 
 - **Home**: the "Kizomba made me do it" handwriting writes itself in the dark, then one chapter per mode, each in its own light. Playlist of the week from SoundCloud, and a small pile of prints from the years before.
 - **/afterworkz/**: the Tuesday social. The coming Tuesday is worked out by itself.
-- **/invite/**: the party. The next edition, its tickets and the shop link come live from CM.com.
+- **/invite/**: the party. The next edition is a folded invitation card that opens as you scroll to it; its date, tickets and shop link come live from CM.com.
 - **/teaching/**: Avi and Douceur, a booking form, and the waiting list for the online course.
 - **/code-of-conduct/**, **/privacy/**, **/terms/**.
 
@@ -99,3 +99,11 @@ Every push to `main` deploys.
 - Avi: his own words about Douceur, and the course name.
 - Read `/privacy/` and add the company details; confirm `public/tac.pdf` is still the current terms.
 - Try the playlist player on an iPhone.
+
+## Credits
+
+- Event photos: RH-Fotografie. Portraits of Avi: Michel Klink Fotografie.
+- The invitation card on /invite/ is our own code. Two components on 21st.dev were the reference for how it behaves:
+  "Premium Embossed Wedding Invitation with Vellum Reveal" by cathedral (a readable invitation under a cover that lifts,
+  `21st.dev/r/cathedral/premium-embossed-wedding-invitation-with-vellum-reveal`) and "Ticket Card" by ham7a311
+  (a ticket with a perforated stub, `21st.dev/r/ham7a311/ticket-card`).
