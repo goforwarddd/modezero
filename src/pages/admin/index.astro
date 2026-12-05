@@ -478,17 +478,76 @@ const data = crew && {
               <p class="dash-demo" data-sales-note hidden />
               <div class="money" data-money aria-live="polite" />
 
-              <h2 class="sub adm-h">Per month</h2>
-              <table class="adm-table slim">
-                <thead>
-                  <tr>
-                    <th scope="col">Month</th>
-                    <th scope="col">Payments</th>
-                    <th scope="col" class="num">Came in</th>
-                  </tr>
-                </thead>
-                <tbody data-months />
-              </table>
+              <h2 class="sub adm-h">Coming in</h2>
+              <p class="copy wide">The monthly payments Stripe collects by itself in the coming month, each on the day that member's month is up.</p>
+              <figure class="chart">
+                <figcaption>
+                  <strong data-coming-total />
+                  <span data-coming-note />
+                </figcaption>
+                <div data-coming-plot />
+                <p class="fine" data-coming-retry hidden />
+                <details class="chart-table">
+                  <summary>Show as a list</summary>
+                  <table class="adm-table slim">
+                    <thead>
+                      <tr>
+                        <th scope="col">When</th>
+                        <th scope="col">Member</th>
+                        <th scope="col" class="num">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody data-coming-rows />
+                  </table>
+                </details>
+              </figure>
+
+              <h2 class="sub adm-h">Came in</h2>
+              <div class="charts">
+                <figure class="chart">
+                  <figcaption>
+                    <strong>Per month</strong>
+                    <span>What members paid, in euros.</span>
+                  </figcaption>
+                  <div data-months-legend />
+                  <div data-months-plot />
+                  <details class="chart-table">
+                    <summary>Show as a table</summary>
+                    <table class="adm-table slim">
+                      <thead>
+                        <tr>
+                          <th scope="col">Month</th>
+                          <th scope="col" class="num">The start</th>
+                          <th scope="col" class="num">Monthly</th>
+                          <th scope="col" class="num">Given back</th>
+                          <th scope="col" class="num">In total</th>
+                        </tr>
+                      </thead>
+                      <tbody data-months />
+                    </table>
+                  </details>
+                </figure>
+                <figure class="chart">
+                  <figcaption>
+                    <strong>Members who paid</strong>
+                    <span>How many members paid in each month.</span>
+                  </figcaption>
+                  <div data-members-plot />
+                  <details class="chart-table">
+                    <summary>Show as a table</summary>
+                    <table class="adm-table slim">
+                      <thead>
+                        <tr>
+                          <th scope="col">Month</th>
+                          <th scope="col" class="num">Members who paid</th>
+                          <th scope="col" class="num">New</th>
+                        </tr>
+                      </thead>
+                      <tbody data-members-rows />
+                    </table>
+                  </details>
+                </figure>
+              </div>
 
               <h2 class="sub adm-h">Payments</h2>
               <table class="adm-table">
@@ -533,7 +592,7 @@ const data = crew && {
                   Open Stripe
                 </a>
               </p>
-              <p class="fine">Payments show here as Stripe reports them. Missing one? "Read again from Stripe" fetches the latest hundred.</p>
+              <p class="fine">Payments come in here by themselves: Stripe tells the site the moment one is paid. "Read again from Stripe" is only for when one seems to be missing. It fetches the latest hundred and adds what is not here yet.</p>
             </section>
           )}
 

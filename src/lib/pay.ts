@@ -382,13 +382,34 @@ export async function salesOverview(request: Request) {
   const members = stored(request) ? (await byMember(request).all({ limit: 2000 })).filter((r) => r.paid && r.stripe_subscription_id && OPEN.includes(r.status ?? '') && Boolean(r.livemode) === live) : [];
   const since = (days: number) => new Date(Date.now() - days * 86400_000).toISOString();
   const sum = (list: PaymentRow[]) => list.reduce((total, r) => total + r.amount, 0);
-  const months: { month: string; amount: number; count: number }[] = [];
+  // Per month, the newest first: what came in, split into the start amounts, the monthly amounts
+  // and what was given back, how many members paid, and how many of them were new.
+  const months: { month: string; amount: number; count: number; start: number; monthly: number; refund: number; members: number; fresh: number }[] = [];
   const today = new Date();
   for (let i = 0; i < 12; i++) {
     const month = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - i, 1)).toISOString().slice(0, 7);
     const of = rows.filter((r) => r.paid_at.slice(0, 7) === month);
-    months.push({ month, amount: sum(of), count: of.filter((r) => r.kind !== 'refund').length });
+    const kind = (k: PaymentRow['kind']) => of.filter((r) => r.kind === k);
+    months.push({
+      month,
+      amount: sum(of),
+      count: of.filter((r) => r.kind !== 'refund').length,
+      start: sum(kind('start')),
+      monthly: sum(kind('monthly')),
+      refund: sum(kind('refund')),
+      members: new Set(of.filter((r) => r.kind !== 'refund').map((r) => r.member_id ?? r.email ?? r.id)).size,
+      fresh: kind('start').length,
+    });
   }
+  // What Stripe collects by itself next: every member who has not stopped pays the monthly amount
+  // on the day their month is up. A payment that failed is being tried again and has no date.
+  const emailOf = (id: string) => rows.find((r) => r.member_id === id)?.email ?? '';
+  const due = members.filter((r) => !r.cancel_at);
+  const coming = due
+    .filter((r) => r.status !== 'past_due' && r.current_period_end && r.current_period_end >= since(1))
+    .map((r) => ({ at: r.current_period_end as string, email: emailOf(r.member_id), amount: course.monthly * 100 }))
+    .sort((a, b) => (a.at < b.at ? -1 : 1));
+  const retrying = due.filter((r) => r.status === 'past_due').map((r) => ({ email: emailOf(r.member_id), amount: course.monthly * 100 }));
   const [balance, payouts, settings] = connected
     ? await Promise.all([
         soft('balance', () => stripe(request, 'GET', '/v1/balance')),
@@ -408,6 +429,8 @@ export async function salesOverview(request: Request) {
     stopping: members.filter((r) => r.cancel_at).length,
     monthly: members.filter((r) => !r.cancel_at).length * course.monthly * 100,
     months,
+    coming,
+    retrying,
     payments: rows.slice(0, 60).map(({ id, paid_at, email, kind, amount, number, url }) => ({ id, paid_at, email: email ?? '', kind, amount, number: number ?? '', url: url ?? '' })),
     available: balance ? eur(balance.available) : null,
     pending: balance ? eur(balance.pending) : null,

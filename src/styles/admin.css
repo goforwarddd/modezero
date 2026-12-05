@@ -1013,6 +1013,208 @@ button.node:focus-visible {
   width: fit-content;
   margin-top: 8px;
 }
+/* ── Charts: thin marks, a quiet grid, the page's own ink for every word ─────────────────── */
+.charts {
+  display: grid;
+  gap: clamp(28px, 4vw, 56px);
+  max-width: 1100px;
+}
+@media (min-width: 1080px) {
+  .charts {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+  }
+  /* each chart takes the same four rows, so the plots stand on one line */
+  .charts .chart {
+    display: grid;
+    grid-row: 1 / span 4;
+    grid-template-rows: subgrid;
+    /* the space between the two charts is not the space between a chart's own parts */
+    row-gap: 0;
+  }
+  .charts .chart > figcaption {
+    grid-row: 1;
+  }
+  .charts .chart > [data-months-legend] {
+    grid-row: 2;
+  }
+  .charts .chart > [data-months-plot],
+  .charts .chart > [data-members-plot] {
+    grid-row: 3;
+  }
+  .charts .chart > details {
+    grid-row: 4;
+  }
+}
+.chart {
+  max-width: 1100px;
+  margin: clamp(18px, 2.4vw, 28px) 0 0;
+}
+.chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: start;
+  gap: 2px 14px;
+  margin-bottom: 14px;
+}
+.chart figcaption strong {
+  font-size: 1.2rem;
+  font-weight: 500;
+}
+.chart figcaption span {
+  font-size: 0.95rem;
+  opacity: 0.7;
+}
+.chart figcaption strong[data-coming-total] {
+  font-size: clamp(2.1rem, 3.3vw, 3.1rem);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.chart-plot {
+  position: relative;
+}
+.chart-plot svg {
+  display: block;
+  overflow: visible;
+}
+.chart-plot text {
+  fill: currentColor;
+  font-size: 12px;
+}
+.chart-num {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.62;
+}
+.chart-cap {
+  font-weight: 500;
+}
+.chart-grid {
+  stroke: color-mix(in srgb, var(--fg) 13%, transparent);
+  stroke-width: 1;
+}
+.chart-base {
+  stroke: color-mix(in srgb, var(--fg) 34%, transparent);
+  stroke-width: 1;
+}
+.chart-cross {
+  stroke: color-mix(in srgb, var(--fg) 50%, transparent);
+  stroke-width: 1;
+}
+/* a ring of background around a dot, so it reads where it sits on its line */
+.chart-dot {
+  stroke: #000;
+  stroke-width: 2;
+}
+.chart-mark {
+  transition: filter 0.15s;
+}
+.chart-mark.on {
+  filter: brightness(1.22);
+}
+.chart-hit {
+  fill: transparent;
+  outline: 0;
+}
+.chart-hit:focus-visible {
+  stroke: color-mix(in srgb, var(--fg) 60%, transparent);
+  stroke-width: 1;
+}
+.chart-empty {
+  margin: 0;
+  padding: 26px 0;
+  border-block: 1px solid var(--rule);
+  opacity: 0.7;
+}
+.chart-tip {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  min-width: 150px;
+  max-width: 260px;
+  padding: 10px 12px 11px;
+  background: #1b1a18;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--fg) 16%, transparent),
+    0 10px 28px rgba(0, 0, 0, 0.6);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  pointer-events: none;
+}
+.chart-tip p {
+  margin: 0;
+}
+.chart-tip-title {
+  margin-bottom: 6px !important;
+  opacity: 0.7;
+}
+.chart-tip-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+/* the key of a series: a short stroke of its colour */
+.chart-tip-row i {
+  flex: none;
+  align-self: center;
+  width: 10px;
+  height: 3px;
+}
+.chart-tip-row strong {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.chart-tip-row span,
+.chart-tip-more {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.7;
+}
+.chart-tip-more:first-of-type {
+  margin-top: 6px;
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.92rem;
+}
+.chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.chart-legend i {
+  width: 10px;
+  height: 10px;
+}
+.chart-table {
+  margin-top: 10px;
+}
+.chart-table summary {
+  width: fit-content;
+  padding: 4px 0;
+  font-size: 0.92rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  opacity: 0.75;
+  cursor: pointer;
+}
+.chart-table summary:hover {
+  opacity: 1;
+}
+.chart-table .adm-table {
+  margin-top: 8px;
+}
+.chart .fine {
+  margin-top: 10px;
+}
+
 /* what is ready for the bank is the one figure in colour */
 .money .ready strong {
   color: var(--amber);

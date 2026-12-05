@@ -5,7 +5,8 @@
 // the page shows it at once. In the demo nothing is sent: the page only acts as if.
 import { AUTOMATIONS, KIND_LABELS, isEmailKind, renderEmail, type EmailKind, type EmailSetup } from '~/data/emails';
 import { withName } from '~/data/inbox';
-import { longDate } from '~/lib/time';
+import { addDays, longDate } from '~/lib/time';
+import { columns, legend, line, type Band } from './charts';
 
 interface NightRow {
   date: string;
@@ -34,7 +35,9 @@ interface Sales {
   subscribers: number;
   stopping: number;
   monthly: number;
-  months: { month: string; amount: number; count: number }[];
+  months: { month: string; amount: number; count: number; start: number; monthly: number; refund: number; members: number; fresh: number }[];
+  coming: { at: string; email: string; amount: number }[];
+  retrying: { email: string; amount: number }[];
   payments: { id: string; paid_at: string; email: string; kind: string; amount: number; number: string; url: string }[];
   available: number | null;
   pending: number | null;
@@ -481,6 +484,11 @@ function start(data: Data) {
     const WHAT: Record<string, string> = { start: 'The start', monthly: 'Monthly', refund: 'Given back' };
     const STANDS: Record<string, string> = { paid: 'At the bank', in_transit: 'On its way', pending: 'Being prepared', failed: 'Failed', canceled: 'Cancelled' };
     const EVERY: Record<string, string> = { daily: 'every day', weekly: 'every week', monthly: 'every month' };
+    // The colours of the charts. The amber and the blue were checked as a pair on this black
+    // ground: far enough apart for colour-blind eyes too, and bright enough against it.
+    const MONTHLY = { key: 'monthly', label: 'Monthly', color: '#EC7A12' };
+    const START = { key: 'start', label: 'The start', color: '#4C94E0' };
+    const BACK = { key: 'back', label: 'Given back', color: '#6B6964' };
 
     function paint() {
       const s = state;
@@ -522,8 +530,81 @@ function start(data: Data) {
         h('div', {}, h('small', {}, 'Came in, last 30 days'), h('strong', {}, euro(s.last30)), h('span', {}, `${euro(s.allTime)} since the start.`)),
       );
 
-      const months = s.months.filter((m, i) => i < 3 || m.amount !== 0 || m.count > 0);
-      $('[data-months]', panel!)!.replaceChildren(...months.map((m) => h('tr', {}, h('td', {}, monthOf(m.month)), h('td', { class: 'quiet' }, String(m.count)), h('td', { class: 'num' }, euro(m.amount)))));
+      /* Coming in: the monthly payments that are planned, day by day for the coming month */
+      // from today up to and including the same day next month: every member who pays monthly has one day in it
+      const [year, month, day] = data.today.split('-').map(Number);
+      const lastDay = new Date(Date.UTC(year, month, day, 12)).toISOString().slice(0, 10);
+      const DAYS = Math.round((Date.parse(`${lastDay}T12:00:00Z`) - Date.parse(`${data.today}T12:00:00Z`)) / 86400_000) + 1;
+      const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit' });
+      const shortDay = (date: string) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(new Date(`${date}T12:00:00Z`));
+      const planned = s.coming.map((c) => ({ ...c, date: dayKey.format(new Date(c.at)) }));
+      const soon = planned.filter((c) => c.date <= lastDay);
+      const expected = soon.reduce((sum, c) => sum + c.amount, 0);
+      $('[data-coming-total]', panel!)!.textContent = euro(expected);
+      $('[data-coming-note]', panel!)!.textContent = soon.length ? `expected in the coming month, in ${soon.length} monthly ${soon.length === 1 ? 'payment' : 'payments'}.` : 'expected in the coming month.';
+      const days: Band[] = Array.from({ length: DAYS }, (_, i) => {
+        const date = addDays(data.today, i);
+        const due = soon.filter((c) => c.date === date);
+        const names = due.map((c) => c.email || 'A member');
+        return {
+          tick: i === 0 ? 'Today' : i % 7 === 0 ? shortDay(date) : '',
+          title: i === 0 ? `Today, ${longDate(date)}` : longDate(date),
+          values: { monthly: due.reduce((sum, c) => sum + c.amount, 0) / 100 },
+          more: names.length > 6 ? [...names.slice(0, 6), `and ${names.length - 6} more`] : names,
+        };
+      });
+      columns($('[data-coming-plot]', panel!)!, {
+        bands: days,
+        series: [{ ...MONTHLY, label: 'Monthly payments' }],
+        format: (n) => euro(Math.round(n * 100)),
+        label: 'Monthly payments planned for the coming month, per day',
+        empty: 'No monthly payment is planned yet. They show here as soon as someone has access.',
+        height: 170,
+      });
+      const retry = $('[data-coming-retry]', panel!)!;
+      retry.hidden = s.retrying.length === 0;
+      retry.textContent = s.retrying.length
+        ? `${s.retrying.length === 1 ? 'One payment' : `${s.retrying.length} payments`} did not go through and Stripe is trying again: ${s.retrying.map((r) => r.email || 'a member').join(', ')}. Not counted above.`
+        : '';
+      $('[data-coming-rows]', panel!)!.replaceChildren(
+        ...planned.map((c) => h('tr', {}, h('td', { class: 'quiet' }, shortDay(c.date)), h('td', {}, h('span', { class: 'cut', style: 'display:block' }, c.email || 'A member')), h('td', { class: 'num' }, euro(c.amount)))),
+        ...s.retrying.map((r) => h('tr', {}, h('td', { class: 'quiet' }, 'Being tried again'), h('td', {}, h('span', { class: 'cut', style: 'display:block' }, r.email || 'A member')), h('td', { class: 'num' }, euro(r.amount)))),
+      );
+
+      /* Came in: per month what it was, and how many members paid */
+      const shortMonth = (ym: string) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'short' }).format(new Date(`${ym}-01T12:00:00Z`));
+      // the oldest first; months before the first payment are left off, but never fewer than six
+      const filled = s.months.findLastIndex((m) => m.amount !== 0 || m.count > 0);
+      const shown = s.months.slice(0, Math.max(6, filled + 1)).reverse();
+      const newest = shown.length - 1;
+      $('[data-months-legend]', panel!)!.replaceChildren(legend(s.months.some((m) => m.refund) ? [MONTHLY, START, BACK] : [MONTHLY, START]));
+      columns($('[data-months-plot]', panel!)!, {
+        bands: shown.map((m) => ({
+          tick: shortMonth(m.month),
+          title: monthOf(m.month),
+          values: { monthly: m.monthly / 100, start: m.start / 100, back: m.refund / 100 },
+          more: [`${m.count} ${m.count === 1 ? 'payment' : 'payments'}`],
+        })),
+        series: [MONTHLY, START],
+        below: BACK,
+        format: (n) => euro(Math.round(n * 100)),
+        label: 'What came in per month, split into the start amounts and the monthly amounts',
+        empty: 'Nothing has come in yet.',
+        cap: (band, i) => (i === newest && band.values.monthly + band.values.start > 0 ? euro(Math.round((band.values.monthly + band.values.start) * 100)) : undefined),
+      });
+      line($('[data-members-plot]', panel!)!, {
+        bands: shown.map((m) => ({ tick: shortMonth(m.month), title: monthOf(m.month), values: { members: m.members }, more: [`${m.fresh} new`] })),
+        series: { key: 'members', label: 'Members who paid', color: '#F2EEE6' },
+        format: (n) => String(n),
+        label: 'How many members paid in each month',
+        empty: 'Nobody has paid yet.',
+        whole: true,
+      });
+      const listed = s.months.filter((m, i) => i < 3 || m.amount !== 0 || m.count > 0);
+      $('[data-months]', panel!)!.replaceChildren(
+        ...listed.map((m) => h('tr', {}, h('td', {}, monthOf(m.month)), h('td', { class: 'num' }, euro(m.start)), h('td', { class: 'num' }, euro(m.monthly)), h('td', { class: m.refund ? 'num minus' : 'num quiet' }, euro(m.refund)), h('td', { class: 'num' }, euro(m.amount)))),
+      );
+      $('[data-members-rows]', panel!)!.replaceChildren(...listed.map((m) => h('tr', {}, h('td', {}, monthOf(m.month)), h('td', { class: 'num' }, String(m.members)), h('td', { class: 'num quiet' }, String(m.fresh)))));
 
       $('[data-pays]', panel!)!.replaceChildren(
         ...s.payments.map((p) => {

@@ -172,21 +172,41 @@ export function sampleAdmin(origin: string) {
     ['tom@example.com', 'start', start, 34],
     ['lina@example.com', 'start', start, 32],
   ] as [string, 'start' | 'monthly' | 'refund', number, number][];
+  // per month, the newest first: [new members, monthly payments, given back]
+  const shape = [
+    [3, 6, 1],
+    [3, 4, 0],
+    [2, 2, 0],
+    [2, 0, 0],
+  ];
   const months = Array.from({ length: 12 }, (_, i) => {
     const key = new Date(Date.UTC(+t.iso.slice(0, 4), +t.iso.slice(5, 7) - 1 - i, 1)).toISOString().slice(0, 7);
-    const count = [5, 7, 4, 2, 0, 0, 0, 0, 0, 0, 0, 0][i];
-    return { month: key, count, amount: [5 * month + 3 * start - month, 4 * month + 3 * start, 2 * month + 2 * start, 2 * start, 0, 0, 0, 0, 0, 0, 0, 0][i] };
+    const [fresh, monthly, back] = shape[i] ?? [0, 0, 0];
+    return { month: key, count: fresh + monthly, amount: fresh * start + monthly * month - back * month, start: fresh * start, monthly: monthly * month, refund: -back * month, members: fresh + monthly, fresh };
   });
+  // the monthly payments that are planned: eight members, each on their own day in the coming month
+  const coming = [
+    ['maya@example.com', 2],
+    ['tom@example.com', 5],
+    ['lina@example.com', 5],
+    ['kizlover@example.com', 12],
+    ['daan@example.com', 19],
+    ['noor@example.com', 24],
+    ['robin@example.com', 24],
+    ['sam@example.com', 29],
+  ].map(([email, days]) => ({ at: `${addDays(t.iso, days as number)}T08:00:00Z`, email: email as string, amount: month }));
   const sales: Sales = {
     connected: true,
     hook: true,
     live: true,
     last30: months[0].amount + 2 * month,
     allTime: months.reduce((sum, m) => sum + m.amount, 0),
-    subscribers: 9,
+    subscribers: 10,
     stopping: 1,
     monthly: 8 * month,
     months,
+    coming,
+    retrying: [{ email: 'j.smit@example.com', amount: month }],
     payments: paid.map(([email, kind, amount, days], i) => ({ id: `demo-pay-${i}`, paid_at: at(days, 10 + (i % 9)), email, kind, amount, number: kind === 'refund' ? '' : `MZ-00${42 - i}`, url: '' })),
     available: 2 * start + 3 * month,
     pending: start + month,
