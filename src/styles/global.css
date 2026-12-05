@@ -2028,15 +2028,52 @@ button.plain {
   height: auto;
   border: 6px solid var(--chalk);
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
-  cursor: pointer;
+  cursor: grab;
   pointer-events: auto;
+  /* a swipe sideways moves the print; up and down the page still scrolls */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
 }
-.print.leaving {
-  transform: translate(62%, -5%) rotate(calc(var(--tilt, 0deg) + 13deg));
+/* while it is held, the print follows the hand without gliding */
+.print.held {
+  transition: none;
 }
-.pile-next {
-  display: block;
-  margin: 0.6em auto 0;
+.print.held img {
+  cursor: grabbing;
+}
+.pile-nav {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 0.5em 0 0;
+}
+.pile-go {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.pile-go:hover,
+.pile-go:focus-visible {
+  opacity: 1;
+}
+.pile-go svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* ── Photo grids and the viewer ──────────────────────────────────────────── */

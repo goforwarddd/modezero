@@ -588,28 +588,100 @@ $$('[data-pile]').forEach((pile) => {
   if (order.length < 2) return;
   let busy = false;
   let timer = 0;
-  const next = () => {
+  // once someone turns the pile themselves, it stops turning by itself
+  let theirs = false;
+  const stack = () => order.forEach((p, k) => (p.style.zIndex = String(order.length - k)));
+  // where a print goes when it leaves the pile: to one side, a little up, turned a little further
+  const away = (side: number) => `translate(${side * 62}%, -5%) rotate(calc(var(--tilt, 0deg) + ${side * 13}deg))`;
+  const glide = reduce ? 0 : 340;
+
+  /** The top print leaves to one side and goes to the back. */
+  const next = (side = 1) => {
     if (busy) return;
     busy = true;
     const top = order[0];
-    top.classList.add('leaving');
-    setTimeout(
-      () => {
-        order.push(order.shift()!);
-        order.forEach((p, k) => (p.style.zIndex = String(order.length - k)));
-        top.classList.remove('leaving');
-        busy = false;
-      },
-      reduce ? 0 : 340,
+    top.style.transform = away(side);
+    setTimeout(() => {
+      order.push(order.shift()!);
+      stack();
+      top.style.transform = '';
+      busy = false;
+    }, glide);
+  };
+  /** The print at the back comes in from the left and lands on top. */
+  const back = () => {
+    if (busy) return;
+    busy = true;
+    const last = order[order.length - 1];
+    last.classList.add('held');
+    last.style.transform = away(-1);
+    order.unshift(order.pop()!);
+    stack();
+    // two frames, so the place beside the pile is drawn before the glide onto it starts
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        last.classList.remove('held');
+        last.style.transform = '';
+      }),
     );
+    setTimeout(() => (busy = false), glide);
   };
   const auto = (on: boolean) => {
     clearInterval(timer);
-    if (on && !reduce) timer = window.setInterval(next, 3800);
+    if (on && !reduce && !theirs) timer = window.setInterval(next, 3800);
   };
-  pile.addEventListener('click', () => {
-    next();
-    auto(true);
+  const mine = () => {
+    theirs = true;
+    auto(false);
+  };
+
+  // a swipe over the top print, with a finger or the mouse: it follows the hand, and past a
+  // quarter of the pile's width it leaves to that side. A swipe up or down is left to the page.
+  let hold: { id: number; x: number; y: number; moving: boolean; top: HTMLElement } | undefined;
+  let swiped = false;
+  pile.addEventListener('pointerdown', (e) => {
+    const top = order[0];
+    if (busy || e.button || !(e.target as Element).closest('.print img') || !top.contains(e.target as Node)) return;
+    hold = { id: e.pointerId, x: e.clientX, y: e.clientY, moving: false, top };
+  });
+  pile.addEventListener('dragstart', (e) => e.preventDefault());
+  pile.addEventListener('pointermove', (e) => {
+    if (!hold || e.pointerId !== hold.id) return;
+    const dx = e.clientX - hold.x;
+    const dy = e.clientY - hold.y;
+    if (!hold.moving) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx)) return void (hold = undefined);
+      hold.moving = true;
+      hold.top.classList.add('held');
+      pile.setPointerCapture(e.pointerId);
+      mine();
+    }
+    hold.top.style.transform = `translate(${dx}px, ${-Math.abs(dx) * 0.05}px) rotate(calc(var(--tilt, 0deg) + ${dx / 24}deg))`;
+  });
+  const letGo = (e: PointerEvent) => {
+    if (!hold || e.pointerId !== hold.id) return;
+    const { top, moving } = hold;
+    const dx = e.clientX - hold.x;
+    hold = undefined;
+    if (!moving) return;
+    // the click that follows a swipe is not a tap on the print
+    swiped = true;
+    setTimeout(() => (swiped = false), 0);
+    top.classList.remove('held');
+    if (e.type === 'pointerup' && Math.abs(dx) > Math.min(110, pile.clientWidth * 0.25)) next(dx > 0 ? 1 : -1);
+    else top.style.transform = '';
+  };
+  pile.addEventListener('pointerup', letGo);
+  pile.addEventListener('pointercancel', letGo);
+
+  pile.addEventListener('click', (e) => {
+    if (swiped) return;
+    const on = e.target as Element;
+    if (on.closest('[data-pile-prev]')) back();
+    else if (on.closest('[data-pile-next]') || on.closest('.print img')) next();
+    else return;
+    mine();
   });
   if ('IntersectionObserver' in window) {
     new IntersectionObserver((es) => es.forEach((e) => auto(e.isIntersecting)), { threshold: 0.5 }).observe(pile);

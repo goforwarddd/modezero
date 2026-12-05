@@ -1,6 +1,7 @@
 ---
-// A small pile of prints from the years before. A tap puts the top one at the back;
-// while it is on screen it also turns over by itself every few seconds (not with reduced motion).
+// A small pile of prints from the years before. Two small arrows go on and back; a tap on the
+// top print, or a swipe over it with a finger or the mouse, puts it at the back. Until someone
+// touches it the pile also turns over by itself every few seconds (not with reduced motion).
 import Img from './Img.astro';
 import { media } from '~/lib/media';
 
@@ -38,5 +39,16 @@ const width = (key: string) => {
       ))
     }
   </ul>
-  <button type="button" class="plain pile-next" data-pile-next>Next photo</button>
+  <p class="pile-nav">
+    <button type="button" class="pile-go" data-pile-prev aria-label="Previous photo">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M14.5 5 7.5 12l7 7" />
+      </svg>
+    </button>
+    <button type="button" class="pile-go" data-pile-next aria-label="Next photo">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M9.5 5l7 7-7 7" />
+      </svg>
+    </button>
+  </p>
 </div>
