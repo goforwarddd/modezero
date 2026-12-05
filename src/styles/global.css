@@ -1260,6 +1260,26 @@ button.plain {
 .dash-top {
   display: none;
 }
+/* for the crew, and in the demo: one step between the member's view and the admin */
+.view-switch {
+  display: flex;
+  width: fit-content;
+  margin: 0 0 14px;
+  font-size: 0.92rem;
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.view-switch a {
+  padding: 0.5em 1.1em;
+  text-decoration: none;
+}
+.view-switch a:hover {
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+}
+.view-switch a[aria-current] {
+  background: var(--fg);
+  color: var(--on-fg);
+  font-weight: 500;
+}
 .dash-demo {
   width: fit-content;
   margin: 0 0 clamp(20px, 3vw, 36px);
@@ -1834,19 +1854,6 @@ button.plain {
 #account .fine {
   margin-top: 2.4em;
 }
-.crew-door {
-  margin: 1.2em 0 0.6em;
-}
-.dash-crew {
-  margin: 8px 12px 0;
-  font-size: 0.92rem;
-}
-.dash-crew a {
-  opacity: 0.75;
-}
-.dash-crew a:hover {
-  opacity: 1;
-}
 
 /* Log out sits in the menu; on a phone, where the menu is four icons, it is under Settings */
 @media (min-width: 900px) {
@@ -1877,7 +1884,6 @@ button.plain {
   .dash-me,
   .dash-id,
   .dash-foot,
-  .dash-crew,
   .adm-me {
     display: none;
   }

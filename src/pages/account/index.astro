@@ -114,13 +114,6 @@ let n = 0;
             <span>{member.email}</span>
           </span>
         </a>
-        {
-          onCrew && (
-            <p class="dash-crew">
-              <a href="/admin/">Open the admin</a>
-            </p>
-          )
-        }
       </div>
       <nav class="dash-nav" aria-label="Dashboard">
         {
@@ -171,6 +164,16 @@ let n = 0;
         </a>
       </header>
 
+      {
+        onCrew && (
+          <nav class="view-switch" aria-label="Switch between the member view and the admin">
+            <a href="/account/" aria-current="page">
+              Member
+            </a>
+            <a href="/admin/">Admin</a>
+          </nav>
+        )
+      }
       {member.demo && <p class="dash-demo">This is a demo. You are looking at the dashboard as a member sees it.</p>}
       <p class="dash-demo" data-demo-paid hidden>
         Demo: this is the dashboard after paying. Nothing was charged.
@@ -414,15 +417,6 @@ let n = 0;
           <p class="form-status" role="status" data-status></p>
         </form>
         <p class="fine">Member since {since}.</p>
-        {
-          onCrew && (
-            <p class="links crew-door">
-              <a class="btn line" href="/admin/">
-                Open the admin
-              </a>
-            </p>
-          )
-        }
         <form class="phone-out" method="post" action="/api/logout/">
           <button class="plain" type="submit">Log out</button>
         </form>

@@ -162,7 +162,6 @@ const data = crew && {
               </span>
             </div>
             <p class="adm-out">
-              <a href="/account/">Your dashboard</a>
               <a href="/">The site</a>
             </p>
           </div>
@@ -178,6 +177,12 @@ const data = crew && {
             </a>
           </header>
 
+          <nav class="view-switch" aria-label="Switch between the member view and the admin">
+            <a href="/account/">Member</a>
+            <a href="/admin/" aria-current="page">
+              Admin
+            </a>
+          </nav>
           {crew.demo && <p class="dash-demo">This is a demo of the admin, with made-up people. Nothing you change here is saved.</p>}
           <noscript>
             <p class="dash-demo">The admin needs JavaScript to work.</p>
