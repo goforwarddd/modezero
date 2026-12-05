@@ -357,7 +357,7 @@ if (shop && typeof shop.showModal === 'function') {
   );
 }
 
-/* ── Playlist of the week ────────────────────────────────────────────────────────────────────
+/* ── The legacy playlists ────────────────────────────────────────────────────────────────────
    The covers, titles and tracks are already in the page. SoundCloud's own player is only loaded
    when someone presses play or picks a track; it stays out of sight and is driven from here.
    If the browser will not start the sound for us (some phones), SoundCloud's player is shown. */

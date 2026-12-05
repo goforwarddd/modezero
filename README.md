@@ -5,7 +5,7 @@ Built by Forwarddd.
 
 ## What it is
 
-- **Home**: the "Kizomba made me do it" handwriting writes itself in the dark, then one chapter per mode, each in its own light. Playlist of the week as a player in the site's own look (cover, play button, tracks), and a small pile of prints from the years before under a "10" whose zero is the Ø.
+- **Home**: the "Kizomba made me do it" handwriting writes itself in the dark, then one chapter per mode, each in its own light. The legacy playlists (the weekly series that ended with volume 405) as a player in the site's own look (cover, play button, tracks), and a small pile of prints from the years before under a "10" whose zero is the Ø.
 - **/afterworkz/**: the Tuesday social. The coming Tuesday is worked out by itself.
 - **/invite/**: the party. The next edition is a folded invitation card that opens as you scroll to it; its date, tickets and shop link come live from CM.com.
 - **/teaching/**: Avi and Douceur, a booking form, and the waiting list for the online course.

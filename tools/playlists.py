@@ -1,4 +1,4 @@
-"""Reads one "Playlist of the week" from SoundCloud: its tracks and its cover.
+"""Reads one of the legacy playlists from SoundCloud: its tracks and its cover.
 
     python3 tools/playlists.py https://soundcloud.com/modezero/sets/playlist405 405
 

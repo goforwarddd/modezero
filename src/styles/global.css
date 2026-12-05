@@ -659,7 +659,7 @@ button.plain {
   max-width: min(100%, 720px);
 }
 
-/* ── Playlist of the week ────────────────────────────────────────────────── */
+/* ── The legacy playlists ────────────────────────────────────────────────── */
 .pl {
   position: relative;
 }

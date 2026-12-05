@@ -1,5 +1,7 @@
 ---
-// "Playlist of the week" from Mode Zero's SoundCloud, as a player in the site's own look:
+// Mode Zero's legacy playlists: for years a new one went up on SoundCloud every week ("Playlist of
+// the week", up to volume 405). Nothing new is posted any more, so the page presents them as an
+// archive that still plays. A player in the site's own look:
 // the cover of the volume, a play button, a progress line and the tracks. The row of small
 // covers underneath switches between volumes.
 //
@@ -21,8 +23,11 @@ const FIRST = 5;
 <section id="playlists" class="mode shift" data-light="zero" aria-labelledby="playlists-title">
   <div class="inner cols">
     <div class="text">
-      <h2 class="big" id="playlists-title">Playlist of the week</h2>
-      <p class="copy lead">The music from our floors, volume by volume. Press play, or pick a track.</p>
+      <h2 class="big" id="playlists-title">Our legacy playlists</h2>
+      <p class="copy lead">
+        For years we put a new playlist online every week, all the way to volume 405. We no longer post new ones, but the music
+        from our floors still plays. Press play, or pick a track.
+      </p>
       <p class="links">
         <a href={site.social.soundcloud} rel="noopener">Mode Zero on SoundCloud</a>
       </p>
@@ -45,7 +50,7 @@ const FIRST = 5;
                 </a>
                 <div>
                   <p class="pl-by">Mode Zéro</p>
-                  <h3 class="pl-title">Playlist of the week, volume {p.vol}</h3>
+                  <h3 class="pl-title">Volume {p.vol}</h3>
                 </div>
                 <div class="pl-bar" data-bar>
                   <span />

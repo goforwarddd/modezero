@@ -321,6 +321,26 @@
       "960": "/media/archive/rooftop-960.webp"
     }
   },
+  "archive/steel": {
+    "width": 2000,
+    "height": 2000,
+    "ratio": 1,
+    "color": "rgb(200 216 232)",
+    "src": {
+      "480": "/media/archive/steel-480.webp",
+      "960": "/media/archive/steel-960.webp"
+    }
+  },
+  "archive/steps": {
+    "width": 1440,
+    "height": 1220,
+    "ratio": 1.1803,
+    "color": "rgb(8 8 8)",
+    "src": {
+      "480": "/media/archive/steps-480.webp",
+      "960": "/media/archive/steps-960.webp"
+    }
+  },
   "archive/teachers": {
     "width": 1600,
     "height": 1069,

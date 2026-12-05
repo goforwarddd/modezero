@@ -1,4 +1,5 @@
-// "Playlist of the week" on SoundCloud, newest first.
+// Mode Zero's legacy playlists on SoundCloud (the "Playlist of the week" series, which ended with
+// volume 405), newest first. On the site they are shown as an archive, not as something current.
 //
 // Each volume has its address on SoundCloud, and its tracks as they are listed there (title, who
 // posted it, length in seconds). The tracks are kept here so the list shows at once and nothing is
