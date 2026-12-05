@@ -72,6 +72,8 @@ Plain settings are in `wrangler.jsonc`. Secrets go in Cloudflare (Worker → Set
 | `RESEND_API_KEY` | secret | Sends the booking and waiting-list emails. |
 | `SUPABASE_URL` | variable | Keeps booking requests and the waiting list in a database, and is needed for member accounts (the login). |
 | `SUPABASE_SECRET_KEY` | secret | Optional, goes with `SUPABASE_URL`. |
+| `STRIPE_SECRET_KEY` | secret | Stripe's secret key. Opens paying for the course and the Sales tab in the admin. A test key (`sk_test_…`) takes test cards only. |
+| `STRIPE_WEBHOOK_SECRET` | secret | The signing secret of the webhook in Stripe (`whsec_…`), see "Stripe" below. |
 | `OWNER_EMAIL` | variable | Who is always an owner in `/admin/` (in `wrangler.jsonc`; several addresses with a comma between them). |
 
 ### CM.com
@@ -90,6 +92,25 @@ Verify `modezero.nl` in Resend so mail can be sent from `website@modezero.nl`. B
 
 Create a Supabase project for Mode Zero, run `supabase/migrations/`, and add `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Requests are then saved as well as emailed. The same step opens the accounts: the person icon in the bar leads to `/login/` (an email address, then six digits by email, sent through Resend; a first sign-in makes the account) and on to `/account/`. Until the database is connected the login page says that accounts are not open yet. How it works is at the top of `src/lib/members.ts`: codes last 10 minutes and five tries, sessions 30 days, and only fingerprints of codes and sessions are stored. `RESEND_API_KEY` must be set too, or no code can be sent.
 
+### Stripe
+
+Members pay for the course through Stripe: an amount to start and then an amount every month (`once`, `monthly` and `monthlyStarts` in `src/data/teaching.ts`). They pay on Stripe's own page, so no card details ever pass through this site.
+
+To switch it on, in the Stripe account of Mode Zero:
+
+1. Payment methods: cards, iDEAL and "iDEAL recurring payments" (the monthly amount is then collected by direct debit).
+2. Make a secret key and put it in Cloudflare as `STRIPE_SECRET_KEY`.
+3. Workbench, Webhooks, add a destination: your own account, payload format Snapshot, endpoint `https://<the site>/api/stripe-webhook/`, with the events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed` and `charge.refunded`. Put its signing secret in Cloudflare as `STRIPE_WEBHOOK_SECRET`.
+4. For the "Transfer to bank" button in the admin: set the payout schedule to manual. On an automatic schedule Stripe sends the money by itself and the admin says so.
+
+Do this in a sandbox first (the key then starts with `sk_test_`) and pay with Stripe's test cards. A test payment never opens the real course: every line the site keeps knows whether it was test or live. The webhook belongs to the same place as the key, and its address changes when the site moves to modezero.nl.
+
+What the site does by itself: it makes the product "Douceur by Avi" and its two prices at Stripe from the amounts in the data file (a changed amount makes a new price; people who already pay keep theirs), makes each member a customer there, and sets up Stripe's page for customers (change a card, invoices, stop at the end of the month). When a first payment comes in the member's dashboard opens, they get the "You are in" email and the crew gets a note; a monthly payment that fails sends the member a reminder once. All three emails are in the admin under Emails.
+
+Owners see a Sales tab in the admin: what is ready for the bank, what is still on its way in, how many members have access, what came in per month, every payment with a link to its invoice, and what went to the bank. "Read again from Stripe" fetches the latest hundred paid invoices in case a webhook was missed.
+
+The code is `src/lib/pay.ts` (how it goes is written at its top), `src/lib/stripe.ts` and `src/pages/api/stripe-webhook.ts`; the tables are in `supabase/migrations/…_modezero_payments.sql`. With `STRIPE_MOCK=1` (next to `MEMBERS_MOCK=1`, only on your own machine) a stand-in answers in Stripe's place, with a page where you press Pay.
+
 ### The admin
 
 `/admin/` is for the crew. They log in like everyone else (`/login/`, an email address and six digits) and what they can do depends on their role:
@@ -98,7 +119,7 @@ Create a Supabase project for Mode Zero, run `supabase/migrations/`, and add `SU
 | --- | --- |
 | Crew | The agenda |
 | Admin | The agenda, the members and the emails |
-| Owner | All of that, and who else comes in |
+| Owner | All of that, the sales and the transfer to the bank, and who else comes in |
 
 The address in `OWNER_EMAIL` is always an owner. That owner adds the others under Users and roles; a new crew member gets an invitation by email.
 

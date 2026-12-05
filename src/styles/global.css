@@ -1162,6 +1162,27 @@ button.plain {
   max-width: 34em;
 }
 
+/* locked or open: both are on the page, the member's access decides which one shows */
+.dash:not(.has-access) .if-open,
+.dash.has-access .if-locked {
+  display: none !important;
+}
+.dash-demo.good {
+  background: var(--fg);
+  color: var(--on-fg);
+  font-weight: 500;
+}
+.dash-demo + .dash-demo {
+  margin-top: -8px;
+}
+.dash.has-access .tile {
+  cursor: default;
+}
+/* an open lesson has its light on */
+.dash.has-access .tile::before {
+  opacity: 1;
+}
+
 /* the offer on top of the lessons */
 .offer {
   display: flex;

@@ -29,9 +29,12 @@ export const course = {
     { part: 'Dictionary', lessons: ['Box breath', 'Reset step', 'Croissant'] },
   ],
   // What access costs, in euros: one amount to start and then an amount every month. It is one
-  // thing, not two: all lessons, every new lesson and the chat with Avi. Paying (Stripe) is not connected yet.
+  // thing, not two: all lessons, every new lesson and the chat with Avi. Paid through Stripe (src/lib/pay.ts).
   once: 200,
   monthly: 45,
+  // When the monthly amount starts. 'later': the start amount today and the first monthly amount
+  // one month after. 'now': both together on the first day.
+  monthlyStarts: 'later' as 'later' | 'now',
   // Whether the prices also show on the public Teaching page.
   showPrices: false,
 };

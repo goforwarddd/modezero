@@ -4,6 +4,7 @@ import { crewList, crewOf, dropCrew, may, saveCrew, type Part } from '~/lib/admi
 import { isDay, noteNight, pickedNights, setNight } from '~/lib/agenda';
 import { emailLog, emailSetup, loggedEmail, saveEmailSetup, sendAuto, senderDomain } from '~/lib/emails';
 import { cleanEmail } from '~/lib/members';
+import { payOut, salesOverview, syncSales } from '~/lib/pay';
 import { addDays, today } from '~/lib/time';
 
 export const prerender = false;
@@ -18,6 +19,9 @@ const PART: Record<string, Part> = {
   'email-test': 'emails',
   'email-view': 'emails',
   'email-log': 'emails',
+  sales: 'sales',
+  'sales-sync': 'sales',
+  payout: 'sales',
   'user-save': 'users',
   'user-drop': 'users',
 };
@@ -104,6 +108,18 @@ export const POST: APIRoute = async ({ request }) => {
       }
       case 'email-log':
         return json({ ok: true, message: '', log: await emailLog(request) });
+
+      case 'sales':
+        return json({ ok: true, message: '', sales: await salesOverview(request) });
+      case 'sales-sync': {
+        const answer = await syncSales(request);
+        return json({ ...answer, sales: answer.ok ? await salesOverview(request) : undefined }, answer.ok ? 200 : 400);
+      }
+      case 'payout': {
+        // the page sends a key of its own with every press, so a double click is one transfer
+        const answer = await payOut(request, body.amount, line(body.key, 60) || crypto.randomUUID());
+        return json({ ...answer, sales: await salesOverview(request) }, answer.ok ? 200 : 400);
+      }
 
       case 'user-save': {
         const answer = await saveCrew(request, crew, body);

@@ -78,6 +78,9 @@ const store = (request: Request) => {
       async known(email: string) {
         return memory.members.some((x) => x.email === email);
       },
+      async byId(id: string) {
+        return memory.members.find((x) => x.id === id);
+      },
       async everyone() {
         return [...memory.members].reverse().map(({ avatar: _picture, ...m }) => m) as Listed[];
       },
@@ -118,6 +121,9 @@ const store = (request: Request) => {
     },
     async dropCodes(email: string) {
       must(await db.from('member_codes').delete().eq('email', email));
+    },
+    async byId(id: string) {
+      return (must(await db.from('members').select('id, email, name, avatar, created_at').eq('id', id).maybeSingle()) as Member | null) ?? undefined;
     },
     async known(email: string) {
       const res = await db.from('members').select('id', { count: 'exact', head: true }).eq('email', email);
@@ -232,6 +238,9 @@ export async function saveProfile(request: Request, member: Member, input: { nam
   await store(request).saveProfile(member.id, changes);
   return { ok: true, message: 'Saved.' };
 }
+
+/** One member by their id (for what Stripe tells us about them). */
+export const memberById = (request: Request, id: string): Promise<Member | undefined> => (membersReady(request) ? store(request).byId(id) : Promise.resolve(undefined));
 
 /** Everyone who has an account, newest first: for the crew in /admin/. */
 export const allMembers = (request: Request): Promise<Listed[]> => (membersReady(request) ? store(request).everyone() : Promise.resolve([]));

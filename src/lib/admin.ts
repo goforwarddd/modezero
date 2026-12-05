@@ -13,19 +13,20 @@ import { sendAuto, type LogRow } from './emails';
 import { getEnv } from './env';
 import { cleanEmail, viewerOf, type Answer, type Listed, type Member } from './members';
 import type { Night } from './agenda';
+import type { Sales } from './pay';
 import { stored, table } from './store';
 import { addDays, today } from './time';
 
 export type Role = 'owner' | 'admin' | 'crew';
 export const ROLES: Record<Role, { label: string; can: string }> = {
-  owner: { label: 'Owner', can: 'Everything, and decides who else comes in' },
+  owner: { label: 'Owner', can: 'Everything: also the sales, the transfer to the bank, and who else comes in' },
   admin: { label: 'Admin', can: 'The agenda, the members and the emails' },
   crew: { label: 'Crew', can: 'The agenda' },
 };
 export const isRole = (v: unknown): v is Role => v === 'owner' || v === 'admin' || v === 'crew';
 
-export type Part = 'agenda' | 'members' | 'emails' | 'users';
-const MAY: Record<Part, Role[]> = { agenda: ['crew', 'admin', 'owner'], members: ['admin', 'owner'], emails: ['admin', 'owner'], users: ['owner'] };
+export type Part = 'agenda' | 'members' | 'emails' | 'sales' | 'users';
+const MAY: Record<Part, Role[]> = { agenda: ['crew', 'admin', 'owner'], members: ['admin', 'owner'], emails: ['admin', 'owner'], sales: ['owner'], users: ['owner'] };
 export const may = (role: Role, part: Part) => MAY[part].includes(role);
 
 export interface CrewUser extends Record<string, unknown> {
@@ -148,5 +149,44 @@ export function sampleAdmin(origin: string) {
     sent('code', 'kizlover@example.com', { code: '••••••' }, 3, 19, 'failed'),
     sent('welcome', 'maya@example.com', { email: 'maya@example.com' }, 6, 20),
   ].map((row, i) => ({ ...row, id: 900 - i }));
-  return { nights, members, crew, log };
+  // sales: nine members with access, a few months of payments, some of it already at the bank
+  const start = course.once * 100;
+  const month = course.monthly * 100;
+  const paid = [
+    ['noor@example.com', 'start', start, 1],
+    ['lina@example.com', 'monthly', month, 2],
+    ['tom@example.com', 'monthly', month, 4],
+    ['daan@example.com', 'start', start, 6],
+    ['maya@example.com', 'monthly', month, 9],
+    ['j.smit@example.com', 'refund', -month, 11],
+    ['kizlover@example.com', 'start', start, 14],
+    ['maya@example.com', 'start', start, 39],
+    ['tom@example.com', 'start', start, 34],
+    ['lina@example.com', 'start', start, 32],
+  ] as [string, 'start' | 'monthly' | 'refund', number, number][];
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const key = new Date(Date.UTC(+t.iso.slice(0, 4), +t.iso.slice(5, 7) - 1 - i, 1)).toISOString().slice(0, 7);
+    const count = [5, 7, 4, 2, 0, 0, 0, 0, 0, 0, 0, 0][i];
+    return { month: key, count, amount: [5 * month + 3 * start - month, 4 * month + 3 * start, 2 * month + 2 * start, 2 * start, 0, 0, 0, 0, 0, 0, 0, 0][i] };
+  });
+  const sales: Sales = {
+    connected: true,
+    hook: true,
+    live: true,
+    last30: months[0].amount + 2 * month,
+    allTime: months.reduce((sum, m) => sum + m.amount, 0),
+    subscribers: 9,
+    stopping: 1,
+    monthly: 8 * month,
+    months,
+    payments: paid.map(([email, kind, amount, days], i) => ({ id: `demo-pay-${i}`, paid_at: at(days, 10 + (i % 9)), email, kind, amount, number: kind === 'refund' ? '' : `MZ-00${42 - i}`, url: '' })),
+    available: 2 * start + 3 * month,
+    pending: start + month,
+    schedule: 'manual',
+    payouts: [
+      { id: 'demo-po-1', amount: 3 * start + 2 * month, status: 'paid', created: at(12, 9), arrives: at(10, 9) },
+      { id: 'demo-po-2', amount: 2 * start, status: 'paid', created: at(40, 9), arrives: at(38, 9) },
+    ],
+  };
+  return { nights, members, crew, log, sales };
 }

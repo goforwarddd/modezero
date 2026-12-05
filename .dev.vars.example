@@ -14,3 +14,9 @@ RESEND_API_KEY=
 # Optional: a Supabase project that keeps booking requests and the course waiting list.
 SUPABASE_URL=
 SUPABASE_SECRET_KEY=
+# Paying for the course (stripe.com). Use a test key here.
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+# Try the login and the admin without a database, and paying without Stripe (only on 127.0.0.1 or localhost).
+MEMBERS_MOCK=
+STRIPE_MOCK=

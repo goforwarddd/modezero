@@ -14,6 +14,8 @@ import Symbol from '~/components/Symbol.astro';
 import { course } from '~/data/teaching';
 import { roleOf } from '~/lib/admin';
 import { viewerOf } from '~/lib/members';
+import { accessOf, confirmCheckout } from '~/lib/pay';
+import { shortDate } from '~/lib/time';
 
 export const prerender = false;
 
@@ -23,6 +25,13 @@ if (!member) return Astro.redirect('/login/', 302);
 
 // the crew get a way into the admin from here (the sample member too, to show it around)
 const onCrew = member.demo || Boolean(await roleOf(Astro.request, member.email).catch(() => undefined));
+
+// Has this member paid? Coming back from Stripe's page (?paid=…) we look at their payment there
+// straight away, so they are in without waiting for Stripe's own message to arrive.
+const back = Astro.url.searchParams.get('paid');
+const access = back ? await confirmCheckout(Astro.request, member, back) : await accessOf(Astro.request, member);
+const day = (iso?: string | null) => (iso ? shortDate(iso) : '');
+const payNote = (Astro.url.searchParams.get('pay') ?? '').slice(0, 200);
 
 const name = (member.name ?? '').trim();
 const first = name.split(/\s+/)[0];
@@ -42,7 +51,7 @@ let n = 0;
 ---
 
 <Base title="Your dashboard | Mode Zero" description="Your Mode Zero dashboard." light="dou" noindex app>
-  <div class="dash" data-dash data-tab="lessons">
+  <div class:list={['dash', { 'has-access': access.has }]} data-dash data-tab="lessons" data-demo={member.demo ? '' : undefined}>
     <aside class="dash-side">
       <a class="dash-logo" href="/" aria-label="Mode Zero, back to the site">
         <Symbol live class="symbol" />
@@ -89,10 +98,16 @@ let n = 0;
       </header>
 
       {member.demo && <p class="dash-demo">This is a demo. You are looking at the dashboard as a member sees it.</p>}
+      <p class="dash-demo" data-demo-paid hidden>
+        Demo: this is the dashboard after paying. Nothing was charged.
+      </p>
+      {back && access.has && <p class="dash-demo good">Your payment came in. You are in.</p>}
+      {back && access.state === 'waiting' && <p class="dash-demo">Thank you. Your bank still has to confirm the payment. Your access opens as soon as it does.</p>}
+      {back && access.state === 'none' && <p class="dash-demo">The payment was not completed, and nothing has been charged.</p>}
 
       <section class="dash-panel" id="lessons" data-panel aria-labelledby="p-lessons">
         <h1 class="big" id="p-lessons">{first ? `Good to see you, ${first}` : 'Good to see you'}</h1>
-        <a class="offer" href="#subscription">
+        <a class="offer if-locked" href="#subscription">
           <span>
             <strong>Unlock all {count} lessons</strong>
             <span>
@@ -106,20 +121,22 @@ let n = 0;
           {
             course.inside.flatMap((part) =>
               part.lessons.map((lesson) => (
-                <a class="tile" href="#subscription" aria-label={`${lesson}, ${part.part}. Locked: unlock it`}>
+                <a class="tile" href="#subscription" aria-label={access.has ? `${lesson}, ${part.part}` : `${lesson}, ${part.part}. Locked: unlock it`}>
                   <span class="tile-top">
                     <span>{++n}</span>
                     <span>{part.part}</span>
                   </span>
                   <span class="tile-title">{lesson}</span>
                   <span class="tile-foot">
-                    <span class="lock">
+                    <span class="lock if-locked">
                       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                         <path d={LOCK} />
                       </svg>
                       Locked
                     </span>
-                    <span class="tile-go">Unlock</span>
+                    <span class="tile-go if-locked">Unlock</span>
+                    <span class="lock if-open">Yours</span>
+                    <span class="tile-go if-open">Video soon</span>
                   </span>
                 </a>
               )),
@@ -131,20 +148,22 @@ let n = 0;
       <section class="dash-panel" id="connect" data-panel aria-labelledby="p-connect">
         <div class="dash-two">
           <div>
-            <p class="lock">
+            <p class="lock if-locked">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d={LOCK} />
               </svg>
               Locked
             </p>
+            <p class="lock if-open">Yours</p>
             <h1 class="big" id="p-connect">Connect with Avi</h1>
             <p class="copy lead">Ask Avi your questions and get his answer, right here in your dashboard.</p>
-            <p class="copy">
+            <p class="copy if-locked">
               The chat comes with your access, together with all the lessons: {euro(course.once)} to start, then {euro(course.monthly)} a month.
             </p>
-            <p class="links">
+            <p class="links if-locked">
               <a class="btn" href="#subscription">Unlock the chat</a>
             </p>
+            <p class="copy if-open">The chat comes with your access. It is being set up and opens right here soon.</p>
           </div>
           <div class="dash-portrait">
             <Img class="portrait fade" mediaKey="avi/7578" alt="Avi in a suede jacket, hands in his pockets" sizes="(min-width:900px) 30vw, 70vw" />
@@ -153,11 +172,27 @@ let n = 0;
       </section>
 
       <section class="dash-panel" id="subscription" data-panel aria-labelledby="p-sub">
-        <h1 class="big" id="p-sub">Learn Douceur from Avi, at home</h1>
-        <p class="copy lead">
+        <div class="if-open">
+          <h1 class="big">Your access is on</h1>
+          <p class="copy lead">
+            {access.state === 'stopping' && `You stopped. Your access runs until ${day(access.until)}, and nothing more is collected.`}
+            {access.state === 'late' && 'The last monthly payment did not go through. We try again in a few days. Check your payment method to keep your access.'}
+            {access.state === 'on' && `All ${count} lessons, every new one and the chat with Avi. The next ${euro(course.monthly)} is collected on ${day(access.next)}.`}
+            {access.state === 'none' && `All ${count} lessons, every new one and the chat with Avi. ${euro(course.monthly)} is collected every month.`}
+          </p>
+          <p class="actions">
+            <button class="btn" type="button" data-portal>
+              Payment, invoices and stopping
+            </button>
+          </p>
+          <p class="fine">That opens a page of Stripe, our payment service. You can change your card there, find every invoice, and stop whenever you want.</p>
+        </div>
+        <h1 class="big if-locked" id="p-sub">Learn Douceur from Avi, at home</h1>
+        <p class="copy lead if-locked">
           Short lessons, filmed by Avi himself, to follow at your own pace. {count} lessons are ready and more are on the way.
         </p>
-        <article class="plan first one">
+        {access.state === 'waiting' && <p class="dash-demo">Your bank still has to confirm your payment. Your access opens as soon as it does, so there is no need to pay again.</p>}
+        <article class="plan first one if-locked">
           <div class="plan-what">
             <h2 class="sub">Your access</h2>
             <p class="plan-price">
@@ -173,7 +208,7 @@ let n = 0;
             <li>Follow at home, at your own pace</li>
           </ul>
         </article>
-        <p class="form-status" role="status" data-buy-status></p>
+        <p class:list={['form-status', { bad: payNote }]} role="status" data-buy-status>{payNote}</p>
       </section>
 
       <section class="dash-panel" id="account" data-panel aria-labelledby="p-account">

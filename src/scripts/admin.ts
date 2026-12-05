@@ -24,6 +24,22 @@ interface User {
   role: string;
   fixed?: boolean;
 }
+interface Sales {
+  connected: boolean;
+  hook: boolean;
+  live: boolean;
+  last30: number;
+  allTime: number;
+  subscribers: number;
+  stopping: number;
+  monthly: number;
+  months: { month: string; amount: number; count: number }[];
+  payments: { id: string; paid_at: string; email: string; kind: string; amount: number; number: string; url: string }[];
+  available: number | null;
+  pending: number | null;
+  schedule: string | null;
+  payouts: { id: string; amount: number; status: string; created: string | null; arrives: string | null }[];
+}
 interface Data {
   demo: boolean;
   me: string;
@@ -37,6 +53,7 @@ interface Data {
   log?: LogRow[];
   views?: Record<string, string>;
   users?: User[];
+  sales?: Sales;
   roles: Record<string, { label: string; can: string }>;
 }
 interface Answer {
@@ -48,6 +65,7 @@ interface Answer {
   html?: string;
   log?: LogRow[];
   users?: User[];
+  sales?: Sales;
 }
 
 const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel);
@@ -64,6 +82,7 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, 
   el.append(...children.filter((c): c is Node | string => c !== null && c !== undefined && c !== false));
   return el;
 }
+const OUT = 'M9.5 5.5h9v9M18.2 5.8 6 18';
 const EYE = 'M2.6 12s3.5-6.4 9.4-6.4S21.4 12 21.4 12s-3.5 6.4-9.4 6.4S2.6 12 2.6 12ZM12 14.8c1.5 0 2.8-1.3 2.8-2.8S13.5 9.2 12 9.2 9.2 10.5 9.2 12s1.3 2.8 2.8 2.8Z';
 function icon(d: string) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -114,6 +133,7 @@ function start(data: Data) {
   agenda();
   members();
   emails();
+  sales();
   users();
 
   /* ── Agenda: click the nights Afterworkz is on ──────────────────────────────────────────── */
@@ -408,6 +428,129 @@ function start(data: Data) {
       if (e.target === view) view.close();
     });
     paintLog();
+  }
+
+  /* ── Sales: what came in, what is ready for the bank, and sending it there ──────────────── */
+  function sales() {
+    const panel = $('#sales');
+    const dash = $('[data-adm]');
+    if (!panel || !dash) return;
+    const money = $('[data-money]', panel)!;
+    const note = $('[data-sales-note]', panel)!;
+    const dialog = $<HTMLDialogElement>('[data-payout]');
+    const form = $<HTMLFormElement>('[data-payout-form]');
+    let state = data.sales;
+    let asked = false;
+
+    const euro = (cents: number) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(cents / 100);
+    const dayOf = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso)) : '');
+    const monthOf = (ym: string) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(`${ym}-01T12:00:00Z`));
+    const WHAT: Record<string, string> = { start: 'The start', monthly: 'Monthly', refund: 'Given back' };
+    const STANDS: Record<string, string> = { paid: 'At the bank', in_transit: 'On its way', pending: 'Being prepared', failed: 'Failed', canceled: 'Cancelled' };
+    const EVERY: Record<string, string> = { daily: 'every day', weekly: 'every week', monthly: 'every month' };
+
+    function paint() {
+      const s = state;
+      if (!s) return;
+      const say = !s.connected
+        ? 'Stripe is not connected yet. Put the secret key in Cloudflare as STRIPE_SECRET_KEY and the figures show up here.'
+        : !s.hook
+          ? 'Stripe is connected, but the webhook secret is missing (STRIPE_WEBHOOK_SECRET in Cloudflare). Until it is there, payments only show after "Read again from Stripe".'
+          : !s.live
+            ? 'Stripe is in test mode: these are test payments, not real money.'
+            : '';
+      note.textContent = say;
+      note.hidden = !say;
+
+      const manual = s.schedule === 'manual' || !s.schedule;
+      const send = h('button', { type: 'button', class: 'btn small', disabled: !s.available || s.available <= 0 }, 'Transfer to bank');
+      send.addEventListener('click', () => {
+        if (!dialog || !form || !s.available) return;
+        $('[data-payout-ready]', dialog)!.textContent = `${euro(s.available)} is ready. Send all of it, or type a smaller amount.`;
+        (form.elements.namedItem('amount') as HTMLInputElement).value = (s.available / 100).toFixed(2);
+        dialog.showModal();
+      });
+      money.replaceChildren(
+        h(
+          'div',
+          { class: 'ready' },
+          h('small', {}, 'Ready for the bank'),
+          h('strong', {}, s.available === null ? 'Unknown' : euro(s.available)),
+          manual ? send : h('span', {}, `Stripe sends it to the bank by itself, ${EVERY[s.schedule ?? ''] ?? 'on its own schedule'}.`),
+        ),
+        h('div', {}, h('small', {}, 'On its way in'), h('strong', {}, s.pending === null ? 'Unknown' : euro(s.pending)), h('span', {}, 'Paid by members, not yet released by Stripe.')),
+        h(
+          'div',
+          {},
+          h('small', {}, 'Members with access'),
+          h('strong', {}, String(s.subscribers)),
+          h('span', {}, `${euro(s.monthly)} a month from now on${s.stopping ? `. ${s.stopping} more ${s.stopping === 1 ? 'has' : 'have'} stopped and keep access until their month ends.` : '.'}`),
+        ),
+        h('div', {}, h('small', {}, 'Came in, last 30 days'), h('strong', {}, euro(s.last30)), h('span', {}, `${euro(s.allTime)} since the start.`)),
+      );
+
+      const months = s.months.filter((m, i) => i < 3 || m.amount !== 0 || m.count > 0);
+      $('[data-months]', panel!)!.replaceChildren(...months.map((m) => h('tr', {}, h('td', {}, monthOf(m.month)), h('td', { class: 'quiet' }, String(m.count)), h('td', { class: 'num' }, euro(m.amount)))));
+
+      $('[data-pays]', panel!)!.replaceChildren(
+        ...s.payments.map((p) => {
+          const open = p.url ? h('a', { class: 'look', href: p.url, target: '_blank', rel: 'noopener', 'aria-label': `Open the invoice of ${p.email || 'this payment'} at Stripe` }, icon(OUT)) : null;
+          return h(
+            'tr',
+            {},
+            h('td', { class: 'quiet' }, dayOf(p.paid_at)),
+            h('td', {}, h('span', { class: 'cut', style: 'display:block' }, p.email || 'Unknown'), h('span', { class: 'narrow-only' }, WHAT[p.kind] ?? p.kind)),
+            h('td', { class: 'wide-only' }, WHAT[p.kind] ?? p.kind),
+            h('td', { class: p.amount < 0 ? 'num minus' : 'num' }, euro(p.amount)),
+            h('td', {}, open),
+          );
+        }),
+      );
+      $('[data-pays-none]', panel!)!.hidden = s.payments.length > 0;
+
+      $('[data-payouts]', panel!)!.replaceChildren(
+        ...s.payouts.map((p) => h('tr', {}, h('td', { class: 'quiet' }, dayOf(p.created)), h('td', { class: 'num' }, euro(p.amount)), h('td', { class: p.status === 'failed' ? 'bad' : undefined }, STANDS[p.status] ?? p.status), h('td', { class: 'wide-only quiet' }, dayOf(p.arrives)))),
+      );
+      $('[data-payouts-none]', panel!)!.hidden = s.payouts.length > 0;
+    }
+
+    async function load(action = 'sales', more: Record<string, unknown> = {}) {
+      const answer = await call(action, more);
+      if (answer.sales) state = answer.sales;
+      paint();
+      if (action !== 'sales' || !answer.ok) say(answer.message, !answer.ok);
+      return answer;
+    }
+    // the figures are asked for when the tab is first opened
+    const open = () => {
+      if (dash.dataset.tab !== 'sales' || asked) return;
+      asked = true;
+      if (data.demo) paint();
+      else load();
+    };
+    new MutationObserver(open).observe(dash, { attributes: true, attributeFilter: ['data-tab'] });
+    open();
+
+    $('[data-sales-sync]', panel)?.addEventListener('click', () => load('sales-sync'));
+    $('[data-payout-close]', dialog ?? undefined)?.addEventListener('click', () => dialog?.close());
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const typed = (form.elements.namedItem('amount') as HTMLInputElement).value.trim().replace(/\s|€/g, '').replace(',', '.');
+      const cents = Math.round(Number(typed) * 100);
+      if (!typed || !Number.isFinite(cents) || cents <= 0) return say('Type an amount in euros, for example 250 or 250.50.', true);
+      if (state?.available !== null && state?.available !== undefined && cents > state.available) return say(`Only ${euro(state.available)} is ready for the bank.`, true);
+      const button = $<HTMLButtonElement>('button[type=submit]', form);
+      if (button) button.disabled = true;
+      const answer = await load('payout', { amount: cents, key: crypto.randomUUID() });
+      if (button) button.disabled = false;
+      if (answer.demo && state && state.available !== null) {
+        // the demo: act as if
+        state.available -= cents;
+        state.payouts.unshift({ id: `demo-${Date.now()}`, amount: cents, status: 'in_transit', created: new Date().toISOString(), arrives: new Date(Date.now() + 2 * 86400_000).toISOString() });
+        paint();
+      }
+      if (answer.ok) dialog?.close();
+    });
   }
 
   /* ── Users and roles ────────────────────────────────────────────────────────────────────── */

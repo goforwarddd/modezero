@@ -11,6 +11,7 @@
 .dash.tabs[data-tab='agenda'] #agenda,
 .dash.tabs[data-tab='members'] #members,
 .dash.tabs[data-tab='emails'] #emails,
+.dash.tabs[data-tab='sales'] #sales,
 .dash.tabs[data-tab='users'] #users {
   display: block;
   animation: dash-in 0.45s var(--ease);
@@ -814,4 +815,79 @@ button.node:focus-visible {
 .roles {
   max-width: 44em;
   margin-top: 14px;
+}
+
+/* ── Sales ───────────────────────────────────────────────────────────────── */
+.money {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  max-width: 1100px;
+  margin-top: clamp(24px, 3.4vw, 44px);
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.money > div {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-height: 150px;
+  padding: 20px 24px 22px 0;
+}
+.money > div + div {
+  padding-left: 24px;
+  border-left: 1px solid var(--rule);
+}
+.money small {
+  font-size: 0.92rem;
+  opacity: 0.66;
+}
+.money strong {
+  font-size: clamp(2.1rem, 3.3vw, 3.1rem);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.money span {
+  font-size: 0.95rem;
+  line-height: 1.35;
+  opacity: 0.8;
+}
+.money .btn {
+  width: fit-content;
+  margin-top: 8px;
+}
+/* what is ready for the bank is the one figure in colour */
+.money .ready strong {
+  color: var(--amber);
+}
+@media (max-width: 720px) {
+  .money > div,
+  .money > div + div {
+    min-height: 0;
+    padding: 18px 0;
+    border-left: 0;
+  }
+  .money > div + div {
+    border-top: 1px solid var(--rule);
+  }
+}
+.adm-table.slim {
+  max-width: 640px;
+}
+.adm-table .num {
+  text-align: right;
+}
+.adm-table .minus {
+  opacity: 0.7;
+}
+.adm-table a.look {
+  text-decoration: none;
+}
+.pay-out {
+  width: min(520px, calc(100vw - 24px));
+  padding: clamp(22px, 4vw, 36px);
+}
+.pay-out .mid {
+  margin: 0 0 0.4em;
 }

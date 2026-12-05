@@ -747,13 +747,43 @@ $$('[data-dash]').forEach((dash) => {
     show(tab);
   });
 
-  // buying: Stripe is not connected yet, so the buttons say so
+  // buying: the button asks the site for a payment at Stripe and goes to Stripe's page; the same
+  // way for the page where a member changes their card or stops
   const bought = $('[data-buy-status]', dash);
-  $$('[data-buy]', dash).forEach((b) =>
-    b.addEventListener('click', () => {
-      if (bought) bought.textContent = 'Paying opens soon. Nothing has been charged.';
-    }),
-  );
+  const tell = (text: string, bad = false) => {
+    if (!bought) return;
+    bought.textContent = text;
+    bought.classList.toggle('bad', bad);
+  };
+  const toStripe = (selector: string, address: string) =>
+    $$<HTMLButtonElement>(selector, dash).forEach((b) =>
+      b.addEventListener('click', async () => {
+        if (dash.dataset.demo !== undefined) {
+          // the demo: no payment, just the look of the dashboard after one
+          const paid = selector === '[data-buy]';
+          dash.classList.toggle('has-access', paid);
+          const note = $('[data-demo-paid]', dash);
+          if (note) note.hidden = !paid;
+          history.replaceState(null, '', paid ? '#lessons' : '#subscription');
+          return show(paid ? 'lessons' : 'subscription');
+        }
+        b.disabled = true;
+        tell('One moment');
+        try {
+          const res = await fetch(address, { method: 'POST', headers: { accept: 'application/json' } });
+          const answer = (await res.json()) as { ok: boolean; message: string; url?: string };
+          if (answer.ok && answer.url) return location.assign(answer.url);
+          tell(answer.message, true);
+        } catch {
+          tell('That did not work. Check your connection and try again.', true);
+        }
+        b.disabled = false;
+      }),
+    );
+  toStripe('[data-buy]', '/api/pay/start/');
+  toStripe('[data-portal]', '/api/pay/portal/');
+  // back from Stripe: the address goes back to plain
+  if (/[?&](paid|pay)=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
 
   // the picture: cut to a square of at most 256 pixels here in the browser, then saved with the form
   const form = $<HTMLFormElement>('[data-profile]', dash);

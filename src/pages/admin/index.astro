@@ -5,6 +5,7 @@
 //   Members   everyone who signed in to look at the courses
 //   Emails    what the site sends by itself, as trigger and email, with the words to change,
 //             and the log of every email that went out
+//   Sales     what came in through Stripe, what is ready for the bank, and the button that sends it there
 //   Users     who may come in here, and as what
 // The crew log in like everyone else (/login/). Everything on this page is done by
 // src/scripts/admin.ts through /api/admin/.
@@ -59,6 +60,7 @@ const tabs = (
     { id: 'agenda', label: 'Agenda', icon: 'M5 6.5h14v13H5zM5 10.6h14M8.6 4v4M15.4 4v4' },
     { id: 'members', label: 'Members', icon: 'M9.3 11.4c1.9 0 3.3-1.5 3.3-3.4S11.2 4.6 9.3 4.6 6 6.1 6 8s1.4 3.4 3.3 3.4ZM3.2 19.4c.4-3.1 2.8-5 6.1-5s5.7 1.9 6.1 5M15.8 11.2c1.5-.2 2.6-1.5 2.6-3.1 0-1.5-1-2.8-2.4-3.1M17.6 14.7c1.8.6 3 2.2 3.2 4.4' },
     { id: 'emails', label: 'Emails', icon: 'M4 6.5h16v11H4zM4.5 7l7.5 6.1L19.5 7' },
+    { id: 'sales', label: 'Sales', icon: 'M4.5 19.5h15M7 16.5v-5M12 16.5V5.5M17 16.5V9' },
     { id: 'users', label: 'Users', long: 'Users and roles', icon: 'M12 4.2l6.6 2.4v5c0 3.9-2.6 6.7-6.6 8.3-4-1.6-6.6-4.4-6.6-8.3v-5zM9.3 12.2l2 2 3.6-3.9' },
   ] as { id: Part; label: string; long?: string; icon: string }[]
 ).filter((tab) => can(tab.id));
@@ -90,6 +92,8 @@ const data = crew && {
   // the demo carries its sample emails along; the real log is asked for one email at a time
   views: sample && can('emails') ? Object.fromEntries(sample.log.map((row) => [row.id, row.html])) : undefined,
   users: can('users') ? users : undefined,
+  // the real numbers are asked for when the tab is opened; the demo carries made-up ones along
+  sales: sample && can('sales') ? sample.sales : undefined,
   roles: ROLES,
 };
 ---
@@ -400,6 +404,72 @@ const data = crew && {
             </section>
           )}
 
+          {can('sales') && (
+            <section class="dash-panel" id="sales" data-panel aria-labelledby="p-sales">
+              <h1 class="big" id="p-sales">Sales</h1>
+              <p class="copy wide lead">What came in through Stripe, and what is ready to go to the bank.</p>
+              <p class="dash-demo" data-sales-note hidden />
+              <div class="money" data-money aria-live="polite" />
+
+              <h2 class="sub adm-h">Per month</h2>
+              <table class="adm-table slim">
+                <thead>
+                  <tr>
+                    <th scope="col">Month</th>
+                    <th scope="col">Payments</th>
+                    <th scope="col" class="num">Came in</th>
+                  </tr>
+                </thead>
+                <tbody data-months />
+              </table>
+
+              <h2 class="sub adm-h">Payments</h2>
+              <table class="adm-table">
+                <thead>
+                  <tr>
+                    <th scope="col">When</th>
+                    <th scope="col">Member</th>
+                    <th scope="col" class="wide-only">What</th>
+                    <th scope="col" class="num">Amount</th>
+                    <th scope="col">
+                      <span class="sr">Invoice</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody data-pays />
+              </table>
+              <p class="fine" data-pays-none hidden>
+                No payment has come in yet.
+              </p>
+
+              <h2 class="sub adm-h">To the bank</h2>
+              <table class="adm-table slim">
+                <thead>
+                  <tr>
+                    <th scope="col">Sent</th>
+                    <th scope="col" class="num">Amount</th>
+                    <th scope="col">Where it stands</th>
+                    <th scope="col" class="wide-only">Arrives</th>
+                  </tr>
+                </thead>
+                <tbody data-payouts />
+              </table>
+              <p class="fine" data-payouts-none hidden>
+                Nothing has gone to the bank yet.
+              </p>
+
+              <p class="actions adm-actions">
+                <button class="btn line small" type="button" data-sales-sync>
+                  Read again from Stripe
+                </button>
+                <a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">
+                  Open Stripe
+                </a>
+              </p>
+              <p class="fine">Payments show here as Stripe reports them. Missing one? "Read again from Stripe" fetches the latest hundred.</p>
+            </section>
+          )}
+
           {can('users') && (
             <section class="dash-panel" id="users" data-panel aria-labelledby="p-users">
               <h1 class="big" id="p-users">Users and roles</h1>
@@ -459,6 +529,28 @@ const data = crew && {
 
           <p class="adm-toast" role="status" data-toast />
         </div>
+
+        {can('sales') && (
+          <dialog class="adm-view pay-out" data-payout aria-labelledby="po-title">
+            <form method="dialog" data-payout-form>
+              <h2 class="mid" id="po-title">Transfer to bank</h2>
+              <p class="copy" data-payout-ready />
+              <div class="field">
+                <label for="po-amount">Amount in euros</label>
+                <input id="po-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" required />
+              </div>
+              <p class="fine">Stripe sends it to the bank account set in Stripe. That usually takes a few working days.</p>
+              <p class="actions adm-actions">
+                <button class="btn" type="submit" value="send">
+                  Send to the bank
+                </button>
+                <button class="plain" type="button" data-payout-close>
+                  Not now
+                </button>
+              </p>
+            </form>
+          </dialog>
+        )}
 
         <dialog class="adm-view" data-view aria-label="A sent email">
           <header>
