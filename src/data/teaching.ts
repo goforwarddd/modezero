@@ -17,9 +17,11 @@ export const bookingKinds = ['Workshop', 'Festival', 'Weekly classes', 'Private 
 
 export const course = {
   // Whether people sign in (email, then six digits) before they get to the courses.
-  // false for now: the login page is one button that leads straight to /courses/.
-  // Set it to true once the sign-in emails arrive and there is something to buy.
-  signIn: false,
+  // When false, the login page is one button that leads straight to /courses/.
+  signIn: true,
+  // For showing the site around: an extra "Go in" button on the login page that opens the
+  // dashboard without an account. Set it to false before the site goes public.
+  demo: true,
   // Names taken from the lesson files filmed so far.
   inside: [
     { part: 'Module 2', lessons: ['Breathing together'] },

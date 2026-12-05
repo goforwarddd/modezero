@@ -1,48 +1,108 @@
 ---
-// The member's own page. For now it holds the account and the place where the classes will be;
-// buying and watching classes come with the online course.
+// The member's own page, the dashboard. It shows the courses, lesson by lesson. Everyone who is
+// signed in can see what is inside; a lesson only opens for someone who has paid for access.
+// Paying is not built yet, so for now every lesson is locked for everyone.
+//
+// While `course.demo` is true (src/data/teaching.ts), /account/?demo=1 shows this page without an
+// account, for showing the site around.
 import Base from '~/layouts/Base.astro';
+import { course } from '~/data/teaching';
 import { memberOf } from '~/lib/members';
 
 export const prerender = false;
 
+if (!course.signIn) return Astro.redirect('/courses/', 302);
 const member = await memberOf(Astro.request);
-if (!member) return Astro.redirect('/login/', 302);
-const since = new Date(member.created_at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+const demo = !member && course.demo && Astro.url.searchParams.has('demo');
+if (!member && !demo) return Astro.redirect('/login/', 302);
+
+const since = member ? new Date(member.created_at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : '';
+const price = (n: number) => new Intl.NumberFormat('en-NL', { style: 'currency', currency: 'EUR' }).format(n);
+const lessons = course.inside.reduce((sum, part) => sum + part.lessons.length, 0);
+let n = 0;
 ---
 
 <Base title="Your account | Mode Zero" description="Your Mode Zero account." light="dou" noindex>
   <section class="mode account">
     <div class="inner">
-      <h1 class="big">Good to see you</h1>
-      <p class="copy lead">You are signed in as {member.email}.</p>
+      <h1 class="big">{member ? 'Good to see you' : 'Have a look around'}</h1>
+      <p class="copy lead">
+        {member ? `You are signed in as ${member.email}.` : 'This is the dashboard as a member sees it. You are looking around without an account.'}
+      </p>
 
-      <div class="account-grid">
-        <section class="account-part" aria-labelledby="ac-classes">
-          <h2 class="mid" id="ac-classes">Your classes</h2>
-          <p class="copy">
-            Nothing here yet. Avi is filming his online course, and when it opens your classes live on this page. You hear from us
-            first, at the address you signed in with.
-          </p>
-          <p class="links">
-            <a href="/teaching/#course">What the course will be</a>
-            <a href="/teaching/#book">Book Avi for a class</a>
-          </p>
-        </section>
+      <section class="account-part" aria-labelledby="ac-courses">
+        <div class="account-head">
+          <div>
+            <h2 class="mid" id="ac-courses">The courses</h2>
+            <p class="copy">
+              Douceur, lesson by lesson. You can see what is inside: {lessons} lessons so far, and more as Avi films them. A lesson opens
+              once you have paid for access.
+            </p>
+          </div>
+          <div class="access">
+            <h3 class="sub">Get access</h3>
+            {
+              course.showPrices && (
+                <p class="copy">
+                  {price(course.monthly)} a month or {price(course.yearly)} a year.
+                </p>
+              )
+            }
+            <p class="copy">Paying opens soon. You do it right here, and the lessons unlock at once.</p>
+            <button class="btn" type="button" disabled>Get access</button>
+          </div>
+        </div>
 
-        <section class="account-part" aria-labelledby="ac-you">
-          <h2 class="mid" id="ac-you">Your account</h2>
-          <dl class="facts">
-            <dt>Email</dt>
-            <dd>{member.email}</dd>
-            <dt>Member since</dt>
-            <dd>{since}</dd>
-          </dl>
-          <form method="post" action="/api/logout/">
-            <button class="plain" type="submit">Log out</button>
-          </form>
-        </section>
-      </div>
+        <div class="modules">
+          {
+            course.inside.map((part) => (
+              <section class="module" aria-label={part.part}>
+                <h3 class="sub">{part.part}</h3>
+                <ol class="lessons">
+                  {part.lessons.map((lesson) => (
+                    <li>
+                      <span class="l-n">{++n}</span>
+                      <span class="l-title">{lesson}</span>
+                      <span class="l-state">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                          <path d="M6.2 10.8h11.6v8.9H6.2zM8.6 10.6V7.9c0-2 1.5-3.5 3.400-3.5s3.400 1.5 3.400 3.5v2.7" />
+                        </svg>
+                        Locked
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ))
+          }
+        </div>
+      </section>
+
+      <section class="account-part" aria-labelledby="ac-you">
+        <h2 class="mid" id="ac-you">Your account</h2>
+        {
+          member ? (
+            <Fragment>
+              <dl class="facts">
+                <dt>Email</dt>
+                <dd>{member.email}</dd>
+                <dt>Member since</dt>
+                <dd>{since}</dd>
+              </dl>
+              <form method="post" action="/api/logout/">
+                <button class="plain" type="submit">Log out</button>
+              </form>
+            </Fragment>
+          ) : (
+            <Fragment>
+              <p class="copy">You have none yet. Making one takes an email address and six digits.</p>
+              <p class="links">
+                <a class="btn" href="/login/">Make your account</a>
+              </p>
+            </Fragment>
+          )
+        }
+      </section>
     </div>
   </section>
 </Base>

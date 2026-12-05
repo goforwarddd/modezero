@@ -64,8 +64,7 @@ const about: Record<string, string> = {
       <div>
         <h2>Good to know</h2>
         <ul>
-          <li><a href="/courses/">Courses</a></li>
-          {course.signIn && <li><a href="/account/">Your account</a></li>}
+          <li><a href="/account/">{course.signIn ? 'Your account' : 'Courses'}</a></li>
           <li><a href="/code-of-conduct/">Code of conduct</a></li>
           <li><a href="/privacy/">Privacy</a></li>
           <li><a href="/terms/">Terms</a></li>

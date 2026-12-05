@@ -1,15 +1,15 @@
 ---
 // The courses: where Avi's lessons will play. For now it shows what has been filmed, lesson by
-// lesson, without video; the films follow. Anyone can open this page while `course.signIn` is false
-// (src/data/teaching.ts); after that it is for people who are signed in.
+// lesson, without video; the films follow. This open page only shows while `course.signIn` is false
+// (src/data/teaching.ts). With signing in switched on, the courses are in the member's own page
+// (/account/) and this address leads there.
 import Base from '~/layouts/Base.astro';
 import Img from '~/components/Img.astro';
 import { course } from '~/data/teaching';
-import { memberOf } from '~/lib/members';
 
 export const prerender = false;
 
-if (course.signIn && !(await memberOf(Astro.request))) return Astro.redirect('/login/', 302);
+if (course.signIn) return Astro.redirect('/account/', 302);
 
 let n = 0;
 ---

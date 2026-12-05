@@ -45,6 +45,11 @@ const open = membersReady(Astro.request);
                   </div>
                   <p class="actions">
                     <button class="btn" type="submit">Send me a code</button>
+                    {course.demo && (
+                      <a class="btn line" href="/account/?demo=1">
+                        Go in
+                      </a>
+                    )}
                   </p>
                   <p class:list={['form-status', { bad: !sent && (error || !open) }]} role="status" data-status>
                     {!sent && (error || (!open && 'Accounts open together with the online course. Until then this page is a look ahead.'))}
