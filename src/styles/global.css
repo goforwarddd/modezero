@@ -104,7 +104,7 @@ a {
 }
 /* a link that jumps to a part of the page lands below the bar, not under it */
 [id] {
-  scroll-margin-top: 92px;
+  scroll-margin-top: 104px;
 }
 .sr {
   position: absolute;
@@ -187,12 +187,16 @@ a {
 }
 #bar .logo {
   flex: none;
-  width: clamp(74px, 8.4vw, 112px);
-  padding: 8px 0;
+  padding: 4px 0;
 }
-#bar .logo svg {
-  width: 100%;
-  height: auto;
+/* the Ø symbol: one small picture used as a stencil, so it takes the colour of the text */
+.symbol {
+  display: block;
+  height: clamp(50px, 5vw, 66px);
+  aspect-ratio: 171 / 260;
+  background: currentColor;
+  -webkit-mask: url('../assets/mode-zero-symbol.png') center / contain no-repeat;
+  mask: url('../assets/mode-zero-symbol.png') center / contain no-repeat;
 }
 #bar nav {
   display: flex;
@@ -510,10 +514,12 @@ button.plain {
   height: 100svh;
   min-height: 480px;
   overflow: hidden;
-  background: #000;
   color: var(--chalk);
-  /* --m goes from 0 to 1 while the room lights up: the lower edge of the stage then lets the next light through */
+  /* --m goes from 0 to 1 while the room lights up: the lower edge of the photo then lets the next light through */
   --m: 0;
+}
+.stage .room,
+.stage .dark {
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--m) * 24%), transparent 100%);
   mask-image: linear-gradient(to bottom, #000 calc(100% - var(--m) * 24%), transparent 100%);
 }
@@ -560,14 +566,15 @@ button.plain {
   left: var(--gut);
   right: var(--gut);
   bottom: clamp(64px, 13vh, 150px);
-  max-width: 21em;
+  max-width: 16em;
   margin: 0 auto;
-  font-size: clamp(1.3rem, 3.5vw, 3rem);
+  font-size: clamp(1.75rem, 4.7vw, 4.25rem);
   font-weight: 300;
-  line-height: 1.16;
-  letter-spacing: -0.01em;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   text-align: center;
   text-wrap: balance;
+  text-shadow: 0 2px 28px rgba(0, 0, 0, 0.6);
   opacity: 0;
 }
 .say span {
@@ -1399,6 +1406,16 @@ button.plain {
 }
 .foot-base p {
   opacity: 0.75;
+}
+.foot-mark {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+.foot-mark svg {
+  width: 92px;
+  height: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

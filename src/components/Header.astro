@@ -1,7 +1,6 @@
 ---
-// The bar on every page: the MODE zero wordmark and the three modes.
+// The bar on every page: the Ø symbol on the left and the three modes on the right.
 // Its colour follows the light behind it (src/scripts/site.ts).
-import Logo from './Logo.astro';
 import { site } from '~/data/site';
 
 const here = Astro.url.pathname;
@@ -9,7 +8,7 @@ const here = Astro.url.pathname;
 
 <header id="bar">
   <a class="logo" href="/" aria-label="Mode Zero, home">
-    <Logo name="modezero" />
+    <span class="symbol"></span>
   </a>
   <nav aria-label="Main">
     {

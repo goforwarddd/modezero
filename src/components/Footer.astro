@@ -1,6 +1,7 @@
 ---
 // The end of every page: back to black, with the handwriting as a sign-off.
 import Hand from './Hand.astro';
+import Logo from './Logo.astro';
 import ForwardddCredit from './ForwardddCredit.astro';
 import { site } from '~/data/site';
 
@@ -46,7 +47,10 @@ const year = new Date().getFullYear();
       </div>
     </div>
     <div class="foot-base">
-      <p>© {year} Mode Zero. Event photos by {site.photoCredit}.</p>
+      <div class="foot-mark">
+        <Logo name="modezero" />
+        <p>© {year} Mode Zero. Event photos by {site.photoCredit}.</p>
+      </div>
       <ForwardddCredit />
     </div>
   </div>
