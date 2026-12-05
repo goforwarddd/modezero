@@ -1,0 +1,46 @@
+---
+// The Mode Zero symbol (the Ø) as a drawing, traced from the original by tools/symbol.py.
+// It takes the text colour of wherever it stands. With `live`, sixteen of its strokes leave and
+// come back, one at a time and each at its own pace (not with reduced motion).
+//
+// A page carries the drawing once: in the bar, with id "oz". Anywhere else on the page pass `echo`
+// to show that same drawing again without repeating its data; it moves in step with the first.
+import data from '~/data/symbol.json';
+
+interface Props {
+  live?: boolean;
+  echo?: boolean;
+  class?: string;
+}
+
+const { live = false, echo = false, class: cls } = Astro.props;
+const [w, h] = data.box;
+// seconds for one round of a stroke: between 11 and 22, so the strokes never fall into step
+const pace = (i: number) => 11 + ((i * 7) % 9) * 1.4;
+const start = (i: number) => (i * 5.3) % pace(i);
+---
+
+{
+  echo ? (
+    <svg class:list={['oz', cls]} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" focusable="false">
+      <use href="#oz" />
+    </svg>
+  ) : (
+    <svg class:list={['oz', cls, { live }]} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" focusable="false">
+      <defs>
+        <mask id="oz-lines" maskUnits="userSpaceOnUse" x="0" y="0" width={w} height={h}>
+          {data.strokes.map((s, i) => (
+            <path d={s.d} fill="none" stroke="#fff" stroke-width={s.w} pathLength="1" style={`--t:${pace(i).toFixed(1)}s;--d:-${start(i).toFixed(1)}s`} />
+          ))}
+        </mask>
+      </defs>
+      <g id="oz">
+        {(data.faint as [number, string][]).map(([strength, d]) => (
+          <path opacity={strength} d={d} />
+        ))}
+        <path d={data.ink} />
+        <path mask="url(#oz-lines)" d={data.live} />
+      </g>
+    </svg>
+  )
+}

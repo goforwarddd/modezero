@@ -5,7 +5,7 @@ Built by Forwarddd.
 
 ## What it is
 
-- **Home**: the "Kizomba made me do it" handwriting writes itself in the dark, then one chapter per mode, each in its own light. Playlist of the week from SoundCloud, and a small pile of prints from the years before.
+- **Home**: the "Kizomba made me do it" handwriting writes itself in the dark, then one chapter per mode, each in its own light. Playlist of the week as a player in the site's own look (cover, play button, tracks), and a small pile of prints from the years before under a "10" whose zero is the Ø.
 - **/afterworkz/**: the Tuesday social. The coming Tuesday is worked out by itself.
 - **/invite/**: the party. The next edition is a folded invitation card that opens as you scroll to it; its date, tickets and shop link come live from CM.com.
 - **/teaching/**: Avi and Douceur, a booking form, and the waiting list for the online course.
@@ -33,8 +33,8 @@ With `CM_MOCK=1` in `.dev.vars` the Invite page shows one sample edition, so the
 | Afterworkz venue, times, entry, a special or cancelled Tuesday, which photos | `src/data/afterworkz.ts` |
 | Invite: past editions, film clips, an edition typed in by hand | `src/data/invite.ts` |
 | Avi's story, booking options, course lessons and prices | `src/data/teaching.ts` |
-| Playlists | `src/data/playlists.ts` (newest on top) |
-| The light of each mode | `src/data/lights.ts` |
+| Playlists | `src/data/playlists.ts` (newest on top; `python3 tools/playlists.py <address> <volume>` reads the tracks and the cover of a new volume) |
+| The light of each mode, and the colour the Ø takes in it | `src/data/lights.ts` |
 | Page text | the page itself in `src/pages/` |
 
 Empty values stay off the page. The Afterworkz venue, times and entry are still empty on purpose: fill them in once Reza confirms them.
@@ -52,6 +52,8 @@ That makes the web sizes in `public/media/` and updates `src/data/media.json`. A
 Film clips are plain files in `public/video/` (9:16, short, no sound) with a still of the same number in `media-src/posters/`.
 
 `tools/prep_media.py` is how the first selection was cut from the folder Mode Zero delivered, and `tools/og.py` makes the picture for shared links (`public/og.jpg`). Neither is needed day to day.
+
+The Ø in the bar is a drawing, not a picture: `tools/symbol.py` traced it from Mode Zero's own `Mode_Zero-Symbol.png` into `src/data/symbol.json` (what the site draws, with the sixteen strokes that come and go) and `src/assets/mode-zero-symbol.svg` (the same symbol as one plain vector file, in full detail, for use anywhere else). It takes its colour from `--symbol`, set per light in `src/data/lights.ts`.
 
 ## Settings
 

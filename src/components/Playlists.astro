@@ -1,42 +1,90 @@
 ---
-// "Playlist of the week" from Mode Zero's SoundCloud. Without JavaScript each volume is a plain
-// link to SoundCloud. With it, the volume plays on the page: SoundCloud's own player is loaded
-// only after someone presses play (nothing from SoundCloud loads before that), and it is driven
-// from this list. If the browser refuses to start the sound, SoundCloud's player is shown instead.
+// "Playlist of the week" from Mode Zero's SoundCloud, as a player in the site's own look:
+// the cover of the volume, a play button, a progress line and the tracks. The row of small
+// covers underneath switches between volumes.
+//
+// The covers and the track lists come from this site (src/data/playlists.ts), so everything shows
+// at once and nothing is loaded from SoundCloud before someone presses play. Then SoundCloud's own
+// player is loaded out of sight and driven from these controls (src/scripts/site.ts). If the browser
+// refuses to start the sound, SoundCloud's player is shown instead. Without JavaScript the play
+// button is a plain link to the volume on SoundCloud.
+import Img from './Img.astro';
 import { playlists } from '~/data/playlists';
 import { site } from '~/data/site';
+
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;
+const minutes = (p: (typeof playlists)[number]) => Math.round(p.tracks.reduce((sum, t) => sum + t.seconds, 0) / 60);
+// how many tracks show before "View all"
+const FIRST = 5;
 ---
 
 <section id="playlists" class="mode shift" data-light="zero" aria-labelledby="playlists-title">
   <div class="inner cols">
     <div class="text">
       <h2 class="big" id="playlists-title">Playlist of the week</h2>
-      <p class="copy lead">The music from our floors, volume by volume. Pick a number to listen here.</p>
+      <p class="copy lead">The music from our floors, volume by volume. Press play, or pick a track.</p>
       <p class="links">
         <a href={site.social.soundcloud} rel="noopener">Mode Zero on SoundCloud</a>
       </p>
     </div>
-    <div class="player" data-player>
-      <ol class="vols">
+
+    <div class="pl" data-player>
+      {
+        playlists.map((p, i) => (
+          <article class="pl-set" data-set data-url={p.url} hidden={i > 0}>
+            <div class="pl-head">
+              <Img class="pl-cover" mediaKey={`covers/${p.vol}`} alt={`Cover of volume ${p.vol}`} sizes="(min-width:900px) 230px, 30vw" />
+              <div class="pl-meta">
+                <a class="pl-play" href={p.url} rel="noopener" data-play aria-label={`Play volume ${p.vol}`}>
+                  <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 4.5v15l12.5-7.5z" />
+                  </svg>
+                  <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" />
+                  </svg>
+                </a>
+                <div>
+                  <p class="pl-by">Mode Zéro</p>
+                  <h3 class="pl-title">Playlist of the week, volume {p.vol}</h3>
+                </div>
+                <div class="pl-bar" data-bar>
+                  <span />
+                </div>
+                <p class="pl-time" data-time data-idle={p.tracks.length ? `${p.tracks.length} tracks, ${minutes(p)} minutes` : ''}>
+                  {p.tracks.length > 0 && `${p.tracks.length} tracks, ${minutes(p)} minutes`}
+                </p>
+              </div>
+            </div>
+            <ol class="tracks" data-tracks>
+              {p.tracks.map((t, n) => (
+                <li class:list={{ more: n >= FIRST }}>
+                  <button type="button" data-track={n} data-seconds={t.seconds}>
+                    <span class="t-n">{n + 1}</span>
+                    <span class="t-by">{t.by}</span>
+                    <span class="t-title">{t.title}</span>
+                    <span class="t-time">{clock(t.seconds)}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+            {p.tracks.length > FIRST && (
+              <button type="button" class="plain pl-more" data-more data-all={`View all ${p.tracks.length} tracks`} data-fewer="Show fewer tracks">
+                View all {p.tracks.length} tracks
+              </button>
+            )}
+          </article>
+        ))
+      }
+
+      <div class="pl-vols" role="group" aria-label="Choose a volume">
         {
-          playlists.map((p) => (
-            <li>
-              <a class="vol" href={p.url} rel="noopener" data-playlist={p.url}>
-                <span class="vol-num">
-                  <span class="sr">Volume </span>
-                  {p.vol}
-                </span>
-                <span class="vol-state" data-idle="Play">Play</span>
-              </a>
-            </li>
+          playlists.map((p, i) => (
+            <button type="button" class="pl-vol" data-vol={i} aria-pressed={i === 0 ? 'true' : 'false'} aria-label={`Volume ${p.vol}`}>
+              <Img mediaKey={`covers/${p.vol}`} alt="" sizes="72px" />
+              <span aria-hidden="true">{p.vol}</span>
+            </button>
           ))
         }
-      </ol>
-      <div class="now" hidden>
-        <button type="button" class="plain" data-prev>Previous track</button>
-        <p class="now-title" aria-live="polite"></p>
-        <button type="button" class="plain" data-next>Next track</button>
-        <div class="now-bar" aria-hidden="true"><span></span></div>
       </div>
       <div class="sc-frame" data-frame></div>
     </div>

@@ -25,6 +25,7 @@ const SIZES = {
   archive: [480, 960],
   frames: [360, 580, 810],
   posters: [360, 720],
+  covers: [160, 480],
 };
 
 const IMAGE = /\.(jpe?g|png|webp|avif|tiff?)$/i;

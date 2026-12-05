@@ -1,0 +1,69 @@
+---
+// The number 10, set the Mode Zero way: the 1 is scribbled like the symbol (straight strokes at
+// every angle, cut to the shape of the figure) and the 0 is the Ø itself, as drawn in the bar.
+// A few strokes of the 1 leave and come back, like those of the Ø (not with reduced motion).
+import data from '~/data/symbol.json';
+
+const [w, h] = data.box;
+// where the O of the symbol starts and ends, so the 1 stands as tall as the O
+const TOP = 156;
+const FOOT = 1203;
+const ONE = 452; // width kept for the 1
+const GAP = 64;
+
+// the figure 1 in the same high-contrast cut as the O: a heavy stem, a flag and a thin foot
+const stem = [176, 352];
+const flag = [
+  [stem[0], TOP],
+  [stem[0], TOP + 118],
+  [38, TOP + 252],
+  [0, TOP + 198],
+];
+const foot = [56, ONE, FOOT - 36];
+const figure =
+  `M${stem[0]} ${TOP}H${stem[1]}V${foot[2]}H${foot[1]}V${FOOT}H${foot[0]}V${foot[2]}H${stem[0]}V${flag[1][1]}` +
+  `L${flag[2][0]} ${flag[2][1]}L${flag[3][0]} ${flag[3][1]}Z`;
+
+// the same strokes on every build: a small generator with a fixed start
+let seed = 4099;
+const rnd = () => {
+  seed = (seed * 1103515245 + 12345) % 2147483648;
+  return seed / 2147483648;
+};
+const line = (cx: number, cy: number, angle: number, half: number, width: number) => {
+  const [dx, dy] = [Math.cos(angle) * half, Math.sin(angle) * half];
+  return { d: `M${Math.round(cx - dx)} ${Math.round(cy - dy)}L${Math.round(cx + dx)} ${Math.round(cy + dy)}`, width: Math.round(width) };
+};
+const lines = [
+  // across the stem, at every angle
+  ...Array.from({ length: 40 }, () => line(stem[0] + rnd() * (stem[1] - stem[0]), TOP + rnd() * (FOOT - TOP), rnd() * Math.PI, 150 + rnd() * 240, 15 + rnd() * 24)),
+  // along the flag
+  ...Array.from({ length: 7 }, () => line(20 + rnd() * 150, TOP + 60 + rnd() * 150, -0.84 + (rnd() - 0.5) * 0.5, 120 + rnd() * 80, 14 + rnd() * 16)),
+  // along the foot
+  ...Array.from({ length: 6 }, () => line(foot[0] + rnd() * (foot[1] - foot[0]), foot[2] + 6 + rnd() * 26, (rnd() - 0.5) * 0.22, 110 + rnd() * 120, 10 + rnd() * 10)),
+];
+// one stroke in five comes and goes
+const strokes = lines.map((l, i) => ({ ...l, live: i % 5 === 2, pace: 12 + ((i * 5) % 8) * 1.5 }));
+---
+
+<svg class="ten-figure" viewBox={`-14 0 ${ONE + GAP + w + 14} ${h}`} aria-hidden="true" focusable="false">
+  <defs>
+    <clipPath id="ten-one">
+      <path d={figure}></path>
+    </clipPath>
+  </defs>
+  <g class="ten-strokes" clip-path="url(#ten-one)" fill="none" stroke="currentColor">
+    {
+      strokes.map((s, i) => (
+        <path
+          d={s.d}
+          stroke-width={s.width}
+          pathLength={s.live ? 1 : undefined}
+          class:list={{ live: s.live }}
+          style={s.live ? `--t:${s.pace.toFixed(1)}s;--d:-${((i * 3.7) % s.pace).toFixed(1)}s` : undefined}
+        />
+      ))
+    }
+  </g>
+  <use href="#oz" x={ONE + GAP}></use>
+</svg>

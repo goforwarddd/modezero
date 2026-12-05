@@ -3,7 +3,7 @@
 // the photo viewer, the playlist player, the pile of old prints and the forms.
 // People who ask their device for less motion get the finished states without the movement.
 
-import { LIGHTS, isLight, rgb, type Light, type LightName } from '~/data/lights';
+import { LIGHTS, SYMBOL, isLight, rgb, type Light, type LightName } from '~/data/lights';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s);
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll<T>(s)];
@@ -98,7 +98,8 @@ const bar = $('#bar');
 const lit = $$('[data-light]');
 const drifting = reduce ? [] : $$('[data-speed]');
 
-const pageLight = LIGHTS[(body.dataset.pageLight as LightName) || 'zero'] ?? LIGHTS.zero;
+const pageLightName = ((body.dataset.pageLight as LightName) in LIGHTS ? body.dataset.pageLight : 'zero') as LightName;
+const pageLight = LIGHTS[pageLightName];
 const mix = (A: Light, B: Light, t: number) => A.map((c, i) => c.map((v, j) => lerp(v, B[i][j], t))) as Light;
 
 let vh = innerHeight;
@@ -157,19 +158,26 @@ function frame() {
   }
 
   // the light: start from the page's own, then mix in each section's as it comes up from below
+  // the Ø in the bar changes colour with it
   let st = pageLight;
+  let ink = SYMBOL[pageLightName];
   lit.forEach((m, i) => {
     const t = clamp((y + vh - tops[i]) / (vh * 0.6));
-    const next = LIGHTS[m.dataset.light as LightName];
-    if (t > 0 && next) st = mix(st, next, ease(t));
+    const name = m.dataset.light as LightName;
+    const next = LIGHTS[name];
+    if (t > 0 && next) {
+      st = mix(st, next, ease(t));
+      ink = ink.map((v, j) => lerp(v, SYMBOL[name][j], ease(t)));
+    }
   });
-  const key = st.flat().map((v) => Math.round(v)).join();
+  const key = [...st.flat(), ...ink].map((v) => Math.round(v)).join();
   if (key !== lastKey) {
     lastKey = key;
     root.classList.toggle('on-light', isLight(st[0]));
     root.style.setProperty('--base', rgb(st[0]));
     root.style.setProperty('--g1', rgb(st[1]));
     root.style.setProperty('--g2', rgb(st[2]));
+    root.style.setProperty('--symbol', rgb(ink));
   }
 
   // frames drift a little against the scroll
@@ -324,37 +332,58 @@ if (shop && typeof shop.showModal === 'function') {
   );
 }
 
-/* ── Playlist of the week ──────────────────────────────────────────────────────────────────── */
+/* ── Playlist of the week ────────────────────────────────────────────────────────────────────
+   The covers, titles and tracks are already in the page. SoundCloud's own player is only loaded
+   when someone presses play or picks a track; it stays out of sight and is driven from here.
+   If the browser will not start the sound for us (some phones), SoundCloud's player is shown. */
 interface ScSound {
   title?: string;
+  duration?: number;
   user?: { username?: string };
 }
+interface ScProgress {
+  relativePosition?: number;
+  currentPosition?: number;
+}
 interface ScWidget {
-  bind(event: string, fn: (e?: { relativePosition?: number }) => void): void;
+  bind(event: string, fn: (e?: ScProgress) => void): void;
   load(url: string, options: Record<string, unknown>): void;
   play(): void;
   toggle(): void;
-  prev(): void;
-  next(): void;
-  getCurrentSound(fn: (s: ScSound | null) => void): void;
+  skip(index: number): void;
+  seekTo(ms: number): void;
+  getSounds(fn: (list: ScSound[]) => void): void;
+  getCurrentSoundIndex(fn: (index: number) => void): void;
 }
 declare const SC: { Widget: ((el: HTMLIFrameElement) => ScWidget) & { Events: Record<string, string> } };
 
+const clock = (ms: number) => {
+  const sec = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+};
+
 $$('[data-player]').forEach((player) => {
-  const rows = $$<HTMLAnchorElement>('a[data-playlist]', player);
-  const now = $('.now', player);
-  const title = $('.now-title', player);
-  const progress = $('.now-bar span', player);
+  const sets = $$('[data-set]', player);
+  const picks = $$<HTMLButtonElement>('[data-vol]', player);
   const holder = $('[data-frame]', player);
-  if (!holder) return;
+  if (!holder || !sets.length) return;
 
   let widget: ScWidget | undefined;
   let iframe: HTMLIFrameElement | undefined;
-  let current: HTMLAnchorElement | undefined;
-  let started = false;
-  let fallback = 0;
   let api: Promise<void> | undefined;
+  let loaded = -1; // the volume that is in SoundCloud's player
+  let started = false;
+  let wanted: number | undefined; // a track picked before the player was ready
+  let current = 0; // the track that is playing
+  let fallback = 0;
 
+  const part = (i: number) => ({
+    set: sets[i],
+    play: $('[data-play]', sets[i]),
+    fill: $('[data-bar] span', sets[i]),
+    time: $('[data-time]', sets[i]),
+    rows: $$<HTMLButtonElement>('[data-track]', sets[i]),
+  });
   const options = { auto_play: true, color: '#f27e14', hide_related: true, show_comments: false, show_user: false, show_reposts: false, show_teaser: false, visual: true };
   const src = (url: string) =>
     `https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&` +
@@ -370,53 +399,100 @@ $$('[data-player]').forEach((player) => {
       document.head.append(s);
     }));
 
-  const label = (text?: string) => {
-    rows.forEach((r) => {
-      const state = $('.vol-state', r)!;
-      const mine = r === current;
-      r.classList.toggle('is-current', mine);
-      state.textContent = mine && text ? text : (state.dataset.idle ?? 'Play');
+  const say = (i: number, text?: string) => {
+    const t = part(i).time;
+    if (t) t.textContent = text ?? t.dataset.idle ?? '';
+  };
+  const playing = (on: boolean) => {
+    sets.forEach((s, k) => {
+      const mine = on && k === loaded;
+      s.classList.toggle('is-playing', mine);
+      const btn = part(k).play;
+      const name = btn?.getAttribute('aria-label')?.replace(/^(Play|Pause)/, mine ? 'Pause' : 'Play');
+      if (btn && name) btn.setAttribute('aria-label', name);
     });
+  };
+  const mark = (index: number) => {
+    current = index;
+    sets.forEach((s, k) => part(k).rows.forEach((r, n) => r.classList.toggle('is-current', k === loaded && n === index)));
   };
   // SoundCloud's own player, shown when the browser will not start the sound for us
   const reveal = () => {
     holder.classList.add('show');
-    label('Press play below');
+    if (loaded >= 0) say(loaded, 'Press play in the SoundCloud player below');
   };
-  const named = () =>
-    widget?.getCurrentSound((s) => {
-      if (title && s?.title) title.textContent = s.user?.username ? `${s.title}, ${s.user.username}` : s.title;
+  const begin = () => (wanted != null ? widget?.skip(wanted) : widget?.play());
+
+  // a volume whose tracks are not in the data file gets its list from SoundCloud once it is loaded
+  function fillTracks(i: number) {
+    const list = $('[data-tracks]', sets[i]);
+    if (!list || list.children.length) return;
+    widget?.getSounds((sounds) => {
+      if (loaded !== i || list.children.length) return;
+      sounds.forEach((sound, n) => {
+        if (!sound.title) return;
+        const li = document.createElement('li');
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.dataset.track = String(n);
+        row.dataset.seconds = String(Math.round((sound.duration ?? 0) / 1000));
+        const cell = (cls: string, text: string) => {
+          const span = document.createElement('span');
+          span.className = cls;
+          span.textContent = text;
+          row.append(span);
+        };
+        cell('t-n', String(n + 1));
+        cell('t-by', sound.user?.username ?? '');
+        cell('t-title', sound.title);
+        cell('t-time', clock(sound.duration ?? 0));
+        li.append(row);
+        list.append(li);
+      });
     });
+  }
 
   function wire() {
     if (!iframe) return;
     widget = SC.Widget(iframe);
     const E = SC.Widget.Events;
-    widget.bind(E.READY, () => widget?.play());
+    widget.bind(E.READY, begin);
     widget.bind(E.PLAY, () => {
       started = true;
       clearTimeout(fallback);
-      label('Pause');
-      if (now) now.hidden = false;
-      named();
+      playing(true);
+      fillTracks(loaded);
+      widget?.getCurrentSoundIndex((n) => mark(n));
     });
-    widget.bind(E.PAUSE, () => label('Play'));
-    widget.bind(E.FINISH, () => label('Play'));
+    widget.bind(E.PAUSE, () => playing(false));
+    widget.bind(E.FINISH, () => playing(false));
     widget.bind(E.PLAY_PROGRESS, (e) => {
-      if (progress && e?.relativePosition != null) progress.style.width = `${(e.relativePosition * 100).toFixed(2)}%`;
+      if (loaded < 0 || e?.relativePosition == null) return;
+      const { fill, rows } = part(loaded);
+      if (fill) fill.style.width = `${(e.relativePosition * 100).toFixed(2)}%`;
+      const length = Number(rows[current]?.dataset.seconds) * 1000;
+      if (e.currentPosition != null) say(loaded, length ? `${clock(e.currentPosition)} / ${clock(length)}` : clock(e.currentPosition));
     });
   }
 
-  async function start(row: HTMLAnchorElement) {
-    current = row;
+  // put a volume in the player and start it, at a given track if one was picked
+  async function start(i: number, track?: number) {
+    if (loaded >= 0 && loaded !== i) {
+      say(loaded);
+      const old = part(loaded).fill;
+      if (old) old.style.width = '0';
+    }
+    playing(false);
+    loaded = i;
     started = false;
-    label('Loading');
-    if (progress) progress.style.width = '0';
+    wanted = track;
+    mark(track ?? 0);
+    say(i, 'Loading');
     clearTimeout(fallback);
-    fallback = window.setTimeout(() => !started && reveal(), 4000);
-    const url = row.dataset.playlist!;
+    fallback = window.setTimeout(() => !started && reveal(), 4500);
+    const url = sets[i].dataset.url!;
     if (iframe && widget) {
-      widget.load(url, { ...options, callback: () => widget?.play() });
+      widget.load(url, { ...options, callback: begin });
       return;
     }
     iframe = document.createElement('iframe');
@@ -432,16 +508,46 @@ $$('[data-player]').forEach((player) => {
     }
   }
 
-  rows.forEach((row) =>
-    row.addEventListener('click', (e) => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+  sets.forEach((set, i) => {
+    const { play } = part(i);
+    play?.addEventListener('click', (e) => {
+      const me = e as MouseEvent;
+      if (me.metaKey || me.ctrlKey || me.shiftKey) return;
       e.preventDefault();
-      if (row === current && widget && started) widget.toggle();
-      else start(row);
+      if (loaded === i && widget && started) widget.toggle();
+      else start(i);
+    });
+    // rows can be added later (a volume without tracks in the data file), so listen on the list
+    $('[data-tracks]', set)?.addEventListener('click', (e) => {
+      const row = (e.target as Element).closest<HTMLButtonElement>('[data-track]');
+      if (!row) return;
+      const n = Number(row.dataset.track);
+      if (loaded === i && widget && started) {
+        mark(n);
+        widget.skip(n);
+      } else start(i, n);
+    });
+    // a click on the progress line jumps within the track
+    $('[data-bar]', set)?.addEventListener('click', (e) => {
+      if (loaded !== i || !widget || !started) return;
+      const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      const length = Number(part(i).rows[current]?.dataset.seconds) * 1000;
+      if (length) widget.seekTo(length * clamp(((e as MouseEvent).clientX - box.left) / box.width));
+    });
+    const more = $<HTMLButtonElement>('[data-more]', set);
+    more?.addEventListener('click', () => {
+      const all = set.classList.toggle('all');
+      more.textContent = (all ? more.dataset.fewer : more.dataset.all) ?? '';
+    });
+  });
+
+  // the small covers: show another volume (what is playing keeps playing)
+  picks.forEach((pick, i) =>
+    pick.addEventListener('click', () => {
+      sets.forEach((s, k) => (s.hidden = k !== i));
+      picks.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
     }),
   );
-  $('[data-prev]', player)?.addEventListener('click', () => widget?.prev());
-  $('[data-next]', player)?.addEventListener('click', () => widget?.next());
 });
 
 /* ── The pile of old prints ────────────────────────────────────────────────────────────────── */

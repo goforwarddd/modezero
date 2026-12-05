@@ -28,6 +28,7 @@
   --fg: #f2eee6;
   --on-fg: #000;
   --base: rgb(0 0 0);
+  --symbol: rgb(253 0 0);
   --g1: rgb(0 0 0);
   --g2: rgb(0 0 0);
   --rule: color-mix(in srgb, var(--fg) 28%, transparent);
@@ -189,11 +190,42 @@ a {
   flex: none;
   padding: 4px 0;
 }
-/* the red Ø symbol, on its own black square */
-.symbol {
+/* the Ø symbol: a drawing in the colour of the light it stands in */
+.oz {
   display: block;
-  width: clamp(50px, 5vw, 66px);
-  height: auto;
+  width: auto;
+  fill: currentColor;
+}
+.symbol {
+  height: clamp(52px, 5.2vw, 70px);
+  color: var(--symbol);
+}
+/* its strokes leave towards their end and are drawn again from their start */
+.oz mask path {
+  stroke-dasharray: 1 1;
+}
+.oz.live mask path {
+  animation: oz-stroke var(--t) linear var(--d) infinite;
+}
+@keyframes oz-stroke {
+  0%,
+  66% {
+    stroke-dashoffset: 0;
+    animation-timing-function: var(--ease);
+  }
+  74% {
+    stroke-dashoffset: -1;
+    animation-timing-function: steps(1, end);
+  }
+  74.01%,
+  86% {
+    stroke-dashoffset: 1;
+    animation-timing-function: var(--ease);
+  }
+  94%,
+  100% {
+    stroke-dashoffset: 0;
+  }
 }
 #bar nav {
   display: flex;
@@ -599,67 +631,215 @@ button.plain {
 }
 
 /* ── Playlist of the week ────────────────────────────────────────────────── */
-.vols {
+.pl {
+  position: relative;
+}
+.pl-head {
+  display: grid;
+  grid-template-columns: clamp(104px, 30%, 230px) minmax(0, 1fr);
+  gap: clamp(16px, 2.4vw, 32px);
+  align-items: center;
+}
+.pl-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.pl-meta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: clamp(12px, 1.6vw, 20px);
+  align-items: center;
+}
+.pl-play {
+  display: grid;
+  place-items: center;
+  width: clamp(52px, 5vw, 68px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--fg);
+  color: var(--on-fg);
+  text-decoration: none;
+  transition: transform 0.25s var(--ease);
+}
+.pl-play:hover {
+  transform: scale(1.05);
+}
+.pl-play svg {
+  width: 38%;
+  height: 38%;
+  fill: currentColor;
+}
+.pl-play .i-play {
+  margin-left: 6%;
+}
+.pl-play .i-pause,
+.pl-set.is-playing .pl-play .i-play {
+  display: none;
+}
+.pl-set.is-playing .pl-play .i-pause {
+  display: block;
+}
+.pl-by {
+  margin: 0;
+  font-size: 0.95rem;
+  opacity: 0.7;
+}
+.pl-title {
+  margin: 0.1em 0 0;
+  font-size: clamp(1.15rem, 1.7vw, 1.5rem);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+.pl-bar {
+  grid-column: 1 / -1;
+  margin-top: 0.9em;
+  padding: 9px 0;
+  cursor: pointer;
+}
+.pl-bar::before,
+.pl-bar span {
+  display: block;
+  height: 2px;
+}
+.pl-bar::before {
+  content: '';
+  background: var(--rule);
+}
+.pl-bar span {
+  width: 0;
+  margin-top: -2px;
+  background: var(--fg);
+}
+.pl-time {
+  grid-column: 1 / -1;
+  min-height: 1.5em;
+  margin: 0;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.tracks {
+  margin: clamp(18px, 2.4vw, 30px) 0 0;
   padding: 0;
   list-style: none;
-}
-.vol {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1em;
-  padding: 0.12em 0 0.2em;
-  border-top: 1px solid var(--rule);
-  text-decoration: none;
-}
-.vols li:last-child .vol {
   border-bottom: 1px solid var(--rule);
 }
-.vol-num {
-  font-size: clamp(2.5rem, 6vw, 4.9rem);
-  font-weight: 300;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
+.tracks li {
+  border-top: 1px solid var(--rule);
+}
+.tracks li.more {
+  display: none;
+}
+.pl-set.all .tracks li.more {
+  display: block;
+}
+.tracks button {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 34%) minmax(0, 1fr) auto;
+  gap: 0 1em;
+  align-items: baseline;
+  width: 100%;
+  padding: 0.62em 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.98rem;
+  text-align: left;
+  cursor: pointer;
+}
+.tracks span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.t-n,
+.t-by,
+.t-time {
+  opacity: 0.62;
   font-variant-numeric: tabular-nums;
 }
-.vol-state {
-  font-size: 1rem;
+.t-n {
+  text-align: right;
+}
+.tracks button:hover .t-title {
   text-decoration: underline;
   text-underline-offset: 0.22em;
   text-decoration-thickness: 1px;
 }
-.vol.is-current .vol-num {
-  font-weight: 400;
+.tracks .is-current .t-title {
+  font-weight: 500;
 }
-.now {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.2em 1.2em;
-  margin-top: 1em;
+.tracks .is-current .t-n,
+.tracks .is-current .t-time {
+  opacity: 1;
+}
+.pl-more {
+  margin-top: 0.9em;
   font-size: 0.98rem;
 }
-.now-title {
-  overflow: hidden;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+
+.pl-vols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(10px, 1.4vw, 18px);
+  margin-top: clamp(22px, 3vw, 40px);
 }
-.now-bar {
-  grid-column: 1 / -1;
-  height: 2px;
-  background: var(--rule);
+.pl-vol {
+  display: grid;
+  gap: 0.35em;
+  width: clamp(48px, 6.2vw, 72px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  opacity: 0.5;
+  cursor: pointer;
+  transition: opacity 0.25s;
 }
-.now-bar span {
+.pl-vol img {
   display: block;
-  width: 0;
-  height: 100%;
-  background: var(--fg);
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
 }
+.pl-vol:hover,
+.pl-vol[aria-pressed='true'] {
+  opacity: 1;
+}
+.pl-vol[aria-pressed='true'] img {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .tracks button {
+    grid-template-columns: 2ch minmax(0, 1fr) auto;
+  }
+  .t-by {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 0.86rem;
+  }
+  .t-title {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .t-time {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+
 /* SoundCloud's own player: there, at a real size, but out of sight until it is needed */
-.player {
-  position: relative;
-}
 .sc-frame {
   position: absolute;
   left: 0;
@@ -684,6 +864,27 @@ button.plain {
   width: 100%;
   height: 300px;
   border: 0;
+}
+
+/* ── Ten years ───────────────────────────────────────────────────────────── */
+.ten {
+  margin: 0 0 0.6em;
+  font: inherit;
+}
+.ten .mid {
+  display: block;
+  margin: 0;
+}
+.ten-figure {
+  display: block;
+  width: auto;
+  height: clamp(190px, 27vw, 400px);
+  margin: 0.06em 0 0.02em -0.4%;
+  fill: currentColor;
+}
+.ten-strokes .live {
+  stroke-dasharray: 1 1;
+  animation: oz-stroke var(--t) linear var(--d) infinite;
 }
 
 /* ── The pile of old prints ──────────────────────────────────────────────── */

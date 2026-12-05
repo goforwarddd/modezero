@@ -8,6 +8,7 @@ import Img from '~/components/Img.astro';
 import Frame from '~/components/Frame.astro';
 import Playlists from '~/components/Playlists.astro';
 import Archive from '~/components/Archive.astro';
+import Ten from '~/components/Ten.astro';
 import { site } from '~/data/site';
 import { invite } from '~/data/invite';
 import { nextAfterworkz } from '~/lib/afterworkz';
@@ -163,7 +164,12 @@ const sentence =
   <section id="about" class="mode" aria-labelledby="about-title">
     <div class="inner cols center">
       <div class="text">
-        <h2 class="mid" id="about-title">More than ten years of kizomba</h2>
+        <h2 class="ten" id="about-title">
+          <span class="sr">More than 10 years of kizomba</span>
+          <span class="mid" aria-hidden="true">More than</span>
+          <Ten />
+          <span class="mid" aria-hidden="true">years of kizomba</span>
+        </h2>
         <p class="copy wide lead">
           Mode Zero began with classes and a team of teachers. Today it is three things: a social every Tuesday, a party four
           times a year, and Avi's teaching.

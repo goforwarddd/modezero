@@ -241,16 +241,6 @@
       "1800": "/media/afterworkz/sep-068-1800.webp"
     }
   },
-  "archive/1748": {
-    "width": 1067,
-    "height": 1600,
-    "ratio": 0.6669,
-    "color": "rgb(56 72 56)",
-    "src": {
-      "480": "/media/archive/1748-480.webp",
-      "960": "/media/archive/1748-960.webp"
-    }
-  },
   "archive/2018": {
     "width": 1067,
     "height": 1600,
@@ -321,6 +311,16 @@
       "960": "/media/archive/quincy-960.webp"
     }
   },
+  "archive/rooftop": {
+    "width": 1535,
+    "height": 1025,
+    "ratio": 1.4976,
+    "color": "rgb(248 248 248)",
+    "src": {
+      "480": "/media/archive/rooftop-480.webp",
+      "960": "/media/archive/rooftop-960.webp"
+    }
+  },
   "archive/teachers": {
     "width": 1600,
     "height": 1069,
@@ -329,6 +329,16 @@
     "src": {
       "480": "/media/archive/teachers-480.webp",
       "960": "/media/archive/teachers-960.webp"
+    }
+  },
+  "archive/ten-years": {
+    "width": 1209,
+    "height": 812,
+    "ratio": 1.4889,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "480": "/media/archive/ten-years-480.webp",
+      "960": "/media/archive/ten-years-960.webp"
     }
   },
   "avi/7553": {
@@ -373,6 +383,66 @@
       "480": "/media/avi/7611-480.webp",
       "960": "/media/avi/7611-960.webp",
       "1600": "/media/avi/7611-1600.webp"
+    }
+  },
+  "covers/400": {
+    "width": 500,
+    "height": 500,
+    "ratio": 1,
+    "color": "rgb(88 104 120)",
+    "src": {
+      "160": "/media/covers/400-160.webp",
+      "480": "/media/covers/400-480.webp"
+    }
+  },
+  "covers/401": {
+    "width": 500,
+    "height": 500,
+    "ratio": 1,
+    "color": "rgb(8 8 120)",
+    "src": {
+      "160": "/media/covers/401-160.webp",
+      "480": "/media/covers/401-480.webp"
+    }
+  },
+  "covers/402": {
+    "width": 500,
+    "height": 500,
+    "ratio": 1,
+    "color": "rgb(216 56 104)",
+    "src": {
+      "160": "/media/covers/402-160.webp",
+      "480": "/media/covers/402-480.webp"
+    }
+  },
+  "covers/403": {
+    "width": 500,
+    "height": 500,
+    "ratio": 1,
+    "color": "rgb(216 72 120)",
+    "src": {
+      "160": "/media/covers/403-160.webp",
+      "480": "/media/covers/403-480.webp"
+    }
+  },
+  "covers/404": {
+    "width": 500,
+    "height": 500,
+    "ratio": 1,
+    "color": "rgb(56 168 200)",
+    "src": {
+      "160": "/media/covers/404-160.webp",
+      "480": "/media/covers/404-480.webp"
+    }
+  },
+  "covers/405": {
+    "width": 500,
+    "height": 500,
+    "ratio": 1,
+    "color": "rgb(72 200 232)",
+    "src": {
+      "160": "/media/covers/405-160.webp",
+      "480": "/media/covers/405-480.webp"
     }
   },
   "douceur/pair": {
