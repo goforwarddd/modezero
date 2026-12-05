@@ -17,6 +17,8 @@
     "CM_API_BASE": "https://api.cm.com/ticketing/v1",
     "CONTACT_TO": "info@modezero.nl",
     "BOOKINGS_TO": "bookings@modezero.nl",
-    "CONTACT_FROM": "Mode Zero <website@modezero.nl>"
+    "CONTACT_FROM": "Mode Zero <website@modezero.nl>",
+    // Always an owner in /admin/ (several addresses: separate them with a comma). The owner adds the rest of the crew there.
+    "OWNER_EMAIL": "info@forwarddd.com"
   }
 }

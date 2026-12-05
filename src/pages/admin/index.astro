@@ -1,0 +1,482 @@
+---
+// The crew's side of the site: a full-screen page like the member dashboard, with the lights off.
+// Four parts, and the role decides which of them someone gets (src/lib/admin.ts):
+//   Agenda    the nights Afterworkz is on; the site shows the next one
+//   Members   everyone who signed in to look at the courses
+//   Emails    what the site sends by itself, as trigger and email, with the words to change,
+//             and the log of every email that went out
+//   Users     who may come in here, and as what
+// The crew log in like everyone else (/login/). Everything on this page is done by
+// src/scripts/admin.ts through /api/admin/.
+//
+// While `course.demo` is on, the "Go in" button shows this page too, with made-up people.
+import Base from '~/layouts/Base.astro';
+import Mark from '~/components/Mark.astro';
+import Symbol from '~/components/Symbol.astro';
+import '~/styles/admin.css';
+import { afterworkz } from '~/data/afterworkz';
+import { AUTOMATIONS, EMAIL_KINDS, FIXED, type EmailKind, type EmailSetup } from '~/data/emails';
+import { ROLES, crewList, crewOf, may, sampleAdmin, type CrewUser, type Part } from '~/lib/admin';
+import { nextAfterworkz } from '~/lib/afterworkz';
+import { pickedNights, type Night } from '~/lib/agenda';
+import { emailLog, emailSetup, senderDomain, type LogRow } from '~/lib/emails';
+import { allMembers, type Listed } from '~/lib/members';
+import { shortDate, today } from '~/lib/time';
+
+export const prerender = false;
+
+const { crew, signedIn } = await crewOf(Astro.request);
+if (!crew && !signedIn) return Astro.redirect('/login/?next=/admin/', 302);
+if (!crew) Astro.response.status = 403;
+
+const origin = Astro.url.origin;
+const t = today();
+const can = (part: Part) => Boolean(crew && may(crew.role, part));
+const sample = crew?.demo ? sampleAdmin(origin) : undefined;
+
+// each part is read on its own, so one that fails does not take the page down with it
+const read = async <T,>(what: string, get: () => Promise<T>, otherwise: T) => {
+  try {
+    return await get();
+  } catch (err) {
+    console.error('admin', what, err);
+    return otherwise;
+  }
+};
+const nights: Night[] = !crew ? [] : (sample?.nights ?? (await read('agenda', () => pickedNights(Astro.request, true), [])));
+const members: Listed[] = !can('members') ? [] : (sample?.members ?? (await read('members', () => allMembers(Astro.request), [])));
+const users: CrewUser[] = !can('users') ? [] : (sample?.crew ?? (await read('users', () => crewList(Astro.request), [])));
+const log: Partial<LogRow>[] = !can('emails') ? [] : (sample?.log ?? (await read('email log', () => emailLog(Astro.request), [])));
+const setups = {} as Record<EmailKind, EmailSetup>;
+if (can('emails')) {
+  for (const kind of EMAIL_KINDS) {
+    setups[kind] = sample ? { ...AUTOMATIONS[kind].setup, fromEmail: `website@${senderDomain()}`, replyTo: `info@${senderDomain()}` } : await emailSetup(Astro.request, kind);
+  }
+}
+
+const tabs = (
+  [
+    { id: 'agenda', label: 'Agenda', icon: 'M5 6.5h14v13H5zM5 10.6h14M8.6 4v4M15.4 4v4' },
+    { id: 'members', label: 'Members', icon: 'M9.3 11.4c1.9 0 3.3-1.5 3.3-3.4S11.2 4.6 9.3 4.6 6 6.1 6 8s1.4 3.4 3.3 3.4ZM3.2 19.4c.4-3.1 2.8-5 6.1-5s5.7 1.9 6.1 5M15.8 11.2c1.5-.2 2.6-1.5 2.6-3.1 0-1.5-1-2.8-2.4-3.1M17.6 14.7c1.8.6 3 2.2 3.2 4.4' },
+    { id: 'emails', label: 'Emails', icon: 'M4 6.5h16v11H4zM4.5 7l7.5 6.1L19.5 7' },
+    { id: 'users', label: 'Users', long: 'Users and roles', icon: 'M12 4.2l6.6 2.4v5c0 3.9-2.6 6.7-6.6 8.3-4-1.6-6.6-4.4-6.6-8.3v-5zM9.3 12.2l2 2 3.6-3.9' },
+  ] as { id: Part; label: string; long?: string; icon: string }[]
+).filter((tab) => can(tab.id));
+
+const BOLT = 'M13.2 3.5 6.3 13.4h4.9l-1 7.1 7-10h-4.9z';
+const MAIL = 'M4 6.5h16v11H4zM4.5 7l7.5 6.1L19.5 7';
+const who = crew?.member;
+const name = (who?.name ?? '').trim();
+const initials = (text: string) =>
+  text
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('');
+const day = (iso?: string | null) => (iso ? shortDate(iso) : '');
+
+const data = crew && {
+  demo: crew.demo,
+  me: crew.member.email,
+  today: t.iso,
+  weekday: afterworkz.weekday,
+  fallback: nextAfterworkz().date,
+  nights: nights.map((n) => ({ date: n.date, note: n.note ?? '' })),
+  origin,
+  domain: senderDomain(),
+  setups: can('emails') ? setups : undefined,
+  log: can('emails') ? log.map(({ html: _html, ...row }) => row) : undefined,
+  // the demo carries its sample emails along; the real log is asked for one email at a time
+  views: sample && can('emails') ? Object.fromEntries(sample.log.map((row) => [row.id, row.html])) : undefined,
+  users: can('users') ? users : undefined,
+  roles: ROLES,
+};
+---
+
+<Base title="Admin | Mode Zero" description="The crew's side of Mode Zero." light="zero" noindex app>
+  {
+    !crew ? (
+      <section class="adm-closed">
+        <a href="/" aria-label="Mode Zero, back to the site">
+          <Symbol live class="symbol" />
+        </a>
+        <h1 class="big">This side is for the crew</h1>
+        <p class="copy lead">Your account is not on the crew list. If it should be, ask an owner to add your email address.</p>
+        <p class="links">
+          <a class="btn" href="/account/">
+            Back to your dashboard
+          </a>
+        </p>
+      </section>
+    ) : (
+      <div class="dash adm" data-dash data-adm data-tab={tabs[0].id}>
+        <aside class="dash-side">
+          <a class="dash-logo" href="/" aria-label="Mode Zero, back to the site">
+            <Symbol live class="symbol" />
+          </a>
+          <nav class="dash-nav" aria-label="Admin">
+            {tabs.map((tab) => (
+              <a href={`#${tab.id}`} data-tab-link={tab.id}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d={tab.icon} />
+                </svg>
+                <span class="long">{tab.long ?? tab.label}</span>
+                <span class="short">{tab.label}</span>
+              </a>
+            ))}
+          </nav>
+          <div class="adm-me">
+            <div class="dash-me">
+              <span class="avatar">{who?.avatar ? <img src={who.avatar} alt="" /> : initials(name || who!.email)}</span>
+              <span class="dash-who">
+                <strong>{name || who!.email}</strong>
+                <span>{ROLES[crew.role].label}</span>
+              </span>
+            </div>
+            <p class="adm-out">
+              <a href="/account/">Your dashboard</a>
+              <a href="/">The site</a>
+            </p>
+          </div>
+        </aside>
+
+        <div class="dash-main">
+          <header class="dash-top">
+            <a href="/" aria-label="Mode Zero, back to the site">
+              <Symbol echo class="symbol" />
+            </a>
+            <a class="avatar" href="/account/" aria-label="Your dashboard">
+              {who?.avatar ? <img src={who.avatar} alt="" /> : initials(name || who!.email)}
+            </a>
+          </header>
+
+          {crew.demo && <p class="dash-demo">This is a demo of the admin, with made-up people. Nothing you change here is saved.</p>}
+          <noscript>
+            <p class="dash-demo">The admin needs JavaScript to work.</p>
+          </noscript>
+
+          <section class="dash-panel" id="agenda" data-panel aria-labelledby="p-agenda">
+            <h1 class="big" id="p-agenda">Agenda</h1>
+            <p class="copy wide lead">Pick the nights Afterworkz is on. The site shows the next one, on the home page and on the Afterworkz page.</p>
+
+            <div class="adm-now">
+              <p class="adm-now-label">On the site now</p>
+              <p class="when" data-mark>
+                <span data-now>&nbsp;</span>
+                <Mark kind="circle" />
+              </p>
+              <p class="fine" data-now-why hidden>
+                No coming night is picked, so the site shows the next Tuesday by itself.
+              </p>
+            </div>
+
+            <div class="cal" data-cal>
+              <div class="cal-bar">
+                <div class="cal-move">
+                  <button class="btn line small" type="button" data-cal-prev>
+                    Earlier
+                  </button>
+                  <button class="btn line small" type="button" data-cal-next>
+                    Later
+                  </button>
+                </div>
+                <button class="plain" type="button" data-cal-fill>
+                  Pick every Tuesday shown
+                </button>
+              </div>
+              <div class="cal-months" data-cal-months />
+              <p class="fine">Click a day to put it on the agenda, and again to take it off. The dots are the Tuesdays, the usual night.</p>
+            </div>
+
+            <h2 class="sub adm-h">Coming nights</h2>
+            <ul class="nights" data-nights />
+            <p class="fine" data-nights-none hidden>
+              Nothing picked yet.
+            </p>
+          </section>
+
+          {can('members') && (
+            <section class="dash-panel" id="members" data-panel aria-labelledby="p-members">
+              <h1 class="big" id="p-members">Members</h1>
+              <p class="copy wide lead">
+                Everyone who signed in to look at the courses: {members.length} {members.length === 1 ? 'person' : 'people'} so far.
+              </p>
+              <div class="adm-tools">
+                <label class="adm-find">
+                  <span class="sr">Find a member</span>
+                  <input type="search" placeholder="Find a name or an address" autocomplete="off" data-find />
+                </label>
+                <button class="btn line small" type="button" data-csv>
+                  Download the list
+                </button>
+              </div>
+              <table class="adm-table people" data-members>
+                <thead>
+                  <tr>
+                    <th scope="col">Member</th>
+                    <th scope="col" class="wide-only">Email</th>
+                    <th scope="col">Signed up</th>
+                    <th scope="col" class="wide-only">Last here</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {members.map((m) => (
+                    <tr data-name={m.name ?? ''} data-email={m.email} data-joined={m.created_at.slice(0, 10)} data-seen={(m.last_login ?? '').slice(0, 10)}>
+                      <td>
+                        <span class="person">
+                          <span class="avatar small">{initials((m.name ?? '').trim() || m.email)}</span>
+                          <span>
+                            <strong>{(m.name ?? '').trim() || 'No name yet'}</strong>
+                            <span class="narrow-only">{m.email}</span>
+                          </span>
+                        </span>
+                      </td>
+                      <td class="wide-only">
+                        <a href={`mailto:${m.email}`}>{m.email}</a>
+                      </td>
+                      <td>{day(m.created_at)}</td>
+                      <td class="wide-only">{day(m.last_login)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {members.length === 0 && <p class="fine">Nobody has signed in yet. They show up here as soon as they do.</p>}
+              <p class="fine" data-find-none hidden>
+                Nobody by that name or address.
+              </p>
+            </section>
+          )}
+
+          {can('emails') && (
+            <section class="dash-panel" id="emails" data-panel aria-labelledby="p-emails">
+              <h1 class="big" id="p-emails">Emails</h1>
+              <p class="copy wide lead">What the site sends by itself: something happens, and an email goes out. Click an email to change its words.</p>
+
+              <div class="flows">
+                {EMAIL_KINDS.map((kind) => (
+                  <div class:list={['flow', { off: !setups[kind].on }]} data-flow={kind}>
+                    <div class="node">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d={BOLT} />
+                      </svg>
+                      <span>
+                        <small>When</small>
+                        <strong>{AUTOMATIONS[kind].trigger}</strong>
+                      </span>
+                    </div>
+                    <span class="wire" aria-hidden="true" />
+                    <button class="node send" type="button" data-edit={kind} aria-expanded="false" aria-controls="adm-editor">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d={MAIL} />
+                      </svg>
+                      <span>
+                        <small>Send</small>
+                        <strong>{AUTOMATIONS[kind].email}</strong>
+                        <small>To: {AUTOMATIONS[kind].to.toLowerCase()}</small>
+                      </span>
+                      <span class="state" data-state>
+                        {AUTOMATIONS[kind].always ? 'Always on' : setups[kind].on ? 'On' : 'Off'}
+                      </span>
+                    </button>
+                  </div>
+                ))}
+                {FIXED.map((flow) => (
+                  <div class="flow fixed">
+                    <div class="node">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d={BOLT} />
+                      </svg>
+                      <span>
+                        <small>When</small>
+                        <strong>{flow.trigger}</strong>
+                      </span>
+                    </div>
+                    {flow.steps.map((step) => (
+                      <Fragment>
+                        <span class="wire" aria-hidden="true" />
+                        <div class="node">
+                          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d={MAIL} />
+                          </svg>
+                          <span>
+                            <small>Send</small>
+                            <strong>{step}</strong>
+                          </span>
+                        </div>
+                      </Fragment>
+                    ))}
+                  </div>
+                ))}
+              </div>
+              <p class="fine">The two at the bottom have a fixed text for now. They are in the log like the others.</p>
+
+              <div class="editor" id="adm-editor" data-editor hidden>
+                <form class="form" data-email-form>
+                  <h2 class="mid" data-ed-title />
+                  <p class="copy wide" data-ed-when />
+                  <label class="switch" data-ed-switch>
+                    <input type="checkbox" name="on" />
+                    <span>Send this email</span>
+                  </label>
+                  <p class="fine" data-ed-always hidden>
+                    This one is always on: without it nobody can log in.
+                  </p>
+                  <div class="field">
+                    <label for="ed-subject">Subject</label>
+                    <input id="ed-subject" name="subject" type="text" maxlength="150" required />
+                  </div>
+                  <div class="field">
+                    <label for="ed-heading">Heading</label>
+                    <input id="ed-heading" name="heading" type="text" maxlength="120" required />
+                  </div>
+                  <div class="field">
+                    <label for="ed-message">Message</label>
+                    <textarea id="ed-message" name="message" rows="7" maxlength="3000" required />
+                  </div>
+                  <p class="fine" data-ed-words />
+                  <div class="field" data-ed-button>
+                    <label for="ed-button">
+                      Words on the button <span class="opt">(empty: no button)</span>
+                    </label>
+                    <input id="ed-button" name="button" type="text" maxlength="40" />
+                  </div>
+                  <div class="field-row">
+                    <div class="field">
+                      <label for="ed-from-name">From, the name</label>
+                      <input id="ed-from-name" name="fromName" type="text" maxlength="60" required />
+                    </div>
+                    <div class="field">
+                      <label for="ed-from-email">From, the address</label>
+                      <input id="ed-from-email" name="fromEmail" type="email" maxlength="200" required />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="ed-reply">Answers go to</label>
+                    <input id="ed-reply" name="replyTo" type="email" maxlength="200" />
+                  </div>
+                  <p class="fine">The address it comes from has to be one at {senderDomain()}. The mail service refuses any other.</p>
+                  <p class="actions adm-actions">
+                    <button class="btn" type="submit">
+                      Save
+                    </button>
+                    <button class="btn line" type="button" data-ed-test>
+                      Send me a test
+                    </button>
+                    <button class="plain" type="button" data-ed-close>
+                      Close
+                    </button>
+                  </p>
+                </form>
+                <div class="mailbox">
+                  <p class="mail-head">
+                    <span data-pv-from />
+                    <strong data-pv-subject />
+                  </p>
+                  <iframe title="How the email looks" sandbox="" data-pv />
+                </div>
+              </div>
+
+              <h2 class="sub adm-h">Sent emails</h2>
+              <p class="copy wide">Every email the site sent, kept for 90 days. A login code is never kept: the log shows dots in its place.</p>
+              <table class="adm-table log">
+                <thead>
+                  <tr>
+                    <th scope="col">When</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">To</th>
+                    <th scope="col" class="wide-only">Subject</th>
+                    <th scope="col" class="wide-only">Result</th>
+                    <th scope="col">
+                      <span class="sr">Look</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody data-log />
+              </table>
+              <p class="fine" data-log-none hidden>
+                No email has gone out yet.
+              </p>
+            </section>
+          )}
+
+          {can('users') && (
+            <section class="dash-panel" id="users" data-panel aria-labelledby="p-users">
+              <h1 class="big" id="p-users">Users and roles</h1>
+              <p class="copy wide lead">Who can come into this admin, and what they can do here. They log in with their email address and six digits, like everyone else.</p>
+              <table class="adm-table crew">
+                <thead>
+                  <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col" class="wide-only">Email</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">
+                      <span class="sr">Remove</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody data-users />
+              </table>
+
+              <form class="form adm-add" data-user-add>
+                <h2 class="sub adm-h">Add someone</h2>
+                <div class="field-row three">
+                  <div class="field">
+                    <label for="us-email">Email</label>
+                    <input id="us-email" name="email" type="email" maxlength="200" required autocomplete="off" />
+                  </div>
+                  <div class="field">
+                    <label for="us-name">Name</label>
+                    <input id="us-name" name="name" type="text" maxlength="80" autocomplete="off" />
+                  </div>
+                  <div class="field">
+                    <label for="us-role">Role</label>
+                    <select id="us-role" name="role">
+                      <option value="crew">Crew</option>
+                      <option value="admin">Admin</option>
+                      <option value="owner">Owner</option>
+                    </select>
+                  </div>
+                </div>
+                <p class="actions">
+                  <button class="btn" type="submit">
+                    Add to the crew
+                  </button>
+                </p>
+              </form>
+
+              <h2 class="sub adm-h">What each role can do</h2>
+              <dl class="facts roles">
+                {(['owner', 'admin', 'crew'] as const).map((role) => (
+                  <Fragment>
+                    <dt>{ROLES[role].label}</dt>
+                    <dd>{ROLES[role].can}</dd>
+                  </Fragment>
+                ))}
+              </dl>
+            </section>
+          )}
+
+          <p class="adm-toast" role="status" data-toast />
+        </div>
+
+        <dialog class="adm-view" data-view aria-label="A sent email">
+          <header>
+            <p>
+              <span data-view-to />
+              <strong data-view-subject />
+            </p>
+            <button class="plain" type="button" data-view-close>
+              Close
+            </button>
+          </header>
+          <iframe title="The email as it was sent" sandbox="" />
+        </dialog>
+      </div>
+    )
+  }
+  {data && <script type="application/json" id="adm-data" is:inline set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />}
+  <script>
+    import '~/scripts/admin';
+  </script>
+</Base>

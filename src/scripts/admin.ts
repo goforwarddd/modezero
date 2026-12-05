@@ -1,0 +1,470 @@
+// The admin page (/admin/): what the crew click on. Only loaded there.
+//
+// The page arrives with its facts in a block of JSON (#adm-data): the picked nights, the emails
+// as they are set up, the log, the crew. Every change goes to /api/admin/ as one small request and
+// the page shows it at once. In the demo nothing is sent: the page only acts as if.
+import { AUTOMATIONS, KIND_LABELS, isEmailKind, renderEmail, type EmailKind, type EmailSetup } from '~/data/emails';
+import { longDate } from '~/lib/time';
+
+interface NightRow {
+  date: string;
+  note: string;
+}
+interface LogRow {
+  id: number;
+  created_at: string;
+  kind: string;
+  to_email: string;
+  subject: string;
+  status: 'sent' | 'failed';
+}
+interface User {
+  email: string;
+  name?: string | null;
+  role: string;
+  fixed?: boolean;
+}
+interface Data {
+  demo: boolean;
+  me: string;
+  today: string;
+  weekday: number;
+  fallback: string;
+  nights: NightRow[];
+  origin: string;
+  domain: string;
+  setups?: Record<EmailKind, EmailSetup>;
+  log?: LogRow[];
+  views?: Record<string, string>;
+  users?: User[];
+  roles: Record<string, { label: string; can: string }>;
+}
+interface Answer {
+  ok: boolean;
+  message: string;
+  demo?: boolean;
+  nights?: NightRow[];
+  setup?: EmailSetup;
+  html?: string;
+  log?: LogRow[];
+  users?: User[];
+}
+
+const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel);
+const $$ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => [...root.querySelectorAll<T>(sel)];
+
+type Child = Node | string | null | undefined | false;
+/** Makes an element. Text always goes in as text, never as HTML. */
+function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, string | boolean | undefined> = {}, ...children: Child[]) {
+  const el = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value === undefined || value === false) continue;
+    el.setAttribute(key, value === true ? '' : value);
+  }
+  el.append(...children.filter((c): c is Node | string => c !== null && c !== undefined && c !== false));
+  return el;
+}
+const EYE = 'M2.6 12s3.5-6.4 9.4-6.4S21.4 12 21.4 12s-3.5 6.4-9.4 6.4S2.6 12 2.6 12ZM12 14.8c1.5 0 2.8-1.3 2.8-2.8S13.5 9.2 12 9.2 9.2 10.5 9.2 12s1.3 2.8 2.8 2.8Z';
+function icon(d: string) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', d);
+  svg.append(path);
+  return svg;
+}
+
+const raw = $('#adm-data')?.textContent;
+if ($('[data-adm]') && raw) start(JSON.parse(raw) as Data);
+
+function start(data: Data) {
+  /* ── A short message after every change ─────────────────────────────────────────────────── */
+  const toast = $('[data-toast]');
+  let hide = 0;
+  let last = { text: '', at: 0 };
+  function say(text: string, bad = false) {
+    if (!toast || !text) return;
+    // the demo answers every change with the same line: once in a while is enough
+    if (!bad && text === last.text && Date.now() - last.at < 9000) return;
+    last = { text, at: Date.now() };
+    toast.textContent = text;
+    toast.classList.toggle('bad', bad);
+    toast.classList.add('show');
+    clearTimeout(hide);
+    hide = window.setTimeout(() => toast.classList.remove('show'), bad ? 5200 : 2800);
+  }
+
+  async function call(action: string, more: Record<string, unknown> = {}): Promise<Answer> {
+    if (data.demo) return { ok: true, demo: true, message: 'This is the demo, so nothing is saved.' };
+    try {
+      const res = await fetch('/api/admin/', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ action, ...more }),
+      });
+      if (res.status === 401) location.assign('/login/?next=/admin/');
+      return (await res.json()) as Answer;
+    } catch {
+      return { ok: false, message: 'That did not work. Check your connection and try again.' };
+    }
+  }
+
+  agenda();
+  members();
+  emails();
+  users();
+
+  /* ── Agenda: click the nights Afterworkz is on ──────────────────────────────────────────── */
+  function agenda() {
+    const cal = $('[data-cal]');
+    const months = $('[data-cal-months]');
+    const list = $('[data-nights]');
+    if (!cal || !months || !list) return;
+    const prev = $<HTMLButtonElement>('[data-cal-prev]', cal)!;
+    const next = $<HTMLButtonElement>('[data-cal-next]', cal)!;
+    const fill = $<HTMLButtonElement>('[data-cal-fill]', cal)!;
+    const now = $('[data-now]');
+    const why = $('[data-now-why]');
+    const none = $('[data-nights-none]');
+
+    const picked = new Map(data.nights.map((n) => [n.date, n.note ?? '']));
+    const thisMonth = data.today.slice(0, 7);
+    let first = thisMonth;
+    let shown = 1;
+
+    const shift = (ym: string, by: number) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + by, 1)).toISOString().slice(0, 7);
+    const daysIn = (ym: string) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate();
+    const weekday = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay();
+    const daysOf = (ym: string) => Array.from({ length: daysIn(ym) }, (_, i) => `${ym}-${String(i + 1).padStart(2, '0')}`);
+
+    function month(ym: string) {
+      const title = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(`${ym}-01T12:00:00Z`));
+      const grid = h('div', { class: 'month-grid' });
+      for (const w of ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']) grid.append(h('span', { class: 'wd', 'aria-hidden': 'true' }, w));
+      // the week starts on Monday
+      for (let i = (weekday(`${ym}-01`) + 6) % 7; i > 0; i--) grid.append(h('span'));
+      for (const date of daysOf(ym)) {
+        const cls = ['day', weekday(date) === data.weekday && 'usual', date === data.today && 'today'].filter(Boolean).join(' ');
+        grid.append(
+          h('button', { type: 'button', class: cls, 'data-date': date, 'aria-pressed': String(picked.has(date)), 'aria-label': longDate(date, true), disabled: date < data.today }, String(+date.slice(8))),
+        );
+      }
+      return h('div', { class: 'month' }, h('h3', {}, title), grid);
+    }
+
+    function paint() {
+      shown = Math.max(1, Math.min(3, Math.floor((months!.clientWidth + 40) / 320)));
+      months!.style.setProperty('--months', String(shown));
+      months!.replaceChildren(...Array.from({ length: shown }, (_, i) => month(shift(first, i))));
+      prev.disabled = first <= thisMonth;
+
+      const coming = [...picked.keys()].filter((d) => d >= data.today).sort();
+      list!.replaceChildren(
+        ...coming.map((date, i) => {
+          const note = h('input', { type: 'text', maxlength: '80', placeholder: 'A few words for this night, shown under the date', 'aria-label': `A note for ${longDate(date)}`, value: picked.get(date) ?? '' });
+          note.addEventListener('change', async () => {
+            const text = note.value.trim();
+            picked.set(date, text);
+            const answer = await call('note', { date, note: text });
+            say(answer.message, !answer.ok);
+          });
+          const off = h('button', { type: 'button', class: 'plain', 'aria-label': `Take ${longDate(date)} off the agenda` }, 'Take off');
+          off.addEventListener('click', () => toggle(date));
+          return h('li', { class: i === 0 ? 'first' : undefined }, h('strong', {}, longDate(date, date.slice(0, 4) !== data.today.slice(0, 4))), note, off);
+        }),
+      );
+      if (none) none.hidden = coming.length > 0;
+      const soonest = coming[0];
+      if (now) now.textContent = soonest ? `${soonest === data.today ? 'Tonight, ' : ''}${longDate(soonest)}` : longDate(data.fallback);
+      if (why) why.hidden = Boolean(soonest);
+    }
+
+    async function toggle(date: string) {
+      const on = !picked.has(date);
+      const before = picked.get(date);
+      if (on) picked.set(date, '');
+      else picked.delete(date);
+      paint();
+      const answer = await call('night', { date, on });
+      if (!answer.ok) {
+        if (on) picked.delete(date);
+        else picked.set(date, before ?? '');
+        paint();
+      }
+      say(answer.message, !answer.ok);
+    }
+
+    months.addEventListener('click', (e) => {
+      const day = (e.target as Element).closest<HTMLButtonElement>('button[data-date]');
+      if (!day || day.disabled) return;
+      const date = day.dataset.date!;
+      toggle(date).then(() => $<HTMLButtonElement>(`button[data-date="${date}"]`, months)?.focus());
+    });
+    prev.addEventListener('click', () => {
+      first = shift(first, -1);
+      paint();
+    });
+    next.addEventListener('click', () => {
+      first = shift(first, 1);
+      paint();
+    });
+    fill.addEventListener('click', async () => {
+      const dates = Array.from({ length: shown }, (_, i) => daysOf(shift(first, i)))
+        .flat()
+        .filter((d) => d >= data.today && weekday(d) === data.weekday && !picked.has(d));
+      if (!dates.length) return say('Every Tuesday shown is already picked.');
+      dates.forEach((d) => picked.set(d, ''));
+      paint();
+      const answer = await call('nights', { dates });
+      if (!answer.ok) dates.forEach((d) => picked.delete(d));
+      else if (answer.nights) {
+        picked.clear();
+        answer.nights.forEach((n) => picked.set(n.date, n.note ?? ''));
+      }
+      paint();
+      say(answer.message, !answer.ok);
+    });
+
+    let width = 0;
+    new ResizeObserver(() => {
+      // only when the room for months changes, not on every repaint
+      if (months.clientWidth && Math.abs(months.clientWidth - width) > 4) {
+        width = months.clientWidth;
+        paint();
+      }
+    }).observe(months);
+    paint();
+  }
+
+  /* ── Members: find someone, download the list ───────────────────────────────────────────── */
+  function members() {
+    const table = $('[data-members]');
+    if (!table) return;
+    const rows = $$<HTMLTableRowElement>('tbody tr', table);
+    const none = $('[data-find-none]');
+    $<HTMLInputElement>('[data-find]')?.addEventListener('input', (e) => {
+      const q = (e.target as HTMLInputElement).value.trim().toLowerCase();
+      let hits = 0;
+      for (const row of rows) {
+        const hit = !q || `${row.dataset.name} ${row.dataset.email}`.toLowerCase().includes(q);
+        row.hidden = !hit;
+        if (hit) hits++;
+      }
+      if (none) none.hidden = hits > 0 || rows.length === 0;
+    });
+    $('[data-csv]')?.addEventListener('click', () => {
+      // a cell that starts like a formula is made harmless for spreadsheet programs
+      const cell = (v = '') => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
+      const lines = [['Name', 'Email', 'Signed up', 'Last here'].map(cell).join(',')];
+      for (const row of rows) lines.push([row.dataset.name, row.dataset.email, row.dataset.joined, row.dataset.seen].map(cell).join(','));
+      const link = h('a', { href: URL.createObjectURL(new Blob([`﻿${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8' })), download: `mode-zero-members-${data.today}.csv` });
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+    });
+  }
+
+  /* ── Emails: the words of each automation, and the log ──────────────────────────────────── */
+  function emails() {
+    const editor = $('[data-editor]');
+    const form = $<HTMLFormElement>('[data-email-form]');
+    const setups = data.setups;
+    if (!editor || !form || !setups) return;
+    const frame = $<HTMLIFrameElement>('iframe[data-pv]', editor)!;
+    const field = <T extends HTMLElement = HTMLInputElement>(name: string) => form.elements.namedItem(name) as unknown as T;
+    const names = ['subject', 'heading', 'message', 'button', 'fromName', 'fromEmail', 'replyTo'] as const;
+    let open: EmailKind | undefined;
+    let timer = 0;
+
+    const read = (): EmailSetup => ({
+      on: open && AUTOMATIONS[open].always ? true : field('on').checked,
+      subject: field('subject').value.trim(),
+      heading: field('heading').value.trim(),
+      message: field<HTMLTextAreaElement>('message').value.trim(),
+      button: field('button').value.trim(),
+      fromName: field('fromName').value.trim(),
+      fromEmail: field('fromEmail').value.trim(),
+      replyTo: field('replyTo').value.trim(),
+    });
+
+    function preview() {
+      if (!open) return;
+      const setup = read();
+      const mail = renderEmail(open, setup, AUTOMATIONS[open].sample, data.origin);
+      frame.srcdoc = mail.html;
+      $('[data-pv-subject]', editor!)!.textContent = mail.subject;
+      $('[data-pv-from]', editor!)!.textContent = `${setup.fromName} <${setup.fromEmail}>`;
+    }
+
+    function mark(kind: EmailKind) {
+      const flow = $(`[data-flow="${kind}"]`);
+      if (!flow) return;
+      flow.classList.toggle('off', !setups![kind].on);
+      const state = $('[data-state]', flow);
+      if (state) state.textContent = AUTOMATIONS[kind].always ? 'Always on' : setups![kind].on ? 'On' : 'Off';
+    }
+
+    function show(kind?: EmailKind) {
+      open = kind;
+      $$('[data-edit]').forEach((b) => b.setAttribute('aria-expanded', String(b.dataset.edit === kind)));
+      editor!.hidden = !kind;
+      if (!kind) return;
+      const auto = AUTOMATIONS[kind];
+      const setup = setups![kind];
+      $('[data-ed-title]', editor!)!.textContent = auto.email;
+      $('[data-ed-when]', editor!)!.textContent = `Goes out when ${auto.trigger.charAt(0).toLowerCase()}${auto.trigger.slice(1)}. To: ${auto.to.toLowerCase()}.`;
+      $('[data-ed-switch]', editor!)!.hidden = auto.always;
+      $('[data-ed-always]', editor!)!.hidden = !auto.always;
+      $('[data-ed-button]', editor!)!.hidden = !('link' in auto);
+      $('[data-ed-words]', editor!)!.textContent = `Words that fill themselves in: ${Object.entries(auto.words)
+        .map(([word, what]) => `${word} becomes ${what}`)
+        .join(', ')}.${kind === 'code' ? ' The six digits always stand large above the message.' : ''}`;
+      field('on').checked = setup.on;
+      for (const name of names) field(name).value = setup[name];
+      preview();
+      editor!.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+
+    $$('[data-edit]').forEach((button) =>
+      button.addEventListener('click', () => {
+        const kind = button.dataset.edit;
+        if (isEmailKind(kind)) show(open === kind ? undefined : kind);
+      }),
+    );
+    form.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(preview, 140);
+    });
+    $('[data-ed-close]', editor)?.addEventListener('click', () => show());
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!open) return;
+      const kind = open;
+      const setup = read();
+      if (!setup.fromEmail.toLowerCase().endsWith(`@${data.domain}`)) return say(`The sender has to be an address at ${data.domain}.`, true);
+      const answer = await call('email-save', { kind, setup });
+      if (answer.ok) {
+        setups[kind] = answer.setup ?? setup;
+        mark(kind);
+      }
+      say(answer.message, !answer.ok);
+    });
+    $('[data-ed-test]', editor)?.addEventListener('click', async () => {
+      if (!open) return;
+      const answer = await call('email-test', { kind: open });
+      say(answer.demo ? 'This is the demo, so no email is sent.' : answer.message, !answer.ok);
+      if (!answer.demo) {
+        const fresh = await call('email-log');
+        if (fresh.ok && fresh.log) {
+          data.log = fresh.log;
+          paintLog();
+        }
+      }
+    });
+
+    // the log, with an eye on every line to look at the email as it was sent
+    const body = $('[data-log]');
+    const view = $<HTMLDialogElement>('[data-view]');
+    const when = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    function paintLog() {
+      if (!body) return;
+      const rows = data.log ?? [];
+      body.replaceChildren(
+        ...rows.map((row) => {
+          const eye = h('button', { type: 'button', class: 'look', 'aria-label': `Look at the email to ${row.to_email}` }, icon(EYE));
+          eye.addEventListener('click', () => look(row));
+          return h(
+            'tr',
+            {},
+            h('td', { class: 'quiet' }, when.format(new Date(row.created_at))),
+            h('td', {}, KIND_LABELS[row.kind] ?? row.kind, row.status === 'failed' && h('span', { class: 'narrow-only bad' }, 'Failed')),
+            h('td', {}, h('span', { class: 'cut', style: 'display:block' }, row.to_email)),
+            h('td', { class: 'wide-only' }, h('span', { class: 'cut', style: 'display:block' }, row.subject)),
+            h('td', { class: row.status === 'failed' ? 'wide-only bad' : 'wide-only quiet' }, row.status === 'failed' ? 'Failed' : 'Sent'),
+            h('td', {}, eye),
+          );
+        }),
+      );
+      const none = $('[data-log-none]');
+      if (none) none.hidden = rows.length > 0;
+    }
+    async function look(row: LogRow) {
+      if (!view) return;
+      let html = data.views?.[String(row.id)];
+      if (!html) {
+        const answer = await call('email-view', { id: row.id });
+        if (!answer.ok || !answer.html) return say(answer.message || 'That email could not be opened.', true);
+        html = answer.html;
+      }
+      $('[data-view-to]', view)!.textContent = `To ${row.to_email}, ${when.format(new Date(row.created_at))}`;
+      $('[data-view-subject]', view)!.textContent = row.subject;
+      $<HTMLIFrameElement>('iframe', view)!.srcdoc = html;
+      view.showModal();
+    }
+    $('[data-view-close]', view ?? undefined)?.addEventListener('click', () => view?.close());
+    view?.addEventListener('click', (e) => {
+      if (e.target === view) view.close();
+    });
+    paintLog();
+  }
+
+  /* ── Users and roles ────────────────────────────────────────────────────────────────────── */
+  function users() {
+    const body = $('[data-users]');
+    const form = $<HTMLFormElement>('[data-user-add]');
+    if (!body || !data.users) return;
+
+    function paint() {
+      body!.replaceChildren(
+        ...(data.users ?? []).map((user) => {
+          const locked = user.fixed || user.email === data.me;
+          const role = h('select', { 'aria-label': `Role of ${user.name || user.email}`, disabled: locked });
+          for (const [value, { label }] of Object.entries(data.roles)) role.append(h('option', { value, selected: value === user.role }, label));
+          role.addEventListener('change', () => save({ email: user.email, name: user.name ?? '', role: role.value }));
+          const off = !locked && h('button', { type: 'button', class: 'plain' }, 'Remove');
+          if (off) off.addEventListener('click', () => drop(user));
+          return h(
+            'tr',
+            {},
+            h('td', {}, h('strong', {}, user.name || 'No name yet'), h('span', { class: 'narrow-only' }, user.email), user.email === data.me && h('span', { class: 'quiet' }, ' (you)')),
+            h('td', { class: 'wide-only' }, user.email),
+            h('td', {}, role),
+            h('td', {}, off || h('span', { class: 'quiet' }, user.fixed ? 'Set in Cloudflare' : '')),
+          );
+        }),
+      );
+    }
+
+    async function save(input: { email: string; name: string; role: string }) {
+      const answer = await call('user-save', input);
+      if (answer.ok) {
+        if (answer.users) data.users = answer.users;
+        else {
+          // the demo: act as if
+          const email = input.email.trim().toLowerCase();
+          const others = (data.users ?? []).filter((u) => u.email !== email);
+          const before = (data.users ?? []).find((u) => u.email === email);
+          data.users = before ? (data.users ?? []).map((u) => (u.email === email ? { ...u, ...input, email } : u)) : [...others, { ...input, email }];
+        }
+      }
+      paint();
+      say(answer.message, !answer.ok);
+      return answer.ok;
+    }
+    async function drop(user: User) {
+      const answer = await call('user-drop', { email: user.email });
+      if (answer.ok) data.users = answer.users ?? (data.users ?? []).filter((u) => u.email !== user.email);
+      paint();
+      say(answer.message, !answer.ok);
+    }
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const value = (name: string) => (form.elements.namedItem(name) as HTMLInputElement).value.trim();
+      if (await save({ email: value('email'), name: value('name'), role: value('role') })) form.reset();
+    });
+    paint();
+  }
+}

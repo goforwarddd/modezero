@@ -1,0 +1,817 @@
+/* The crew's side (/admin/). It stands in the frame of the member dashboard (.dash in global.css),
+   with the lights off: black and chalk. The one colour is the amber of Afterworkz, on the nights
+   that are picked. This sheet is only loaded on the admin page. */
+
+.adm {
+  --amber: rgb(242 126 20);
+  --red: rgb(224 19 40);
+}
+
+/* one part at a time, like the dashboard */
+.dash.tabs[data-tab='agenda'] #agenda,
+.dash.tabs[data-tab='members'] #members,
+.dash.tabs[data-tab='emails'] #emails,
+.dash.tabs[data-tab='users'] #users {
+  display: block;
+  animation: dash-in 0.45s var(--ease);
+}
+
+.adm-me {
+  margin-top: auto;
+}
+.adm-me .dash-me {
+  margin-top: 0;
+}
+.adm-out {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 14px 12px 0;
+  font-size: 0.92rem;
+}
+.adm-out a {
+  padding: 4px 0;
+  opacity: 0.75;
+}
+.adm-out a:hover {
+  opacity: 1;
+}
+.adm .dash-panel .big {
+  margin-bottom: 0.2em;
+}
+.adm-h {
+  margin: clamp(44px, 6vw, 76px) 0 0;
+}
+.adm-h + .copy {
+  margin-top: 0.7em;
+}
+.adm-table.crew {
+  margin-top: clamp(24px, 3.4vw, 44px);
+}
+.adm-table.people td:nth-child(3),
+.adm-table.log td:first-child {
+  white-space: nowrap;
+}
+.adm .fine {
+  max-width: 62ch;
+  line-height: 1.45;
+}
+.btn.small {
+  padding: 0.62em 1.15em;
+  font-size: 0.96rem;
+}
+@media (max-width: 899px) {
+  .adm .dash-nav {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
+
+/* someone with an account who is not on the crew */
+.adm-closed {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 40px var(--gut);
+}
+.adm-closed .big {
+  margin-top: 0.6em;
+  font-size: clamp(2.4rem, 5.4vw, 5rem);
+}
+
+/* a short message after every change, out of the way */
+.adm-toast {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: 28px;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 0.75em 1.15em;
+  background: var(--fg);
+  color: var(--on-fg);
+  font-size: 0.98rem;
+  font-weight: 500;
+  line-height: 1.3;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 14px);
+  transition:
+    opacity 0.25s,
+    transform 0.25s var(--ease);
+}
+.adm-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.adm-toast.bad {
+  background: var(--red);
+  color: #fff;
+}
+@media (max-width: 899px) {
+  .adm-toast {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ── Agenda ──────────────────────────────────────────────────────────────── */
+.adm-now {
+  margin-top: clamp(26px, 3.6vw, 44px);
+}
+.adm-now-label {
+  margin: 0;
+  font-size: 0.98rem;
+  opacity: 0.66;
+}
+.adm-now .when {
+  margin: 0.75em 0 0.5em 0.6em;
+}
+.adm-now .fine {
+  margin-top: 0.6em;
+}
+.cal {
+  margin-top: clamp(30px, 4.4vw, 56px);
+}
+.cal-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  max-width: 1100px;
+}
+.cal-move {
+  display: flex;
+  gap: 8px;
+}
+.cal-months {
+  display: grid;
+  grid-template-columns: repeat(var(--months, 1), minmax(0, 1fr));
+  gap: clamp(28px, 4.4vw, 68px);
+  max-width: 1100px;
+  margin-top: clamp(22px, 3vw, 36px);
+}
+.month h3 {
+  margin: 0 0 14px;
+  font-size: 1.22rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.month-grid .wd {
+  padding-bottom: 8px;
+  font-size: 0.8rem;
+  text-align: center;
+  opacity: 0.55;
+}
+.day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.02rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.day:hover:not([disabled]) {
+  background: color-mix(in srgb, var(--fg) 13%, transparent);
+}
+.day:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 1px;
+}
+/* the usual night: a dot */
+.day.usual::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 13%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+.day.today {
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.day[aria-pressed='true'],
+.day[aria-pressed='true']:hover {
+  background: var(--amber);
+  color: #000;
+  font-weight: 500;
+}
+.day[aria-pressed='true']::after {
+  background: #000;
+}
+.day[disabled] {
+  opacity: 0.28;
+  cursor: default;
+}
+.nights {
+  max-width: 820px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+.nights li {
+  display: grid;
+  grid-template-columns: minmax(0, 14em) minmax(0, 1fr) auto;
+  gap: 2px 24px;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 1.04rem;
+  line-height: 1.3;
+}
+.nights li.first strong::before {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.55em;
+  background: var(--amber);
+  vertical-align: 0.08em;
+}
+.nights strong {
+  font-weight: 400;
+}
+.nights input {
+  width: 100%;
+  padding: 0.5em 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.nights input::placeholder,
+.adm-find input::placeholder {
+  color: inherit;
+  opacity: 0.45;
+}
+.nights input:focus-visible {
+  outline: 0;
+  border-bottom-color: var(--fg);
+}
+.nights button.plain {
+  padding: 6px 0;
+  font-size: 0.94rem;
+}
+@media (max-width: 640px) {
+  .nights li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .nights input {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-top: 0.1em;
+    font-size: 0.96rem;
+  }
+}
+
+/* ── Lists: members, the email log, the crew ─────────────────────────────── */
+.adm-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px 24px;
+  max-width: 1100px;
+  margin-top: clamp(24px, 3.4vw, 44px);
+}
+.adm-find {
+  flex: 1 1 16em;
+  max-width: 26em;
+}
+.adm-find input {
+  width: 100%;
+  padding: 0.5em 0;
+  border: 0;
+  border-bottom: 1.5px solid var(--fg);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.1rem;
+}
+.adm-find input:focus-visible {
+  outline: 0;
+  border-bottom-width: 3px;
+}
+.adm-table {
+  width: 100%;
+  max-width: 1100px;
+  margin-top: clamp(18px, 2.4vw, 28px);
+  border-collapse: collapse;
+  font-size: 1rem;
+  line-height: 1.35;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.adm-table th {
+  padding: 0 18px 10px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.88rem;
+  font-weight: 400;
+  opacity: 0.6;
+  white-space: nowrap;
+}
+.adm-table td {
+  padding: 11px 18px 11px 0;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: middle;
+}
+.adm-table th:last-child,
+.adm-table td:last-child {
+  padding-right: 0;
+}
+.adm-table strong {
+  font-weight: 400;
+}
+.adm-table .quiet {
+  opacity: 0.6;
+}
+.adm-table .bad {
+  color: var(--red);
+  font-weight: 500;
+}
+.adm-table .cut {
+  max-width: 22em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.person > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.avatar.small {
+  width: 34px;
+  font-size: 0.8rem;
+}
+.narrow-only {
+  display: none;
+  overflow: hidden;
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.66;
+}
+@media (max-width: 760px) {
+  .wide-only {
+    display: none;
+  }
+  .narrow-only {
+    display: block;
+  }
+  .adm-table {
+    font-size: 0.96rem;
+  }
+  .adm-table .cut {
+    max-width: 9.5em;
+  }
+  .adm-table.log td:first-child {
+    font-size: 0.86rem;
+  }
+  .adm-table td,
+  .adm-table th {
+    padding-right: 12px;
+  }
+}
+/* the eye that opens a sent email */
+.look {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.look svg {
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.look:hover {
+  background: var(--fg);
+  color: var(--on-fg);
+}
+.look:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+
+/* ── Emails: trigger, wire, email ────────────────────────────────────────── */
+.flows {
+  display: grid;
+  gap: 20px;
+  max-width: 1100px;
+  margin-top: clamp(24px, 3.4vw, 44px);
+  padding: clamp(18px, 2.8vw, 34px);
+  border: 1px solid var(--rule);
+  /* the dotted ground of a canvas */
+  background-image: radial-gradient(color-mix(in srgb, var(--fg) 26%, transparent) 1px, transparent 1.3px);
+  background-size: 22px 22px;
+  background-position: 11px 11px;
+}
+.flow {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+.node {
+  display: flex;
+  flex: 0 1 300px;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 82px;
+  padding: 13px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--base);
+  color: inherit;
+  font: inherit;
+  line-height: 1.25;
+  text-align: left;
+}
+.node > svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.node > span:not(.state) {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.node small {
+  font-size: 0.82rem;
+  opacity: 0.62;
+}
+.node strong {
+  font-size: 1.03rem;
+  font-weight: 400;
+}
+button.node {
+  flex-basis: 340px;
+  border-color: var(--fg);
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+button.node:hover,
+button.node[aria-expanded='true'] {
+  background: var(--fg);
+  color: var(--on-fg);
+}
+button.node:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
+}
+.state {
+  flex: none;
+  margin-left: auto;
+  padding: 0.22em 0.6em;
+  border: 1px solid currentColor;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+/* the wire between two steps: a dashed line that runs towards the email while it is on */
+.wire {
+  position: relative;
+  flex: 0 1 96px;
+  align-self: center;
+  min-width: 30px;
+  height: 2px;
+  background: repeating-linear-gradient(to right, var(--fg) 0 6px, transparent 6px 12px) 0 0 / 12px 2px;
+  animation: wire 0.8s linear infinite;
+}
+.wire::before,
+.wire::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--fg);
+  border-radius: 50%;
+  background: var(--base);
+}
+.wire::before {
+  left: -6px;
+}
+.wire::after {
+  right: -6px;
+}
+@keyframes wire {
+  to {
+    background-position: 12px 0;
+  }
+}
+.flow.off .wire {
+  animation: none;
+  opacity: 0.35;
+}
+.flow.off .send:not(:hover):not([aria-expanded='true']) {
+  border-color: var(--rule);
+}
+.flow.off .send > span:not(.state) {
+  opacity: 0.6;
+}
+.flow.fixed .node {
+  flex-basis: 260px;
+}
+.flow.fixed .wire {
+  flex-basis: 48px;
+  animation-duration: 1.4s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wire {
+    animation: none;
+  }
+}
+@media (max-width: 860px) {
+  .flow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .node,
+  button.node,
+  .flow.fixed .node {
+    flex: none;
+  }
+  .wire,
+  .flow.fixed .wire {
+    flex: none;
+    align-self: flex-start;
+    width: 2px;
+    min-width: 0;
+    height: 26px;
+    margin-left: 27px;
+    background: repeating-linear-gradient(to bottom, var(--fg) 0 6px, transparent 6px 12px) 0 0 / 2px 12px;
+  }
+  .wire::before,
+  .wire::after {
+    left: -4px;
+  }
+  .wire::before {
+    top: -6px;
+  }
+  .wire::after {
+    top: auto;
+    right: auto;
+    bottom: -6px;
+  }
+  @keyframes wire {
+    to {
+      background-position: 0 12px;
+    }
+  }
+}
+
+/* the words of one email, next to how it looks */
+.editor {
+  display: grid;
+  gap: clamp(30px, 4.4vw, 64px);
+  max-width: 1100px;
+  margin-top: clamp(30px, 4vw, 52px);
+  scroll-margin-top: 20px;
+}
+.editor[hidden] {
+  display: none;
+}
+@media (min-width: 1180px) {
+  .editor {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    align-items: start;
+  }
+  .mailbox {
+    position: sticky;
+    top: 24px;
+  }
+}
+.editor .mid {
+  margin: 0 0 0.3em;
+}
+.editor .field textarea {
+  line-height: 1.45;
+}
+.adm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 1.3em;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.switch input {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 25px;
+  margin: 0;
+  border: 1.5px solid var(--fg);
+  border-radius: 0;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.switch input::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  background: var(--fg);
+  transition:
+    transform 0.2s var(--ease),
+    background 0.2s;
+}
+.switch input:checked {
+  background: var(--fg);
+}
+.switch input:checked::after {
+  background: var(--on-fg);
+  transform: translateX(21px);
+}
+.switch input:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
+}
+.mailbox {
+  border: 1px solid var(--rule);
+}
+.mail-head {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+.mail-head span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.66;
+}
+.mail-head strong {
+  font-size: 1.06rem;
+  font-weight: 500;
+}
+.mailbox iframe,
+.adm-view iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: #000;
+}
+.mailbox iframe {
+  height: 660px;
+}
+
+/* a sent email, as it was sent */
+.adm-view {
+  width: min(680px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  max-height: calc(100svh - 24px);
+  padding: 0;
+  border: 1px solid var(--rule);
+  background: #000;
+  color: var(--chalk);
+}
+.adm-view::backdrop {
+  background: rgb(0 0 0 / 0.72);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.adm-view header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--rule);
+}
+.adm-view header p {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+.adm-view header span {
+  opacity: 0.66;
+}
+.adm-view header strong {
+  font-size: 1.04rem;
+  font-weight: 500;
+}
+.adm-view iframe {
+  height: min(660px, calc(100svh - 110px));
+}
+
+/* ── Users and roles ─────────────────────────────────────────────────────── */
+.adm select {
+  display: block;
+  width: 100%;
+  padding: 0.5em 1.6em 0.5em 0;
+  border: 0;
+  border-bottom: 1.5px solid var(--fg);
+  border-radius: 0;
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23F2EEE6' stroke-width='1.5'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")
+    no-repeat right 0.2em center / 12px 8px;
+  color: inherit;
+  font: inherit;
+  font-size: 1.15rem;
+  appearance: none;
+  cursor: pointer;
+}
+.adm select option {
+  background: #000;
+  color: var(--chalk);
+}
+.adm select:focus-visible {
+  outline: 0;
+  border-bottom-width: 3px;
+}
+.adm select[disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+.adm-table select {
+  width: auto;
+  min-width: 7.5em;
+  padding-block: 0.3em;
+  border-bottom-width: 1px;
+  font-size: 1rem;
+}
+.adm-add {
+  max-width: 1100px;
+}
+.adm-add .adm-h {
+  margin-bottom: 0;
+}
+@media (min-width: 700px) {
+  .field-row.three {
+    grid-template-columns: 1.3fr 1fr 0.7fr;
+  }
+}
+.roles {
+  max-width: 44em;
+  margin-top: 14px;
+}

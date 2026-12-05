@@ -5,7 +5,8 @@
 
 import { getDB, must } from './db';
 import { getEnv } from './env';
-import { esc, layout, sendMail } from './mail';
+import { sendLogged } from './emails';
+import { esc, layout } from './mail';
 
 export interface BookingInput {
   name: string;
@@ -62,6 +63,7 @@ export async function saveBooking(request: Request, b: BookingInput) {
   }
 
   const to = getEnv('BOOKINGS_TO') ?? 'bookings@modezero.nl';
+  const origin = new URL(request.url).origin;
   const lines = [
     ['Name', b.name],
     ['Email', b.email],
@@ -71,29 +73,23 @@ export async function saveBooking(request: Request, b: BookingInput) {
     ['When', b.event_date],
     ['Message', b.message],
   ] as [string, string | null][];
-  const emailed = await sendMail(
-    {
-      to: [to],
-      replyTo: b.email,
-      subject: `Booking request for Avi from ${b.name}`,
-      html: layout('New booking request for Avi', `<table role="presentation" cellpadding="0" cellspacing="0">${lines.map(([l, v]) => row(l, v)).join('')}</table><p style="margin:22px 0 0">Reply to this email to answer ${esc(b.name)} directly.</p>`),
-      text: lines.filter(([, v]) => v).map(([l, v]) => `${l}: ${v}`).join('\n'),
-    },
-    'booking',
-  );
+  const emailed = await sendLogged(request, 'booking', {
+    to: [to],
+    replyTo: b.email,
+    subject: `Booking request for Avi from ${b.name}`,
+    html: layout('New booking request for Avi', `<table role="presentation" cellpadding="0" cellspacing="0">${lines.map(([l, v]) => row(l, v)).join('')}</table><p style="margin:22px 0 0">Reply to this email to answer ${esc(b.name)} directly.</p>`, origin),
+    text: lines.filter(([, v]) => v).map(([l, v]) => `${l}: ${v}`).join('\n'),
+  });
 
   if (emailed) {
     // a short confirmation to the person who asked
-    await sendMail(
-      {
-        to: [b.email],
-        replyTo: to,
-        subject: 'We got your request for Avi',
-        html: layout('Thanks, your request is in', `<p style="margin:0 0 14px">Hi ${esc(b.name)},</p><p style="margin:0 0 14px">We received your booking request for Avi and will get back to you by email.</p><p style="margin:0">Mode Zero</p>`),
-        text: `Hi ${b.name},\n\nWe received your booking request for Avi and will get back to you by email.\n\nMode Zero`,
-      },
-      'booking-confirmation',
-    );
+    await sendLogged(request, 'booking-confirmation', {
+      to: [b.email],
+      replyTo: to,
+      subject: 'We got your request for Avi',
+      html: layout('Thanks, your request is in', `<p style="margin:0 0 14px">Hi ${esc(b.name)},</p><p style="margin:0 0 14px">We received your booking request for Avi and will get back to you by email.</p><p style="margin:0">Mode Zero</p>`, origin),
+      text: `Hi ${b.name},\n\nWe received your booking request for Avi and will get back to you by email.\n\nMode Zero`,
+    });
   }
   return { saved, emailed };
 }
@@ -111,15 +107,12 @@ export async function joinWaitlist(request: Request, email: string) {
       console.error('waitlist save', err);
     }
   }
-  const emailed = await sendMail(
-    {
-      to: [getEnv('CONTACT_TO') ?? 'info@modezero.nl'],
-      replyTo: email,
-      subject: 'Course waiting list: new address',
-      html: layout('Someone wants to hear about the course', `<p style="margin:0">${esc(email)}</p>`),
-      text: `New address for the course waiting list: ${email}`,
-    },
-    'waitlist',
-  );
+  const emailed = await sendLogged(request, 'waitlist', {
+    to: [getEnv('CONTACT_TO') ?? 'info@modezero.nl'],
+    replyTo: email,
+    subject: 'Course waiting list: new address',
+    html: layout('Someone wants to hear about the course', `<p style="margin:0">${esc(email)}</p>`, new URL(request.url).origin),
+    text: `New address for the course waiting list: ${email}`,
+  });
   return { saved, emailed };
 }

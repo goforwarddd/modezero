@@ -2,6 +2,7 @@
 // If modezero.nl is not verified in Resend yet, Resend refuses that sender; the mail is then sent
 // again from Resend's own test sender, which only delivers to the address that owns the Resend account.
 
+import { emailShell, esc } from '~/data/emails';
 import { getEnv } from './env';
 
 export interface Mail {
@@ -10,6 +11,8 @@ export interface Mail {
   html: string;
   text: string;
   replyTo?: string;
+  /** "Name <address>", when it is not the site's usual sender. */
+  from?: string;
 }
 
 const FALLBACK_FROM = 'Mode Zero website <onboarding@resend.dev>';
@@ -35,7 +38,7 @@ export const mailConfigured = () => Boolean(getEnv('RESEND_API_KEY'));
 export async function sendMail(mail: Mail, label = 'mail'): Promise<boolean> {
   const key = getEnv('RESEND_API_KEY');
   if (!key) return false;
-  let from = getEnv('CONTACT_FROM') ?? 'Mode Zero <website@modezero.nl>';
+  let from = mail.from ?? getEnv('CONTACT_FROM') ?? 'Mode Zero <website@modezero.nl>';
   let res = await post(key, from, mail);
   if (res && res.status === 403) {
     const body = await res.text();
@@ -55,17 +58,7 @@ export async function sendMail(mail: Mail, label = 'mail'): Promise<boolean> {
   return true;
 }
 
-export const esc = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
+export { esc };
 
-/** One plain layout for every email the site sends: black, chalk white, the wordmark as text. */
-export function layout(heading: string, bodyHtml: string) {
-  return `<!doctype html><html><body style="margin:0;background:#000;color:#F2EEE6;font-family:Futura,'Century Gothic','Helvetica Neue',Arial,sans-serif">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000"><tr><td align="center" style="padding:36px 20px">
-<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%">
-<tr><td style="font-size:13px;letter-spacing:.32em;color:#F2EEE6;padding-bottom:28px">MODE ZERO</td></tr>
-<tr><td style="font-size:26px;line-height:1.2;font-weight:300;color:#F2EEE6;padding-bottom:18px">${esc(heading)}</td></tr>
-<tr><td style="font-size:16px;line-height:1.55;color:#F2EEE6">${bodyHtml}</td></tr>
-<tr><td style="font-size:13px;line-height:1.5;color:#8d8a84;padding-top:32px;border-top:1px solid #2a2927">modezero.nl</td></tr>
-</table></td></tr></table></body></html>`;
-}
+/** One look for every email the site sends (src/data/emails.ts). Pass the site's address to get the logo on top. */
+export const layout = (heading: string, bodyHtml: string, origin?: string) => emailShell({ heading, body: bodyHtml, origin });

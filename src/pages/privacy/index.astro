@@ -35,7 +35,8 @@ import { site } from '~/data/site';
           An account holds your email address, the date you made it and, later, the classes you bought. You sign in with six
           digits we email you; there is no password. Signing in sets one cookie, <code>mz_member</code>, that keeps you signed in
           on that device for 30 days or until you log out. It is only used for that. Want your account removed? Write to
-          <a href={`mailto:${site.email}`}>{site.email}</a> and we delete it.
+          <a href={`mailto:${site.email}`}>{site.email}</a> and we delete it. The Mode Zero crew can see the list of accounts:
+          your name, your email address and when you signed in.
         </p>
 
         <h2>Tickets</h2>
@@ -59,7 +60,8 @@ import { site } from '~/data/site';
         <h2>Hosting and email</h2>
         <p>
           The site runs on Cloudflare, which keeps short technical logs to keep the site safe and fast. Emails from our forms are
-          sent through Resend.
+          sent through Resend. We keep a copy of each email the site sends for 90 days, so we can see that it went out and
+          look into it when something goes wrong. A login code is never kept in that copy.
         </p>
 
         <h2>Your rights</h2>

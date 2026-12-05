@@ -1421,6 +1421,20 @@ button.plain {
 #account .fine {
   margin-top: 2.4em;
 }
+.crew-door {
+  margin: 1.2em 0 0.6em;
+}
+.dash-crew {
+  /* right under the name, against the gap the menu column keeps between its parts */
+  margin: calc(14px - clamp(28px, 6vh, 56px)) 12px 0;
+  font-size: 0.92rem;
+}
+.dash-crew a {
+  opacity: 0.75;
+}
+.dash-crew a:hover {
+  opacity: 1;
+}
 
 /* on a phone it is an app: a bar on top, four icons along the bottom */
 @media (max-width: 899px) {
@@ -1441,7 +1455,9 @@ button.plain {
     backdrop-filter: blur(16px);
   }
   .dash-logo,
-  .dash-me {
+  .dash-me,
+  .dash-crew,
+  .adm-me {
     display: none;
   }
   .dash-nav {
@@ -2115,6 +2131,18 @@ button.plain {
     linear-gradient(to bottom, transparent 0%, #000 4%, #000 86%, transparent 100%);
   mask-image: linear-gradient(to right, transparent 0%, #000 11%, #000 89%, transparent 100%),
     linear-gradient(to bottom, transparent 0%, #000 4%, #000 86%, transparent 100%);
+}
+
+.plain-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plain-list li + li {
+  margin-top: 0.3em;
+}
+.quiet {
+  opacity: 0.7;
 }
 
 /* ── Forms ───────────────────────────────────────────────────────────────── */

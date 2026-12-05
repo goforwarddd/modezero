@@ -9,3 +9,8 @@
 
 /video/*
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+# the logo and the typeface of the emails: mail programs and the preview in the admin load them from elsewhere
+/email/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400

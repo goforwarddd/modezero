@@ -1,0 +1,122 @@
+import type { APIRoute } from 'astro';
+import { AUTOMATIONS, isEmailKind, type EmailSetup } from '~/data/emails';
+import { crewList, crewOf, dropCrew, may, saveCrew, type Part } from '~/lib/admin';
+import { isDay, noteNight, pickedNights, setNight } from '~/lib/agenda';
+import { emailLog, emailSetup, loggedEmail, saveEmailSetup, sendAuto, senderDomain } from '~/lib/emails';
+import { cleanEmail } from '~/lib/members';
+import { addDays, today } from '~/lib/time';
+
+export const prerender = false;
+
+// Everything the admin page does goes through here: one address, with the action named in the
+// request. Each action belongs to a part of the admin, and the role decides who may use that part.
+const PART: Record<string, Part> = {
+  night: 'agenda',
+  nights: 'agenda',
+  note: 'agenda',
+  'email-save': 'emails',
+  'email-test': 'emails',
+  'email-view': 'emails',
+  'email-log': 'emails',
+  'user-save': 'users',
+  'user-drop': 'users',
+};
+
+const json = (body: Record<string, unknown>, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
+const line = (v: unknown, max: number) =>
+  String(v ?? '')
+    .replace(/[\u0000-\u001f]/g, ' ')
+    .trim()
+    .slice(0, max);
+const text = (v: unknown, max: number) =>
+  String(v ?? '')
+    .replace(/[\u0000-\u0009\u000b-\u001f]/g, '')
+    .replace(/\r/g, '')
+    .trim()
+    .slice(0, max);
+
+export const POST: APIRoute = async ({ request }) => {
+  // only the admin page itself may ask
+  const origin = request.headers.get('origin');
+  if (origin && origin !== new URL(request.url).origin) return json({ ok: false, message: 'That did not come from the admin.' }, 403);
+
+  const { crew } = await crewOf(request);
+  if (!crew) return json({ ok: false, message: 'You are logged out. Log in again.' }, 401);
+
+  const body = (await request.json().catch(() => undefined)) as Record<string, unknown> | undefined;
+  const action = String(body?.action ?? '');
+  const part = PART[action];
+  if (!body || !part) return json({ ok: false, message: 'That is not something the admin can do.' }, 400);
+  if (!may(crew.role, part)) return json({ ok: false, message: 'Your role does not cover this.' }, 403);
+  // the demo shows everything and keeps nothing
+  if (crew.demo) return json({ ok: true, demo: true, message: 'This is the demo, so nothing is saved.' });
+
+  const me = crew.member.email;
+  try {
+    switch (action) {
+      case 'night': {
+        const first = addDays(today().iso, -1);
+        if (!isDay(body.date) || body.date < first || body.date > addDays(first, 800)) return json({ ok: false, message: 'Pick a day from today on.' }, 400);
+        await setNight(request, body.date, body.on !== false, me);
+        return json({ ok: true, message: body.on !== false ? 'On the agenda.' : 'Off the agenda.' });
+      }
+      case 'nights': {
+        const first = today().iso;
+        const dates = (Array.isArray(body.dates) ? body.dates : []).filter((d): d is string => isDay(d) && d >= first && d <= addDays(first, 800)).slice(0, 60);
+        for (const date of dates) await setNight(request, date, true, me);
+        return json({ ok: true, message: dates.length === 1 ? 'One night added.' : `${dates.length} nights added.`, nights: await pickedNights(request, true) });
+      }
+      case 'note': {
+        if (!isDay(body.date)) return json({ ok: false, message: 'Pick a day first.' }, 400);
+        const done = await noteNight(request, body.date, line(body.note, 80));
+        return json(done ? { ok: true, message: 'Saved.' } : { ok: false, message: 'That night is not on the agenda.' }, done ? 200 : 400);
+      }
+
+      case 'email-save': {
+        if (!isEmailKind(body.kind)) return json({ ok: false, message: 'Pick an email first.' }, 400);
+        const given = (body.setup ?? {}) as Record<string, unknown>;
+        const setup: EmailSetup = {
+          on: AUTOMATIONS[body.kind].always ? true : given.on !== false,
+          subject: line(given.subject, 150),
+          heading: line(given.heading, 120),
+          message: text(given.message, 3000),
+          button: line(given.button, 40),
+          fromName: line(given.fromName, 60).replace(/[<>"]/g, ''),
+          fromEmail: cleanEmail(given.fromEmail) ?? '',
+          replyTo: cleanEmail(given.replyTo) ?? '',
+        };
+        if (!setup.subject || !setup.heading || !setup.message) return json({ ok: false, message: 'An email needs a subject, a heading and a message.' }, 400);
+        if (!setup.fromName) return json({ ok: false, message: 'Say who the email is from.' }, 400);
+        // another domain is refused by the mail service, and then nobody gets their login code
+        if (!setup.fromEmail.endsWith(`@${senderDomain()}`)) return json({ ok: false, message: `The sender has to be an address at ${senderDomain()}.` }, 400);
+        if (String(given.replyTo ?? '').trim() && !setup.replyTo) return json({ ok: false, message: 'Check the address that answers go to.' }, 400);
+        await saveEmailSetup(request, body.kind, setup);
+        return json({ ok: true, message: 'Saved. The next email goes out like this.', setup: await emailSetup(request, body.kind) });
+      }
+      case 'email-test': {
+        if (!isEmailKind(body.kind)) return json({ ok: false, message: 'Pick an email first.' }, 400);
+        const sent = await sendAuto(request, body.kind, me, AUTOMATIONS[body.kind].sample, 'test');
+        return json(sent ? { ok: true, message: `A test is on its way to ${me}. It shows the email as it was last saved.` } : { ok: false, message: 'The test could not be sent. It is in the log as failed.' }, sent ? 200 : 502);
+      }
+      case 'email-view': {
+        const row = await loggedEmail(request, Number(body.id));
+        return json(row ? { ok: true, message: '', html: row.html } : { ok: false, message: 'That email is no longer in the log.' }, row ? 200 : 404);
+      }
+      case 'email-log':
+        return json({ ok: true, message: '', log: await emailLog(request) });
+
+      case 'user-save': {
+        const answer = await saveCrew(request, crew, body);
+        return json({ ...answer, users: answer.ok ? await crewList(request) : undefined }, answer.ok ? 200 : 400);
+      }
+      case 'user-drop': {
+        const answer = await dropCrew(request, crew, body.email);
+        return json({ ...answer, users: answer.ok ? await crewList(request) : undefined }, answer.ok ? 200 : 400);
+      }
+    }
+  } catch (err) {
+    console.error('admin', action, err);
+    return json({ ok: false, message: 'That did not work. Please try again in a moment.' }, 500);
+  }
+  return json({ ok: false, message: 'That is not something the admin can do.' }, 400);
+};

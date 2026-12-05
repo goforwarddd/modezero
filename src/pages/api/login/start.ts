@@ -21,6 +21,7 @@ export const POST: APIRoute = async ({ request }) => {
   // without JavaScript: back to the page, on to the second step or with what went wrong
   const to = new URL('/login/', request.url);
   if (email) to.searchParams.set('email', email);
+  if (form?.get('next') === '/admin/') to.searchParams.set('next', '/admin/');
   if (answer.ok) to.searchParams.set('sent', '1');
   else to.searchParams.set('error', answer.message);
   return Response.redirect(to.toString(), 303);

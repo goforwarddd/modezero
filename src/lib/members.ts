@@ -8,8 +8,8 @@
 // For trying it out on your own machine: MEMBERS_MOCK=1 keeps everything in memory and puts the
 // code in the answer and the log. It only ever works on 127.0.0.1 or localhost.
 import { getDB, must } from './db';
-import { getEnv } from './env';
-import { layout, sendMail } from './mail';
+import { sendAuto } from './emails';
+import { local, tryOut } from './store';
 
 export interface Member {
   id: string;
@@ -30,8 +30,7 @@ const CODES_PER_QUARTER = 5; // codes per address per 15 minutes
 const ASKS_PER_QUARTER = 12; // code requests per visitor per 15 minutes
 const SESSION_DAYS = 30;
 
-const local = (request: Request) => ['127.0.0.1', 'localhost'].includes(new URL(request.url).hostname);
-const mocked = (request: Request) => getEnv('MEMBERS_MOCK') === '1' && local(request);
+const mocked = tryOut;
 /** Whether accounts can be used at all right now. */
 export const membersReady = (request: Request) => Boolean(getDB()) || mocked(request);
 
@@ -40,6 +39,9 @@ const fingerprint = async (text: string) => hex(new Uint8Array(await crypto.subt
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 const ahead = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
 const visitor = (request: Request) => fingerprint(`mz-members:${new Date().toISOString().slice(0, 10)}:${request.headers.get('cf-connecting-ip') ?? 'local'}`);
+
+/** A member as the crew sees one in the admin list (without the picture, to keep that page light). */
+export type Listed = Omit<Member, 'avatar'> & { last_login?: string | null };
 
 interface CodeRow {
   id: number;
@@ -72,6 +74,12 @@ const store = (request: Request) => {
       },
       async dropCodes(email: string) {
         memory.codes = memory.codes.filter((c) => c.email !== email);
+      },
+      async known(email: string) {
+        return memory.members.some((x) => x.email === email);
+      },
+      async everyone() {
+        return [...memory.members].reverse().map(({ avatar: _picture, ...m }) => m) as Listed[];
       },
       async member(email: string) {
         let m = memory.members.find((x) => x.email === email);
@@ -111,6 +119,14 @@ const store = (request: Request) => {
     async dropCodes(email: string) {
       must(await db.from('member_codes').delete().eq('email', email));
     },
+    async known(email: string) {
+      const res = await db.from('members').select('id', { count: 'exact', head: true }).eq('email', email);
+      if (res.error) throw new Error(res.error.message);
+      return (res.count ?? 0) > 0;
+    },
+    async everyone() {
+      return must(await db.from('members').select('id, email, name, created_at, last_login').order('created_at', { ascending: false }).limit(2000)) as Listed[];
+    },
     async member(email: string) {
       return must(await db.from('members').upsert({ email, last_login: new Date().toISOString() }, { onConflict: 'email' }).select('id, email, name, avatar, created_at').single()) as Member;
     },
@@ -146,25 +162,12 @@ export async function sendCode(request: Request, email: string): Promise<Answer>
   const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
   await s.saveCode({ email, code_hash: await fingerprint(`${email}:${code}`), expires_at: ahead(CODE_MINUTES), sender });
 
+  // through the automation "someone asks to log in", so the crew's own wording goes out and it is logged
+  const sent = await sendAuto(request, 'code', email, { code });
   if (mocked(request)) {
     console.log(`[members] try-out code for ${email}: ${code}`);
     return { ok: true, message: 'Your code is on its way.', code };
   }
-  const sent = await sendMail(
-    {
-      to: [email],
-      subject: `${code} is your code for Mode Zero`,
-      text: `Your code for Mode Zero is ${code}\n\nType it on the page where you asked for it. It works once, for ${CODE_MINUTES} minutes.\nDid you not ask for this? Then you can leave this email alone.\n\nmodezero.nl`,
-      html: layout(
-        'Come in',
-        `<p style="margin:0 0 18px">Your code for Mode Zero:</p>
-<p style="margin:0 0 22px;font-size:40px;letter-spacing:.24em;font-weight:300">${code}</p>
-<p style="margin:0 0 10px">Type it on the page where you asked for it. It works once, for ${CODE_MINUTES} minutes.</p>
-<p style="margin:0;color:#8d8a84">Did you not ask for this? Then you can leave this email alone.</p>`,
-      ),
-    },
-    'member code',
-  );
   if (!sent) return { ok: false, status: 502, message: 'We could not send the email. Please try again in a moment.' };
   return { ok: true, message: 'Your code is on its way.' };
 }
@@ -181,7 +184,10 @@ export async function checkCode(request: Request, email: string, code: string): 
     return row.tries + 1 >= TRIES ? stale : { ok: false, status: 400, message: 'Those are not the right digits. Have another look.' };
   }
   await s.dropCodes(email);
+  const first = !(await s.known(email));
   const member = await s.member(email);
+  // a first sign-in makes the account, and the welcome email goes out (when the crew has it switched on)
+  if (first) await sendAuto(request, 'welcome', email, { email }).catch((err) => console.error('welcome email', err));
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
   await s.saveSession(await fingerprint(token), member.id, ahead(SESSION_DAYS * 24 * 60));
   const secure = local(request) ? '' : ' Secure;';
@@ -226,6 +232,9 @@ export async function saveProfile(request: Request, member: Member, input: { nam
   await store(request).saveProfile(member.id, changes);
   return { ok: true, message: 'Saved.' };
 }
+
+/** Everyone who has an account, newest first: for the crew in /admin/. */
+export const allMembers = (request: Request): Promise<Listed[]> => (membersReady(request) ? store(request).everyone() : Promise.resolve([]));
 
 /** Ends the session; returns the header that clears the cookie. */
 export async function signOut(request: Request) {

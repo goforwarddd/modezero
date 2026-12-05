@@ -6,9 +6,11 @@ Built by Forwarddd.
 ## What it is
 
 - **Home**: the "Kizomba made me do it" handwriting writes itself in the dark, then one chapter per mode, each in its own light. The legacy playlists (the weekly series that ended with volume 405) as a player in the site's own look (cover, play button, tracks), and a small pile of prints from the years before under a "10" whose zero is the Ø.
-- **/afterworkz/**: the Tuesday social. The coming Tuesday is worked out by itself.
+- **/afterworkz/**: the Tuesday social. It shows the next night the crew picked in the admin, or the coming Tuesday while they picked none.
 - **/invite/**: the party. The next edition is a folded invitation card that opens as you scroll to it; its date, tickets and shop link come live from CM.com.
 - **/teaching/**: Avi and Douceur, a booking form, and the waiting list for the online course.
+- **/login/** and **/account/**: an email address and six digits, then the member's dashboard (lessons, the chat with Avi, the subscription, the account).
+- **/admin/**: the crew's side. Agenda, members, emails and who may come in. See "The admin" below.
 - **/code-of-conduct/**, **/privacy/**, **/terms/**.
 
 Astro on a Cloudflare Worker. No database is needed to run it; Supabase and Resend are switched on by adding their keys.
@@ -23,7 +25,7 @@ npm run dev
 
 With `CM_MOCK=1` in `.dev.vars` the Invite page shows one sample edition, so the ticket block can be seen without a CM.com token. That sample never shows on the live site.
 
-With `MEMBERS_MOCK=1` the login works without a database: accounts live in memory and the six digits show on the login page and in the log instead of being emailed. It only works on `127.0.0.1` or `localhost` (`npx wrangler dev --var MEMBERS_MOCK:1` after a build, or `.dev.vars` with `npm run dev`).
+With `MEMBERS_MOCK=1` the login works without a database: accounts live in memory and the six digits show on the login page and in the log instead of being emailed. It only works on `127.0.0.1` or `localhost` (`npx wrangler dev --var MEMBERS_MOCK:1` after a build, or `.dev.vars` with `npm run dev`). The admin works the same way then: its nights, settings, crew and email log live in memory, and no email is really sent.
 
 `npm run build` makes the site, `npm run check` checks the types.
 
@@ -70,6 +72,7 @@ Plain settings are in `wrangler.jsonc`. Secrets go in Cloudflare (Worker → Set
 | `RESEND_API_KEY` | secret | Sends the booking and waiting-list emails. |
 | `SUPABASE_URL` | variable | Keeps booking requests and the waiting list in a database, and is needed for member accounts (the login). |
 | `SUPABASE_SECRET_KEY` | secret | Optional, goes with `SUPABASE_URL`. |
+| `OWNER_EMAIL` | variable | Who is always an owner in `/admin/` (in `wrangler.jsonc`; several addresses with a comma between them). |
 
 ### CM.com
 
@@ -87,6 +90,27 @@ Verify `modezero.nl` in Resend so mail can be sent from `website@modezero.nl`. B
 
 Create a Supabase project for Mode Zero, run `supabase/migrations/`, and add `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Requests are then saved as well as emailed. The same step opens the accounts: the person icon in the bar leads to `/login/` (an email address, then six digits by email, sent through Resend; a first sign-in makes the account) and on to `/account/`. Until the database is connected the login page says that accounts are not open yet. How it works is at the top of `src/lib/members.ts`: codes last 10 minutes and five tries, sessions 30 days, and only fingerprints of codes and sessions are stored. `RESEND_API_KEY` must be set too, or no code can be sent.
 
+### The admin
+
+`/admin/` is for the crew. They log in like everyone else (`/login/`, an email address and six digits) and what they can do depends on their role:
+
+| Role | Can do |
+| --- | --- |
+| Crew | The agenda |
+| Admin | The agenda, the members and the emails |
+| Owner | All of that, and who else comes in |
+
+The address in `OWNER_EMAIL` is always an owner. That owner adds the others under Users and roles; a new crew member gets an invitation by email.
+
+- **Agenda**: click the nights Afterworkz is on. The site shows the next one on Home and on Afterworkz within half a minute, and the Afterworkz page lists the coming ones. A night can carry a few words (a special edition), shown under the date. While no coming night is picked the site shows the next Tuesday by itself.
+- **Members**: everyone who signed in, with a search box and a download as a list for a spreadsheet.
+- **Emails**: what the site sends by itself, drawn as trigger and email. Three can be changed (subject, heading, message, button, sender, where answers go): the login code, the welcome after a first sign-in, and the invitation for a new crew member. The welcome and the invitation can be switched off; the login code cannot. The sender has to be an address at the domain of `CONTACT_FROM`. Below it is the log of every email that went out, kept for 90 days, with an eye to look at the email as it was sent. A login code is masked in the log.
+- **Users and roles**: who may come in, and as what.
+
+All emails share one look, `emailShell` in `src/data/emails.ts`: black, chalk white, the logo and the site's own typeface (both in `public/email/`). The page is `src/pages/admin/index.astro`, what it does is in `src/scripts/admin.ts`, and every change goes through `src/pages/api/admin.ts`, which checks the role for each action. The tables are in `supabase/migrations/…_modezero_admin.sql`.
+
+While `course.demo` is on, the "Go in" button also shows the admin, as a sample owner with made-up people. Nothing is read from or written to the database then.
+
 ## Go live
 
 1. In Mode Zero's Cloudflare account: Workers → Create → Import a repository → this repo. Build command `npm run build`, deploy command `npx wrangler deploy`.
@@ -103,6 +127,8 @@ Every push to `main` deploys.
 - Avi: his own words about Douceur, and the course name.
 - Read `/privacy/` and add the company details; confirm `public/tac.pdf` is still the current terms.
 - Try the playlist player on an iPhone.
+- Set `demo` to `false` in `src/data/teaching.ts` (`course`): the "Go in" button and the sample dashboard and admin are for showing the site around.
+- Put the right address in `OWNER_EMAIL`, log in at `/admin/` and add the crew.
 
 ## Credits
 

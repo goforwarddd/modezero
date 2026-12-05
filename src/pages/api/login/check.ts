@@ -9,6 +9,8 @@ export const POST: APIRoute = async ({ request }) => {
   const form = await request.formData().catch(() => undefined);
   const email = cleanEmail(form?.get('email'));
   const code = String(form?.get('code') ?? '').replace(/\D/g, '');
+  // the crew come in through the same door; only this one other place can be asked for
+  const home = form?.get('next') === '/admin/' ? '/admin/' : '/account/';
   let answer = { ok: false, message: 'Type the six digits from the email.', status: 400 } as Awaited<ReturnType<typeof checkCode>>;
   if (email && code.length === 6) {
     try {
@@ -20,12 +22,13 @@ export const POST: APIRoute = async ({ request }) => {
   }
   const { cookie, ...body } = answer;
   const headers = new Headers(cookie ? { 'set-cookie': cookie } : {});
-  if (json) return Response.json({ ...body, to: body.ok ? '/account/' : undefined }, { status: body.ok ? 200 : (body.status ?? 400), headers });
-  const to = new URL(body.ok ? '/account/' : '/login/', request.url);
+  if (json) return Response.json({ ...body, to: body.ok ? home : undefined }, { status: body.ok ? 200 : (body.status ?? 400), headers });
+  const to = new URL(body.ok ? home : '/login/', request.url);
   if (!body.ok) {
     if (email) to.searchParams.set('email', email);
     to.searchParams.set('sent', '1');
     to.searchParams.set('error', body.message);
+    if (home === '/admin/') to.searchParams.set('next', home);
   }
   headers.set('location', to.toString());
   return new Response(null, { status: 303, headers });

@@ -9,13 +9,15 @@ import Frame from '~/components/Frame.astro';
 import Gallery from '~/components/Gallery.astro';
 import { site } from '~/data/site';
 import { afterworkz as a } from '~/data/afterworkz';
-import { nextAfterworkz } from '~/lib/afterworkz';
+import { comingAfterworkz } from '~/lib/agenda';
 import { nextEvent } from '~/lib/cm';
 import { eventLd } from '~/lib/seo';
+import { longDate } from '~/lib/time';
 
 export const prerender = false;
 
-const night = nextAfterworkz();
+// the next night the crew picked in /admin/, or the next Tuesday while they picked none
+const { night, coming } = await comingAfterworkz(Astro.request);
 const event = await nextEvent('afterworkz');
 const special = night.special;
 const venue = special?.venue || [a.venue.name, a.venue.address].filter(Boolean).join(', ');
@@ -75,6 +77,23 @@ const hours = a.doors ? (a.until ? `from ${a.doors} to ${a.until}` : `from ${a.d
         <dl class="facts">
           <dt>When</dt>
           <dd>Every Tuesday{hours && `, ${hours}`}</dd>
+          {
+            coming.length > 1 && (
+              <>
+                <dt>Coming up</dt>
+                <dd>
+                  <ul class="plain-list">
+                    {coming.map((n) => (
+                      <li>
+                        {longDate(n.date)}
+                        {n.note && <span class="quiet">, {n.note}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </>
+            )
+          }
           <dt>Where</dt>
           <dd>
             {

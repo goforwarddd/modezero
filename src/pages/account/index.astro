@@ -12,6 +12,7 @@ import Base from '~/layouts/Base.astro';
 import Img from '~/components/Img.astro';
 import Symbol from '~/components/Symbol.astro';
 import { course } from '~/data/teaching';
+import { roleOf } from '~/lib/admin';
 import { viewerOf } from '~/lib/members';
 
 export const prerender = false;
@@ -19,6 +20,9 @@ export const prerender = false;
 if (!course.signIn) return Astro.redirect('/courses/', 302);
 const member = await viewerOf(Astro.request, course.demo);
 if (!member) return Astro.redirect('/login/', 302);
+
+// the crew get a way into the admin from here (the sample member too, to show it around)
+const onCrew = member.demo || Boolean(await roleOf(Astro.request, member.email).catch(() => undefined));
 
 const name = (member.name ?? '').trim();
 const first = name.split(/\s+/)[0];
@@ -65,6 +69,13 @@ let n = 0;
           <span>{member.email}</span>
         </span>
       </div>
+      {
+        onCrew && (
+          <p class="dash-crew">
+            <a href="/admin/">Open the admin</a>
+          </p>
+        )
+      }
     </aside>
 
     <div class="dash-main">
@@ -192,6 +203,15 @@ let n = 0;
           <p class="form-status" role="status" data-status></p>
         </form>
         <p class="fine">Member since {since}.</p>
+        {
+          onCrew && (
+            <p class="links crew-door">
+              <a class="btn line" href="/admin/">
+                Open the admin
+              </a>
+            </p>
+          )
+        }
         <form method="post" action="/api/logout/">
           <button class="plain" type="submit">Log out</button>
         </form>

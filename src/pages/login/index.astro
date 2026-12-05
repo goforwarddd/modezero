@@ -13,9 +13,11 @@ import { cleanEmail, memberOf, membersReady } from '~/lib/members';
 
 export const prerender = false;
 
-if (await memberOf(Astro.request)) return Astro.redirect('/account/', 302);
-
 const q = Astro.url.searchParams;
+// the crew come in through the same door, and go on to the admin
+const next = q.get('next') === '/admin/' ? '/admin/' : '';
+if (await memberOf(Astro.request)) return Astro.redirect(next || '/account/', 302);
+
 const email = cleanEmail(q.get('email')) ?? '';
 const sent = q.get('sent') === '1' && Boolean(email);
 const error = (q.get('error') ?? '').slice(0, 200);
@@ -34,11 +36,12 @@ const open = membersReady(Astro.request);
           course.signIn ? (
             <Fragment>
               <p class="copy lead">
-                Your classes with Avi are inside. Type your email and we send you six digits. There is no password to remember.
+                {next ? 'The crew side is behind this door.' : 'Your classes with Avi are inside.'} Type your email and we send you six digits. There is no password to remember.
               </p>
 
               <div class="login-steps" data-login data-step={sent ? 'code' : 'email'}>
                 <form class="form login-email" method="post" action="/api/login/start/" data-login-email>
+                  {next && <input type="hidden" name="next" value={next} />}
                   <div class="field">
                     <label for="li-email">Email</label>
                     <input id="li-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="200" value={email} />
@@ -46,7 +49,7 @@ const open = membersReady(Astro.request);
                   <p class="actions">
                     <button class="btn" type="submit">Send me a code</button>
                     {course.demo && (
-                      <a class="btn line" href="/api/login/demo/">
+                      <a class="btn line" href={`/api/login/demo/${next && '?next=/admin/'}`}>
                         Go in
                       </a>
                     )}
@@ -58,6 +61,7 @@ const open = membersReady(Astro.request);
 
                 <form class="form login-code" method="post" action="/api/login/check/" data-login-code>
                   <input type="hidden" name="email" value={email} />
+                  {next && <input type="hidden" name="next" value={next} />}
                   <p class="copy">
                     We sent six digits to <strong data-login-to>{email || 'your email'}</strong>. They work once, for ten minutes.
                   </p>
