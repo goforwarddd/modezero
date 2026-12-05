@@ -341,6 +341,16 @@
       "960": "/media/archive/teachers-960.webp"
     }
   },
+  "archive/ten-crew": {
+    "width": 1800,
+    "height": 1200,
+    "ratio": 1.5,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "480": "/media/archive/ten-crew-480.webp",
+      "960": "/media/archive/ten-crew-960.webp"
+    }
+  },
   "archive/ten-years": {
     "width": 1209,
     "height": 812,
