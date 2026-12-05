@@ -28,8 +28,8 @@ export const course = {
     { part: 'Module 3', lessons: ['Grounding: feet, knees, the floor', 'The basic counting'] },
     { part: 'Dictionary', lessons: ['Box breath', 'Reset step', 'Croissant'] },
   ],
-  // What can be bought, in euros. Paying itself (Stripe) is not connected yet.
-  // The course: all lessons, paid once. The membership: new lessons as they are filmed and the chat with Avi, per month.
+  // What access costs, in euros: one amount to start and then an amount every month. It is one
+  // thing, not two: all lessons, every new lesson and the chat with Avi. Paying (Stripe) is not connected yet.
   once: 200,
   monthly: 45,
   // Whether the prices also show on the public Teaching page.

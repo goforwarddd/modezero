@@ -2,8 +2,8 @@
 // The member's dashboard: a full-screen page of its own, with a menu on the left (on a phone: four
 // icons along the bottom, like an app). Four parts on one page, switched without loading:
 //   Lessons        every lesson as a tile with the lights off: locked until it is paid for
-//   Connect        the chat with Avi, locked until the membership
-//   Subscription   what can be bought: the course once, and the membership per month
+//   Connect        the chat with Avi, locked until someone has access
+//   Subscription   the one thing for sale: an amount to start, then an amount every month
 //   Account        name, picture, log out
 // Paying (Stripe) is not connected yet, so nothing unlocks and the buy buttons only say so.
 //
@@ -26,8 +26,6 @@ const initials = (name || member.email).split(/[\s@.]+/).filter(Boolean).slice(0
 const since = new Date(member.created_at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 const euro = (n: number) => `€${n}`;
 const count = course.inside.reduce((sum, part) => sum + part.lessons.length, 0);
-const parts = course.inside.map((p) => p.part);
-const partsLine = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
 
 const tabs = [
   { id: 'lessons', label: 'Lessons', icon: 'M8.5 5.8v12.4l9.8-6.2z' },
@@ -86,7 +84,9 @@ let n = 0;
         <a class="offer" href="#subscription">
           <span>
             <strong>Unlock all {count} lessons</strong>
-            <span>The Douceur course by Avi, {euro(course.once)} once.</span>
+            <span>
+              The Douceur course by Avi: {euro(course.once)} to start, then {euro(course.monthly)} a month.
+            </span>
           </span>
           <span class="btn">Unlock the course</span>
         </a>
@@ -128,7 +128,9 @@ let n = 0;
             </p>
             <h1 class="big" id="p-connect">Connect with Avi</h1>
             <p class="copy lead">Ask Avi your questions and get his answer, right here in your dashboard.</p>
-            <p class="copy">The chat opens with the membership, {euro(course.monthly)} a month, together with every new lesson he films.</p>
+            <p class="copy">
+              The chat comes with your access, together with all the lessons: {euro(course.once)} to start, then {euro(course.monthly)} a month.
+            </p>
             <p class="links">
               <a class="btn" href="#subscription">Unlock the chat</a>
             </p>
@@ -144,33 +146,23 @@ let n = 0;
         <p class="copy lead">
           Short lessons, filmed by Avi himself, to follow at your own pace. {count} lessons are ready and more are on the way.
         </p>
-        <div class="plans">
-          <article class="plan first">
-            <h2 class="sub">The course</h2>
+        <article class="plan first one">
+          <div class="plan-what">
+            <h2 class="sub">Your access</h2>
             <p class="plan-price">
-              <span>{euro(course.once)}</span> once
+              <span>{euro(course.once)}</span> to start
             </p>
-            <ul>
-              <li>All {count} lessons filmed so far</li>
-              <li>{partsLine}</li>
-              <li>Follow at home, at your own pace</li>
-            </ul>
-            <button class="btn" type="button" data-buy>Buy the course</button>
-          </article>
-          <article class="plan">
-            <h2 class="sub">The membership</h2>
-            <p class="plan-price">
-              <span>{euro(course.monthly)}</span> a month
-            </p>
-            <ul>
-              <li>Every new lesson as Avi films it</li>
-              <li>The chat with Avi</li>
-            </ul>
-            <button class="btn line" type="button" data-buy>Start the membership</button>
-          </article>
-        </div>
+            <p class="plan-then">then {euro(course.monthly)} a month</p>
+            <button class="btn" type="button" data-buy>Get access</button>
+          </div>
+          <ul>
+            <li>All {count} lessons filmed so far</li>
+            <li>Every new lesson as Avi films it</li>
+            <li>The chat with Avi</li>
+            <li>Follow at home, at your own pace</li>
+          </ul>
+        </article>
         <p class="form-status" role="status" data-buy-status></p>
-        <p class="fine">Avi has been teaching since 2017, in Russia, Ukraine, Norway, Spain, Sweden and the Netherlands.</p>
       </section>
 
       <section class="dash-panel" id="account" data-panel aria-labelledby="p-account">

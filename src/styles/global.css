@@ -1347,6 +1347,38 @@ button.plain {
   align-self: flex-start;
   margin-top: auto;
 }
+/* the one offer: the price on the left, what it holds on the right */
+.plan.one {
+  display: grid;
+  gap: clamp(24px, 4vw, 64px);
+  max-width: 980px;
+  margin-top: clamp(24px, 3.6vw, 44px);
+}
+@media (min-width: 760px) {
+  .plan.one {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    align-items: center;
+  }
+}
+.plan-what {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.plan.one .plan-price {
+  margin-bottom: 0.1em;
+}
+.plan-then {
+  margin: 0 0 1.8em;
+  font-size: clamp(1.25rem, 2vw, 1.7rem);
+  font-weight: 300;
+}
+.plan.one ul {
+  margin: 0;
+}
+.plan.one .btn {
+  margin-top: 0;
+}
 #subscription .form-status {
   min-height: 1.6em;
   margin-top: 1.2em;

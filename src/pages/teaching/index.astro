@@ -92,7 +92,7 @@ const price = (p: number) => `€${Number.isInteger(p) ? p : p.toFixed(2)}`;
         {
           course.showPrices && (
             <p class="copy">
-              {price(course.once)} once for the course, and {price(course.monthly)} a month for new lessons and the chat with Avi.
+              {price(course.once)} to start, then {price(course.monthly)} a month: all lessons, every new one, and the chat with Avi.
             </p>
           )
         }
