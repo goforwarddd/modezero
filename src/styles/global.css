@@ -1616,6 +1616,12 @@ button.plain {
 .portraits .portrait:nth-child(2) {
   margin-bottom: 14%;
 }
+/* a single portrait, not stretched over the whole column */
+.portraits.one {
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 420px);
+  margin-inline: auto;
+}
 .hero-portrait {
   width: min(100%, 520px);
   margin-inline: auto;
