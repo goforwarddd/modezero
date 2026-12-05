@@ -724,15 +724,29 @@ $$('[data-login]').forEach((box) => {
   if (box.dataset.step === 'code') codeIn.focus();
 });
 
-/* ── The member dashboard: four parts, one at a time ───────────────────────────────────────── */
+/* ── The member dashboard: its parts, one at a time ────────────────────────────────────────── */
 $$('[data-dash]').forEach((dash) => {
   const links = $$<HTMLAnchorElement>('[data-tab-link]', dash);
   const names = links.map((a) => a.dataset.tabLink!);
+  const demo = dash.dataset.demo !== undefined;
+
+  // the inbox: opening it tells the site that the crew's messages are read, and the count goes
+  let unread = Number(dash.dataset.waiting ?? 0);
+  const seen = () => {
+    if (!unread) return;
+    unread = 0;
+    $$('[data-unread]', dash).forEach((el) => (el.hidden = true));
+    const count = $('[data-unread-text]', dash);
+    if (count) count.textContent = 'No new messages';
+    if (!demo) fetch('/api/inbox/', { method: 'POST', body: new URLSearchParams({ read: '1' }), headers: { accept: 'application/json' } }).catch(() => {});
+  };
+
   const show = (tab: string, jump = true) => {
     if (!names.includes(tab)) tab = names[0];
     dash.dataset.tab = tab;
     links.forEach((a) => (a.dataset.tabLink === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
     if (jump) scrollTo(0, 0);
+    if (tab === 'inbox') seen();
   };
   dash.classList.add('tabs');
   show(location.hash.slice(1), false);
@@ -758,7 +772,7 @@ $$('[data-dash]').forEach((dash) => {
   const toStripe = (selector: string, address: string) =>
     $$<HTMLButtonElement>(selector, dash).forEach((b) =>
       b.addEventListener('click', async () => {
-        if (dash.dataset.demo !== undefined) {
+        if (demo) {
           // the demo: no payment, just the look of the dashboard after one
           const paid = selector === '[data-buy]';
           dash.classList.toggle('has-access', paid);
@@ -784,6 +798,53 @@ $$('[data-dash]').forEach((dash) => {
   toStripe('[data-portal]', '/api/pay/portal/');
   // back from Stripe: the address goes back to plain
   if (/[?&](paid|pay)=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
+
+  // writing back in the inbox (for members with access): the message shows at once
+  const reply = $<HTMLFormElement>('[data-reply]', dash);
+  const thread = $('[data-thread]', dash);
+  reply?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const area = reply.elements.namedItem('body') as HTMLTextAreaElement;
+    const button = $<HTMLButtonElement>('button[type=submit]', reply);
+    const status = $('[data-status]', reply);
+    const text = area.value.trim();
+    const say = (line: string, bad = false) => {
+      if (!status) return;
+      status.textContent = line;
+      status.classList.toggle('bad', bad);
+    };
+    if (!text) return;
+    const add = () => {
+      const el = (tag: string, cls: string, ...inside: (Node | string)[]) => {
+        const node = document.createElement(tag);
+        if (cls) node.className = cls;
+        node.append(...inside);
+        return node;
+      };
+      $('[data-thread-empty]', dash)?.remove();
+      const message = el('article', 'msg mine', el('p', 'msg-who', el('strong', '', 'You'), el('span', '', 'Just now')), el('p', 'msg-body', text));
+      thread?.append(message);
+      const lastLine = $('[data-inbox-last]', dash);
+      if (lastLine) lastLine.textContent = `You: ${text.replace(/\s+/g, ' ').slice(0, 84)}`;
+      area.value = '';
+      message.scrollIntoView({ block: 'nearest' });
+    };
+    if (demo) {
+      add();
+      return say('This is the demo, so nothing is sent.');
+    }
+    if (button) button.disabled = true;
+    say('Sending');
+    try {
+      const res = await fetch(reply.action, { method: 'POST', body: new FormData(reply), headers: { accept: 'application/json' } });
+      const answer = (await res.json()) as { ok: boolean; message: string };
+      if (answer.ok) add();
+      say(answer.ok ? '' : answer.message, !answer.ok);
+    } catch {
+      say('Sending did not work. Check your connection and try again.', true);
+    }
+    if (button) button.disabled = false;
+  });
 
   // the picture: cut to a square of at most 256 pixels here in the browser, then saved with the form
   const form = $<HTMLFormElement>('[data-profile]', dash);
@@ -827,8 +888,7 @@ $$('[data-dash]').forEach((dash) => {
       const answer = (await res.json()) as { ok: boolean; message: string };
       say(answer.message, !answer.ok);
       const typed = (form.elements.namedItem('name') as HTMLInputElement).value.trim();
-      const shown = $('[data-me-name]', dash);
-      if (answer.ok && shown) shown.textContent = typed || 'Your name';
+      if (answer.ok) $$('[data-me-name]', dash).forEach((shown) => (shown.textContent = typed || 'Your name'));
     } catch {
       say('Saving did not work. Check your connection and try again.', true);
     }

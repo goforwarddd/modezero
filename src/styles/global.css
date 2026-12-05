@@ -1126,6 +1126,84 @@ button.plain {
   padding: 16px 12px 0;
   border-top: 1px solid var(--rule);
 }
+/* the member's own menu: who you are on top, Settings and Log out at the bottom */
+.dash-id .dash-me {
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  text-decoration: none;
+  transition: background 0.25s;
+}
+.dash-id .dash-me:hover {
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+.member .dash-side {
+  gap: clamp(20px, 4vh, 36px);
+}
+.dash-foot {
+  display: grid;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+.dash-foot form {
+  display: grid;
+}
+.dash-foot a,
+.dash-foot button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.02rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.25s;
+}
+.dash-foot svg {
+  flex: none;
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dash-foot a:hover,
+.dash-foot button:hover {
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+.dash-foot a[aria-current] {
+  background: var(--fg);
+  color: var(--on-fg);
+}
+/* how many messages wait: the one spot of colour in the menu */
+.badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 1.6em;
+  height: 1.6em;
+  margin-left: auto;
+  padding: 0 0.42em;
+  border-radius: 999px;
+  background: rgb(224 19 40);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.badge[hidden] {
+  display: none;
+}
 .dash-who {
   display: grid;
   min-width: 0;
@@ -1184,8 +1262,9 @@ button.plain {
 .dash.tabs .dash-panel {
   display: none;
 }
+.dash.tabs[data-tab='home'] #home,
 .dash.tabs[data-tab='lessons'] #lessons,
-.dash.tabs[data-tab='connect'] #connect,
+.dash.tabs[data-tab='inbox'] #inbox,
 .dash.tabs[data-tab='subscription'] #subscription,
 .dash.tabs[data-tab='account'] #account {
   display: block;
@@ -1346,7 +1425,261 @@ button.plain {
   color: #000;
 }
 
-/* connect with Avi */
+/* the dashboard: a few cards that sum it all up. Each card is a small room; the course has its
+   light on, Afterworkz and Invite glow in their own colour, and the one about you is daylight. */
+.bento {
+  display: grid;
+  gap: clamp(10px, 1.4vw, 18px);
+  margin-top: clamp(20px, 3vw, 36px);
+}
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 190px;
+  padding: clamp(16px, 1.8vw, 24px);
+  overflow: hidden;
+  background: #000;
+  color: var(--chalk);
+  text-decoration: none;
+  isolation: isolate;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle at 70% 20%, rgba(242, 126, 20, 0.5), rgba(227, 27, 8, 0.2) 42%, transparent 72%);
+  opacity: 0;
+  transition: opacity 0.6s var(--ease);
+}
+.card:hover::before,
+.card:focus-visible::before {
+  opacity: 1;
+}
+.card-name {
+  margin: 0 0 1.4em;
+  font-size: 0.95rem;
+  font-weight: 400;
+  opacity: 0.66;
+}
+.card-big {
+  margin: auto 0 0;
+  font-size: clamp(1.45rem, 2.1vw, 1.9rem);
+  font-weight: 300;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.card-line {
+  max-width: 40ch;
+  margin: 0.55em 0 0;
+  font-size: 0.96rem;
+  line-height: 1.4;
+  opacity: 0.74;
+}
+.card-list {
+  margin: 0.55em 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.96rem;
+  line-height: 1.5;
+  opacity: 0.74;
+}
+.card-go {
+  margin-top: 1.1em;
+  padding: 0.4em 0.9em;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  font-size: 0.92rem;
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+.card:hover .card-go {
+  background: var(--chalk);
+  color: #000;
+}
+.card.hero {
+  min-height: clamp(280px, 30vw, 420px);
+}
+.card.hero::before {
+  background: radial-gradient(circle at 78% 12%, rgba(242, 126, 20, 0.62), rgba(227, 27, 8, 0.26) 38%, transparent 70%);
+  opacity: 0.8;
+}
+.card.hero:hover::before {
+  opacity: 1;
+}
+.card.hero .card-big {
+  font-size: clamp(2.1rem, 4.4vw, 4rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+.card.hero .card-line {
+  font-size: clamp(1rem, 1.25vw, 1.15rem);
+}
+.card.hero .btn {
+  margin-top: 1.4em;
+  background: var(--chalk);
+  color: #000;
+}
+.card.hero:hover .btn {
+  background: #fff;
+}
+.card.room-aw {
+  background: rgb(43 16 8);
+}
+.card.room-aw::before {
+  opacity: 0.55;
+}
+.card.room-inv {
+  background: rgb(20 9 27);
+}
+.card.room-inv::before {
+  background: radial-gradient(circle at 70% 20%, rgba(224, 19, 40, 0.5), rgba(102, 75, 128, 0.34) 44%, transparent 74%);
+  opacity: 0.55;
+}
+.card.room-aw:hover::before,
+.card.room-inv:hover::before {
+  opacity: 1;
+}
+.card.you {
+  background: color-mix(in srgb, var(--base) 30%, transparent);
+  color: inherit;
+  box-shadow: inset 0 0 0 1px var(--rule);
+  transition: background 0.3s;
+}
+.card.you::before {
+  content: none;
+}
+.card.you:hover {
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+.card.you:hover .card-go {
+  background: var(--fg);
+  color: var(--on-fg);
+}
+.card.you .avatar {
+  position: absolute;
+  top: clamp(14px, 1.6vw, 20px);
+  right: clamp(14px, 1.6vw, 20px);
+}
+@media (min-width: 620px) {
+  .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .card.hero,
+  .card.you {
+    grid-column: span 2;
+  }
+}
+@media (min-width: 1180px) {
+  .bento {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-rows: minmax(clamp(196px, 15.5vw, 232px), auto);
+  }
+  .card,
+  .card.you {
+    grid-column: span 2;
+    min-height: 0;
+  }
+  .card.hero {
+    grid-column: span 4;
+    grid-row: span 2;
+    min-height: 0;
+  }
+}
+
+/* the inbox: one conversation, the crew on the left and you on the right */
+.inbox-cols {
+  display: grid;
+  gap: 32px clamp(28px, 5vw, 80px);
+}
+.inbox-cols .dash-portrait {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .inbox-cols {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .inbox-cols .dash-portrait {
+    position: sticky;
+    top: clamp(28px, 5.5vw, 84px);
+    display: block;
+    width: min(100%, 340px);
+    margin: 0 0 0 auto;
+  }
+}
+.thread {
+  display: grid;
+  gap: 12px;
+  margin-top: clamp(24px, 3.4vw, 40px);
+}
+.msg {
+  justify-self: start;
+  width: fit-content;
+  max-width: min(100%, 34rem);
+  padding: 14px 18px 16px;
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+}
+.msg.mine {
+  justify-self: end;
+  background: var(--fg);
+  color: var(--on-fg);
+}
+.msg.fresh {
+  box-shadow: inset 3px 0 0 rgb(224 19 40);
+}
+.msg-who {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 20px;
+  margin: 0 0 0.45em;
+  font-size: 0.88rem;
+}
+.msg-who strong {
+  font-weight: 500;
+}
+.msg-who > span {
+  opacity: 0.66;
+}
+.msg-who .new {
+  margin-right: 0.7em;
+  color: rgb(190 14 32);
+  font-weight: 500;
+}
+.msg-body {
+  margin: 0;
+  font-size: 1.04rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.reply {
+  margin-top: clamp(20px, 3vw, 32px);
+}
+.reply .field {
+  margin-top: 0;
+}
+.reply .actions {
+  margin-top: 1em;
+}
+.reply-locked {
+  margin-top: clamp(24px, 3.4vw, 40px);
+  padding-top: clamp(18px, 2.4vw, 26px);
+  border-top: 1px solid var(--rule);
+}
+.reply-locked .copy {
+  max-width: 40ch;
+  margin-top: 0.8em;
+}
+.reply-locked .links {
+  margin-top: 1.2em;
+}
+
+/* a portrait beside a part of the dashboard */
 .dash-two {
   display: grid;
   gap: 32px clamp(28px, 5vw, 80px);
@@ -1496,8 +1829,7 @@ button.plain {
   margin: 1.2em 0 0.6em;
 }
 .dash-crew {
-  /* right under the name, against the gap the menu column keeps between its parts */
-  margin: calc(14px - clamp(28px, 6vh, 56px)) 12px 0;
+  margin: 8px 12px 0;
   font-size: 0.92rem;
 }
 .dash-crew a {
@@ -1505,6 +1837,13 @@ button.plain {
 }
 .dash-crew a:hover {
   opacity: 1;
+}
+
+/* Log out sits in the menu; on a phone, where the menu is four icons, it is under Settings */
+@media (min-width: 900px) {
+  .phone-out {
+    display: none;
+  }
 }
 
 /* on a phone it is an app: a bar on top, four icons along the bottom */
@@ -1527,9 +1866,20 @@ button.plain {
   }
   .dash-logo,
   .dash-me,
+  .dash-id,
+  .dash-foot,
   .dash-crew,
   .adm-me {
     display: none;
+  }
+  .dash-nav a {
+    position: relative;
+  }
+  .dash-nav .badge {
+    position: absolute;
+    top: 4px;
+    left: calc(50% + 5px);
+    margin: 0;
   }
   .dash-nav {
     grid-template-columns: repeat(4, minmax(0, 1fr));

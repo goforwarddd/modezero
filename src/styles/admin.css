@@ -10,9 +10,11 @@
 /* one part at a time, like the dashboard */
 .dash.tabs[data-tab='agenda'] #agenda,
 .dash.tabs[data-tab='members'] #members,
+.dash.tabs[data-tab='inbox'] #inbox,
 .dash.tabs[data-tab='emails'] #emails,
 .dash.tabs[data-tab='sales'] #sales,
-.dash.tabs[data-tab='users'] #users {
+.dash.tabs[data-tab='users'] #users,
+.dash.tabs[data-tab='settings'] #settings {
   display: block;
   animation: dash-in 0.45s var(--ease);
 }
@@ -66,6 +68,157 @@
     grid-template-columns: none;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
+  }
+  /* up to seven parts next to each other */
+  .adm .dash-nav a {
+    padding-inline: 1px;
+    font-size: 0.68rem;
+  }
+}
+
+/* ── Inbox: the conversations on the left, the one that is open on the right ─────────────── */
+.adm-inbox {
+  display: grid;
+  gap: clamp(24px, 3.4vw, 48px);
+  max-width: 1100px;
+  margin-top: clamp(26px, 3.6vw, 48px);
+}
+.convos > div {
+  display: grid;
+  border-top: 1px solid var(--rule);
+}
+.convo-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.convo-row:hover {
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+.convo-row[aria-current] {
+  background: color-mix(in srgb, var(--fg) 13%, transparent);
+}
+.convo-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+}
+.convo-text strong {
+  font-weight: 500;
+}
+.convo-text span {
+  overflow: hidden;
+  font-size: 0.94rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.66;
+}
+.convo-when {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  color: color-mix(in srgb, var(--fg) 78%, transparent);
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+.convo-when .badge {
+  margin: 0;
+}
+.adm-pick {
+  display: grid;
+  gap: 6px;
+  margin-top: 1.6em;
+  font-size: 0.94rem;
+}
+.adm-pick span {
+  opacity: 0.7;
+}
+.adm-pick select {
+  width: 100%;
+  padding: 0.55em 0.6em;
+  border: 1.5px solid var(--rule);
+  border-radius: 0;
+  background: #000;
+  color: inherit;
+  font: inherit;
+}
+.adm-pick[hidden],
+.convo[hidden] {
+  display: none;
+}
+.convo header {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--rule);
+}
+.convo header p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  margin: 0;
+}
+.convo header strong {
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+.convo header span {
+  opacity: 0.66;
+}
+.convo .thread {
+  margin-top: 18px;
+}
+.convo-back {
+  justify-self: start;
+}
+@media (min-width: 980px) {
+  .adm-inbox {
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    align-items: start;
+  }
+  .convo-back {
+    display: none;
+  }
+  /* a long conversation scrolls in its own frame, so the answer box stays in sight */
+  .convo .thread {
+    max-height: min(56vh, 620px);
+    padding-right: 4px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width: 979px) {
+  .adm-inbox.reading .convos {
+    display: none;
+  }
+}
+
+/* Settings: the welcome, next to how it looks in a member's inbox */
+.editor.welcome {
+  margin-top: clamp(20px, 3vw, 36px);
+}
+.welcome-look .thread {
+  margin-top: 14px;
+}
+.welcome-look .quiet {
+  margin: 0;
+}
+@media (min-width: 1180px) {
+  .welcome-look {
+    position: sticky;
+    top: 24px;
+    padding-top: 6px;
   }
 }
 

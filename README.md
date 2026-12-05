@@ -10,8 +10,8 @@ Built by Forwarddd.
 - **/invite/**: the party. The next edition is a folded invitation card that opens as you scroll to it; its date, tickets and shop link come live from CM.com.
 - **/tickets/**: every coming night that has tickets at CM.com, with its ticket types, prices and what is left, and a button to that night's CM.com shop. The "Tickets" button in the bar leads here.
 - **/teaching/**: Avi and Douceur, a booking form, and the waiting list for the online course.
-- **/login/** and **/account/**: an email address and six digits, then the member's dashboard (lessons, the chat with Avi, the subscription, the account).
-- **/admin/**: the crew's side. Agenda, members, emails and who may come in. See "The admin" below.
+- **/login/** and **/account/**: an email address and six digits, then the member's dashboard: a Dashboard tab with a few cards that sum it up, the lessons, an inbox, the subscription and the settings. See "The member dashboard" below.
+- **/admin/**: the crew's side. Agenda, members, the inbox, emails, sales, who may come in, and settings. See "The admin" below.
 - **/code-of-conduct/**, **/privacy/**, **/terms/**.
 
 Astro on a Cloudflare Worker. No database is needed to run it; Supabase and Resend are switched on by adding their keys.
@@ -112,6 +112,16 @@ Owners see a Sales tab in the admin: what is ready for the bank, what is still o
 
 The code is `src/lib/pay.ts` (how it goes is written at its top), `src/lib/stripe.ts` and `src/pages/api/stripe-webhook.ts`; the tables are in `supabase/migrations/…_modezero_payments.sql`. With `STRIPE_MOCK=1` (next to `MEMBERS_MOCK=1`, only on your own machine) a stand-in answers in Stripe's place, with a page where you press Pay.
 
+### The member dashboard
+
+`/account/` is one page with a menu: who you are on top, then Dashboard, Lessons, Inbox and Subscription, and Settings and Log out at the bottom. On a phone the four parts sit along the bottom like an app, and the picture on top leads to Settings.
+
+- **Dashboard**: cards that sum it all up. The course (the offer, or "all lessons are yours" once paid), the inbox with how many messages are new, the lessons, the next Afterworkz (from the agenda in the admin), the next Invite (from CM.com) and a card about the member. Everything on it is real: nothing is counted that the site does not know yet.
+- **Inbox**: one conversation per member with the crew. Someone who signs in for the first time finds a welcome there, and a 1 next to Inbox until they open it. Everyone can read; writing back (the chat with Avi) comes with paid access, and the site itself refuses a message from someone without it. The words of the welcome are set in the admin under Settings. Where a message from the crew says `{name}`, the member's first name is filled in when it is shown; someone without a name yet gets the greeting without it.
+- Two emails go with it, both under Emails in the admin: the crew get a note when a member writes, and a member gets "You have a message" when the crew write. Each goes out once per batch: not again while the earlier messages are still unread. The message itself is never in the email.
+
+The code is `src/lib/inbox.ts` and `src/pages/api/inbox.ts`; the table is in `supabase/migrations/…_modezero_inbox.sql`.
+
 ### The admin
 
 `/admin/` is for the crew. They log in like everyone else (`/login/`, an email address and six digits) and what they can do depends on their role:
@@ -119,15 +129,17 @@ The code is `src/lib/pay.ts` (how it goes is written at its top), `src/lib/strip
 | Role | Can do |
 | --- | --- |
 | Crew | The agenda |
-| Admin | The agenda, the members and the emails |
+| Admin | The agenda, the members, the inbox, the emails and the settings |
 | Owner | All of that, the sales and the transfer to the bank, and who else comes in |
 
 The address in `OWNER_EMAIL` is always an owner. That owner adds the others under Users and roles; a new crew member gets an invitation by email.
 
 - **Agenda**: click the nights Afterworkz is on. The site shows the next one on Home and on Afterworkz within half a minute, and the Afterworkz page lists the coming ones. A night can carry a few words (a special edition), shown under the date. While no coming night is picked the site shows the next Tuesday by itself.
 - **Members**: everyone who signed in, with a search box and a download as a list for a spreadsheet.
-- **Emails**: what the site sends by itself, drawn as trigger and email. Three can be changed (subject, heading, message, button, sender, where answers go): the login code, the welcome after a first sign-in, and the invitation for a new crew member. The welcome and the invitation can be switched off; the login code cannot. The sender has to be an address at the domain of `CONTACT_FROM`. Below it is the log of every email that went out, kept for 90 days, with an eye to look at the email as it was sent. A login code is masked in the log.
+- **Inbox**: every conversation with a member, the ones that wait for an answer on top and their number next to Inbox in the menu. Open one to read it and answer; "Write to someone else" starts a conversation with a member who has none yet. An answer carries the first name of whoever wrote it.
+- **Emails**: what the site sends by itself, drawn as trigger and email. Each can be changed (subject, heading, message, button, sender, where answers go): the login code, the welcome after a first sign-in, "You are in" after a payment, the reminder when a monthly payment fails, the note to the crew about a sale, the two about the inbox, and the invitation for a new crew member. All of them can be switched off except the login code. The sender has to be an address at the domain of `CONTACT_FROM`. Below it is the log of every email that went out, kept for 90 days, with an eye to look at the email as it was sent. A login code is masked in the log.
 - **Users and roles**: who may come in, and as what.
+- **Settings**: the welcome a new member finds in their inbox: on or off, who it is from, and the message, next to how it looks. A change counts for people who sign in for the first time after it.
 
 All emails share one look, `emailShell` in `src/data/emails.ts`: black, chalk white, the logo and the site's own typeface (both in `public/email/`). The page is `src/pages/admin/index.astro`, what it does is in `src/scripts/admin.ts`, and every change goes through `src/pages/api/admin.ts`, which checks the role for each action. The tables are in `supabase/migrations/…_modezero_admin.sql`.
 

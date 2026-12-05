@@ -20,13 +20,21 @@ import { addDays, today } from './time';
 export type Role = 'owner' | 'admin' | 'crew';
 export const ROLES: Record<Role, { label: string; can: string }> = {
   owner: { label: 'Owner', can: 'Everything: also the sales, the transfer to the bank, and who else comes in' },
-  admin: { label: 'Admin', can: 'The agenda, the members and the emails' },
+  admin: { label: 'Admin', can: 'The agenda, the members, the inbox, the emails and the settings' },
   crew: { label: 'Crew', can: 'The agenda' },
 };
 export const isRole = (v: unknown): v is Role => v === 'owner' || v === 'admin' || v === 'crew';
 
-export type Part = 'agenda' | 'members' | 'emails' | 'sales' | 'users';
-const MAY: Record<Part, Role[]> = { agenda: ['crew', 'admin', 'owner'], members: ['admin', 'owner'], emails: ['admin', 'owner'], sales: ['owner'], users: ['owner'] };
+export type Part = 'agenda' | 'members' | 'inbox' | 'emails' | 'sales' | 'users' | 'settings';
+const MAY: Record<Part, Role[]> = {
+  agenda: ['crew', 'admin', 'owner'],
+  members: ['admin', 'owner'],
+  inbox: ['admin', 'owner'],
+  emails: ['admin', 'owner'],
+  sales: ['owner'],
+  users: ['owner'],
+  settings: ['admin', 'owner'],
+};
 export const may = (role: Role, part: Part) => MAY[part].includes(role);
 
 export interface CrewUser extends Record<string, unknown> {
@@ -188,5 +196,20 @@ export function sampleAdmin(origin: string) {
       { id: 'demo-po-2', amount: 2 * start, status: 'paid', created: at(40, 9), arrives: at(38, 9) },
     ],
   };
-  return { nights, members, crew, log, sales };
+  // inbox: a few conversations, one of them waiting for an answer
+  const say = (member: number, sender: 'crew' | 'member', body: string, days: number, hour: number, read = true, author = 'Avi') => ({ id: member * 100 + days * 10 + hour, member_id: `demo-${member}`, sender, author: sender === 'crew' ? author : null, body, created_at: at(days, hour), read_at: read ? at(days, hour + 1) : null });
+  const threads: Record<string, ReturnType<typeof say>[]> = {
+    'demo-1': [
+      say(1, 'crew', 'Welcome in, {name}.\n\nThis is your inbox. Messages from us land here, and once you have access this is also where you write with Avi.', 4, 9, true, 'Mode Zero'),
+      say(1, 'member', 'Hi Avi! In the box breath lesson: do I breathe in on the step or between the steps?', 1, 20),
+      say(1, 'crew', 'Good question. Watch the first minute of the lesson once more and try it slowly. I will show it again in the next one.', 1, 21),
+      say(1, 'member', 'That changed everything, thank you. One more: how long should I stay on the reset step?', 0, 8, false),
+    ],
+    'demo-2': [say(2, 'crew', 'Welcome in, {name}.\n\nThis is your inbox. Messages from us land here, and once you have access this is also where you write with Avi.', 2, 12, true, 'Mode Zero'), say(2, 'member', 'Thanks! Looking forward to the next lesson.', 2, 13)],
+    'demo-4': [say(4, 'crew', 'Welcome in, {name}.\n\nThis is your inbox. Messages from us land here, and once you have access this is also where you write with Avi.', 6, 20, false, 'Mode Zero')],
+  };
+  const inbox = Object.entries(threads)
+    .map(([member_id, list]) => ({ member_id, name: members.find((m) => m.id === member_id)?.name ?? '', email: members.find((m) => m.id === member_id)?.email ?? '', last: list.at(-1)!, unread: list.filter((m) => m.sender === 'member' && !m.read_at).length, count: list.length }))
+    .sort((a, b) => (a.last.created_at < b.last.created_at ? 1 : -1));
+  return { nights, members, crew, log, sales, inbox, threads };
 }

@@ -3,7 +3,8 @@ import { AUTOMATIONS, isEmailKind, type EmailSetup } from '~/data/emails';
 import { crewList, crewOf, dropCrew, may, saveCrew, type Part } from '~/lib/admin';
 import { isDay, noteNight, pickedNights, setNight } from '~/lib/agenda';
 import { emailLog, emailSetup, loggedEmail, saveEmailSetup, sendAuto, senderDomain } from '~/lib/emails';
-import { cleanEmail } from '~/lib/members';
+import { conversations, markRead, postMessage, saveWelcome, threadOf, unreadFrom } from '~/lib/inbox';
+import { allMembers, cleanEmail, memberById } from '~/lib/members';
 import { payOut, salesOverview, syncSales } from '~/lib/pay';
 import { addDays, today } from '~/lib/time';
 
@@ -19,6 +20,10 @@ const PART: Record<string, Part> = {
   'email-test': 'emails',
   'email-view': 'emails',
   'email-log': 'emails',
+  inbox: 'inbox',
+  'inbox-thread': 'inbox',
+  'inbox-send': 'inbox',
+  'welcome-save': 'settings',
   sales: 'sales',
   'sales-sync': 'sales',
   payout: 'sales',
@@ -108,6 +113,35 @@ export const POST: APIRoute = async ({ request }) => {
       }
       case 'email-log':
         return json({ ok: true, message: '', log: await emailLog(request) });
+
+      case 'inbox': {
+        // every conversation, with who it is with
+        const people = new Map((await allMembers(request)).map((m) => [m.id, m]));
+        const list = (await conversations(request)).map((c) => ({ ...c, name: people.get(c.member_id)?.name ?? '', email: people.get(c.member_id)?.email ?? '' }));
+        return json({ ok: true, message: '', inbox: list });
+      }
+      case 'inbox-thread': {
+        const member = await memberById(request, String(body.member ?? ''));
+        if (!member) return json({ ok: false, message: 'That member is not there anymore.' }, 404);
+        // opening a conversation marks what the member wrote as read
+        await markRead(request, member.id, 'member');
+        return json({ ok: true, message: '', thread: await threadOf(request, member.id) });
+      }
+      case 'inbox-send': {
+        const member = await memberById(request, String(body.member ?? ''));
+        if (!member) return json({ ok: false, message: 'That member is not there anymore.' }, 404);
+        const author = (crew.member.name ?? '').trim().split(/\s+/)[0] || 'Mode Zero';
+        // one email per batch of messages: not again while the last ones still wait to be read
+        const waiting = unreadFrom(await threadOf(request, member.id), 'crew');
+        const sent = await postMessage(request, member.id, 'crew', body.body, author);
+        if (!sent) return json({ ok: false, message: 'Write something first.' }, 400);
+        if (!waiting) await sendAuto(request, 'answer', member.email, { name: (member.name ?? '').trim().split(/\s+/)[0] || 'there', from: author }).catch((err) => console.error('inbox email', err));
+        return json({ ok: true, message: 'Sent.', thread: await threadOf(request, member.id) });
+      }
+      case 'welcome-save': {
+        const welcome = await saveWelcome(request, (body.welcome ?? {}) as Record<string, unknown>);
+        return welcome ? json({ ok: true, message: 'Saved. New members get this one.', welcome }) : json({ ok: false, message: 'The message is empty.' }, 400);
+      }
 
       case 'sales':
         return json({ ok: true, message: '', sales: await salesOverview(request) });

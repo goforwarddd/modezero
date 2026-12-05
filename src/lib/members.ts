@@ -9,6 +9,7 @@
 // code in the answer and the log. It only ever works on 127.0.0.1 or localhost.
 import { getDB, must } from './db';
 import { sendAuto } from './emails';
+import { sendWelcome } from './inbox';
 import { local, tryOut } from './store';
 
 export interface Member {
@@ -194,6 +195,8 @@ export async function checkCode(request: Request, email: string, code: string): 
   const member = await s.member(email);
   // a first sign-in makes the account, and the welcome email goes out (when the crew has it switched on)
   if (first) await sendAuto(request, 'welcome', email, { email }).catch((err) => console.error('welcome email', err));
+  // and a welcome waits in their inbox
+  if (first) await sendWelcome(request, member).catch((err) => console.error('welcome message', err));
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
   await s.saveSession(await fingerprint(token), member.id, ahead(SESSION_DAYS * 24 * 60));
   const secure = local(request) ? '' : ' Secure;';

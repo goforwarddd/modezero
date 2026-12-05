@@ -1,12 +1,14 @@
 ---
 // The crew's side of the site: a full-screen page like the member dashboard, with the lights off.
-// Four parts, and the role decides which of them someone gets (src/lib/admin.ts):
+// Its parts, and the role decides which of them someone gets (src/lib/admin.ts):
 //   Agenda    the nights Afterworkz is on; the site shows the next one
 //   Members   everyone who signed in to look at the courses
+//   Inbox     the conversations with members: read them and answer
 //   Emails    what the site sends by itself, as trigger and email, with the words to change,
 //             and the log of every email that went out
 //   Sales     what came in through Stripe, what is ready for the bank, and the button that sends it there
 //   Users     who may come in here, and as what
+//   Settings  the welcome a new member finds in their inbox
 // The crew log in like everyone else (/login/). Everything on this page is done by
 // src/scripts/admin.ts through /api/admin/.
 //
@@ -21,6 +23,7 @@ import { ROLES, crewList, crewOf, may, sampleAdmin, type CrewUser, type Part } f
 import { nextAfterworkz } from '~/lib/afterworkz';
 import { pickedNights, type Night } from '~/lib/agenda';
 import { emailLog, emailSetup, senderDomain, type LogRow } from '~/lib/emails';
+import { WELCOME, conversations, welcomeSetup } from '~/lib/inbox';
 import { allMembers, type Listed } from '~/lib/members';
 import { shortDate, today } from '~/lib/time';
 
@@ -48,6 +51,13 @@ const nights: Night[] = !crew ? [] : (sample?.nights ?? (await read('agenda', ()
 const members: Listed[] = !can('members') ? [] : (sample?.members ?? (await read('members', () => allMembers(Astro.request), [])));
 const users: CrewUser[] = !can('users') ? [] : (sample?.crew ?? (await read('users', () => crewList(Astro.request), [])));
 const log: Partial<LogRow>[] = !can('emails') ? [] : (sample?.log ?? (await read('email log', () => emailLog(Astro.request), [])));
+// the inbox: every conversation with its latest message; one conversation is read when it is opened
+const people = new Map(members.map((m) => [m.id, m]));
+const inbox = !can('inbox')
+  ? []
+  : (sample?.inbox ?? (await read('inbox', () => conversations(Astro.request), [])).map((c) => ({ ...c, name: people.get(c.member_id)?.name ?? '', email: people.get(c.member_id)?.email ?? '' })));
+const waiting = inbox.reduce((sum, c) => sum + c.unread, 0);
+const welcome = !can('settings') ? undefined : sample ? { ...WELCOME } : await read('welcome', () => welcomeSetup(Astro.request), { ...WELCOME });
 const setups = {} as Record<EmailKind, EmailSetup>;
 if (can('emails')) {
   for (const kind of EMAIL_KINDS) {
@@ -59,9 +69,11 @@ const tabs = (
   [
     { id: 'agenda', label: 'Agenda', icon: 'M5 6.5h14v13H5zM5 10.6h14M8.6 4v4M15.4 4v4' },
     { id: 'members', label: 'Members', icon: 'M9.3 11.4c1.9 0 3.3-1.5 3.3-3.4S11.2 4.6 9.3 4.6 6 6.1 6 8s1.4 3.4 3.3 3.4ZM3.2 19.4c.4-3.1 2.8-5 6.1-5s5.7 1.9 6.1 5M15.8 11.2c1.5-.2 2.6-1.5 2.6-3.1 0-1.5-1-2.8-2.4-3.1M17.6 14.7c1.8.6 3 2.2 3.2 4.4' },
+    { id: 'inbox', label: 'Inbox', icon: 'M4 6.5h16v11H4zM4 13.5h4.5l1.2 2h4.6l1.2-2H20' },
     { id: 'emails', label: 'Emails', icon: 'M4 6.5h16v11H4zM4.5 7l7.5 6.1L19.5 7' },
     { id: 'sales', label: 'Sales', icon: 'M4.5 19.5h15M7 16.5v-5M12 16.5V5.5M17 16.5V9' },
     { id: 'users', label: 'Users', long: 'Users and roles', icon: 'M12 4.2l6.6 2.4v5c0 3.9-2.6 6.7-6.6 8.3-4-1.6-6.6-4.4-6.6-8.3v-5zM9.3 12.2l2 2 3.6-3.9' },
+    { id: 'settings', label: 'Settings', icon: 'M5 7.5h9M17.5 7.5H19M5 16.5h1.5M10 16.5h9M15.75 5.5v4M7.75 14.5v4' },
   ] as { id: Part; label: string; long?: string; icon: string }[]
 ).filter((tab) => can(tab.id));
 
@@ -92,6 +104,12 @@ const data = crew && {
   // the demo carries its sample emails along; the real log is asked for one email at a time
   views: sample && can('emails') ? Object.fromEntries(sample.log.map((row) => [row.id, row.html])) : undefined,
   users: can('users') ? users : undefined,
+  // the inbox: the conversations, and everyone a new one can be started with
+  inbox: can('inbox') ? inbox : undefined,
+  people: can('inbox') ? members.map((m) => ({ id: m.id, name: (m.name ?? '').trim(), email: m.email })) : undefined,
+  threads: sample && can('inbox') ? sample.threads : undefined,
+  meName: name.split(/\s+/)[0] || 'Mode Zero',
+  welcome,
   // the real numbers are asked for when the tab is opened; the demo carries made-up ones along
   sales: sample && can('sales') ? sample.sales : undefined,
   roles: ROLES,
@@ -127,6 +145,11 @@ const data = crew && {
                 </svg>
                 <span class="long">{tab.long ?? tab.label}</span>
                 <span class="short">{tab.label}</span>
+                {tab.id === 'inbox' && (
+                  <span class="badge" data-inbox-count hidden={waiting === 0}>
+                    {waiting}
+                  </span>
+                )}
               </a>
             ))}
           </nav>
@@ -249,6 +272,50 @@ const data = crew && {
               <p class="fine" data-find-none hidden>
                 Nobody by that name or address.
               </p>
+            </section>
+          )}
+
+          {can('inbox') && (
+            <section class="dash-panel" id="inbox" data-panel aria-labelledby="p-inbox">
+              <h1 class="big" id="p-inbox">Inbox</h1>
+              <p class="copy wide lead">Every member has one conversation with Mode Zero. It starts with the welcome, and members with access can write back.</p>
+              <div class="adm-inbox" data-inbox>
+                <div class="convos">
+                  <div data-convos />
+                  <p class="fine" data-convos-none hidden>
+                    No conversations yet. The first one starts when someone new signs in.
+                  </p>
+                  <label class="adm-pick">
+                    <span>Write to someone else</span>
+                    <select data-convo-new>
+                      <option value="">Pick a member</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="convo" data-convo hidden>
+                  <header>
+                    <button class="plain convo-back" type="button" data-convo-back>
+                      All conversations
+                    </button>
+                    <p>
+                      <strong data-convo-name />
+                      <span data-convo-email />
+                    </p>
+                  </header>
+                  <div class="thread" data-convo-thread />
+                  <form class="form reply" data-convo-form>
+                    <div class="field">
+                      <label for="cv-body">Your answer</label>
+                      <textarea id="cv-body" name="body" rows="3" maxlength="2000" required />
+                    </div>
+                    <p class="actions">
+                      <button class="btn" type="submit">
+                        Send
+                      </button>
+                    </p>
+                  </form>
+                </div>
+              </div>
             </section>
           )}
 
@@ -524,6 +591,49 @@ const data = crew && {
                   </Fragment>
                 ))}
               </dl>
+            </section>
+          )}
+
+          {can('settings') && (
+            <section class="dash-panel" id="settings" data-panel aria-labelledby="p-settings">
+              <h1 class="big" id="p-settings">Settings</h1>
+              <div class="editor welcome">
+                <form class="form" data-welcome>
+                  <h2 class="mid">The welcome in the inbox</h2>
+                  <p class="copy wide">Everyone who signs in for the first time finds this message in their inbox, with a 1 next to Inbox in their menu.</p>
+                  <label class="switch">
+                    <input type="checkbox" name="on" />
+                    <span>Send it to new members</span>
+                  </label>
+                  <div class="field">
+                    <label for="wl-from">From</label>
+                    <input id="wl-from" name="from" type="text" maxlength="60" required />
+                  </div>
+                  <div class="field">
+                    <label for="wl-body">Message</label>
+                    <textarea id="wl-body" name="body" rows="9" maxlength="3000" required />
+                  </div>
+                  <p class="fine">Write {'{name}'} where the first name should come. Someone new has no name yet: they get the greeting without it, and with their name once they add it.</p>
+                  <p class="actions adm-actions">
+                    <button class="btn" type="submit">
+                      Save
+                    </button>
+                  </p>
+                </form>
+                <div class="welcome-look">
+                  <p class="quiet">How it looks in the inbox</p>
+                  <div class="thread">
+                    <article class="msg">
+                      <p class="msg-who">
+                        <strong data-wl-from />
+                        <span>Just now</span>
+                      </p>
+                      <p class="msg-body" data-wl-body />
+                    </article>
+                  </div>
+                  <p class="fine">It only goes to people who sign in for the first time from now on. Members who are already in keep the one they got.</p>
+                </div>
+              </div>
             </section>
           )}
 

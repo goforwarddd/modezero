@@ -17,6 +17,8 @@ interface Asked<T> {
   limit?: number;
   /** Only rows where this column is at least this value. */
   from?: [keyof T & string, string];
+  /** Only rows where this column is exactly this value. */
+  where?: [keyof T & string, string | number];
 }
 
 const memory: Record<string, Row[]> = {};
@@ -26,9 +28,10 @@ export function table<T extends Row>(request: Request, name: string, key: keyof 
   if (!db || tryOut(request)) {
     const list = (memory[name] ??= []) as T[];
     return {
-      async all({ order, newestFirst = false, limit = 500, from }: Asked<T> = {}) {
+      async all({ order, newestFirst = false, limit = 500, from, where }: Asked<T> = {}) {
         let out = [...list];
         if (from) out = out.filter((r) => String(r[from[0]]) >= from[1]);
+        if (where) out = out.filter((r) => String(r[where[0]]) === String(where[1]));
         if (order) out.sort((a, b) => (String(a[order]) < String(b[order]) ? -1 : 1));
         if (newestFirst) out.reverse();
         return out.slice(0, limit);
@@ -51,9 +54,10 @@ export function table<T extends Row>(request: Request, name: string, key: keyof 
     };
   }
   return {
-    async all({ order, newestFirst = false, limit = 500, from }: Asked<T> = {}) {
+    async all({ order, newestFirst = false, limit = 500, from, where }: Asked<T> = {}) {
       let q = db.from(name).select('*').limit(limit);
       if (from) q = q.gte(from[0] as string, from[1]);
+      if (where) q = q.eq(where[0] as string, where[1]);
       if (order) q = q.order(order as string, { ascending: !newestFirst });
       return must(await q) as T[];
     },

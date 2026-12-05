@@ -4,6 +4,7 @@
 // as they are set up, the log, the crew. Every change goes to /api/admin/ as one small request and
 // the page shows it at once. In the demo nothing is sent: the page only acts as if.
 import { AUTOMATIONS, KIND_LABELS, isEmailKind, renderEmail, type EmailKind, type EmailSetup } from '~/data/emails';
+import { withName } from '~/data/inbox';
 import { longDate } from '~/lib/time';
 
 interface NightRow {
@@ -40,6 +41,27 @@ interface Sales {
   schedule: string | null;
   payouts: { id: string; amount: number; status: string; created: string | null; arrives: string | null }[];
 }
+interface Msg {
+  member_id: string;
+  sender: 'crew' | 'member';
+  author?: string | null;
+  body: string;
+  created_at?: string;
+  read_at?: string | null;
+}
+interface Convo {
+  member_id: string;
+  name: string;
+  email: string;
+  last: Msg;
+  unread: number;
+  count: number;
+}
+interface Welcome {
+  on: boolean;
+  from: string;
+  body: string;
+}
 interface Data {
   demo: boolean;
   me: string;
@@ -54,6 +76,11 @@ interface Data {
   views?: Record<string, string>;
   users?: User[];
   sales?: Sales;
+  inbox?: Convo[];
+  people?: { id: string; name: string; email: string }[];
+  threads?: Record<string, Msg[]>;
+  meName: string;
+  welcome?: Welcome;
   roles: Record<string, { label: string; can: string }>;
 }
 interface Answer {
@@ -66,6 +93,9 @@ interface Answer {
   log?: LogRow[];
   users?: User[];
   sales?: Sales;
+  inbox?: Convo[];
+  thread?: Msg[];
+  welcome?: Welcome;
 }
 
 const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel);
@@ -133,9 +163,11 @@ function start(data: Data) {
 
   agenda();
   members();
+  inbox();
   emails();
   sales();
   users();
+  settings();
 
   /* ── Agenda: click the nights Afterworkz is on ──────────────────────────────────────────── */
   function agenda() {
@@ -552,6 +584,187 @@ function start(data: Data) {
       }
       if (answer.ok) dialog?.close();
     });
+  }
+
+  /* ── Inbox: the conversations with members ──────────────────────────────────────────────── */
+  function inbox() {
+    const box = $('[data-inbox]');
+    const list = $('[data-convos]');
+    const pane = $('[data-convo]');
+    if (!box || !list || !pane || !data.inbox) return;
+    const none = $('[data-convos-none]', box);
+    const lines = $('[data-convo-thread]', pane)!;
+    const form = $<HTMLFormElement>('[data-convo-form]', pane)!;
+    const pick = $<HTMLSelectElement>('[data-convo-new]', box);
+    const count = $('[data-inbox-count]');
+    const when = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const at = (iso?: string) => (iso ? when.format(new Date(iso)) : 'Just now');
+    const who = (c: { name: string; email: string }) => c.name || c.email || 'A member';
+    const short = (text: string) => text.replace(/\s+/g, ' ').trim().slice(0, 120);
+    const letters = (text: string) =>
+      text
+        .split(/[\s@.]+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((w) => w[0].toUpperCase())
+        .join('');
+
+    let convos = [...data.inbox];
+    const threads: Record<string, Msg[]> = { ...(data.threads ?? {}) };
+    let open = '';
+
+    function paintList() {
+      // the ones that wait for an answer first, then the newest
+      convos.sort((a, b) => Number(b.unread > 0) - Number(a.unread > 0) || ((a.last.created_at ?? '') < (b.last.created_at ?? '') ? 1 : -1));
+      list!.replaceChildren(
+        ...convos.map((c) => {
+          const row = h(
+            'button',
+            { type: 'button', class: 'convo-row', 'aria-current': c.member_id === open ? 'true' : undefined },
+            h('span', { class: 'avatar small' }, letters(who(c))),
+            h('span', { class: 'convo-text' }, h('strong', {}, who(c)), h('span', {}, c.last.sender === 'crew' ? `${c.last.author || 'Mode Zero'}: ${short(withName(c.last.body, c.name))}` : short(c.last.body))),
+            h('span', { class: 'convo-when' }, at(c.last.created_at), c.unread > 0 && h('span', { class: 'badge' }, String(c.unread))),
+          );
+          row.addEventListener('click', () => show(c.member_id));
+          return row;
+        }),
+      );
+      if (none) none.hidden = convos.length > 0;
+      const waiting = convos.reduce((sum, c) => sum + c.unread, 0);
+      if (count) {
+        count.textContent = String(waiting);
+        count.hidden = waiting === 0;
+      }
+      // someone without a conversation yet can be written to first
+      if (pick) {
+        const talking = new Set(convos.map((c) => c.member_id));
+        const others = (data.people ?? []).filter((p) => !talking.has(p.id));
+        pick.replaceChildren(h('option', { value: '' }, 'Pick a member'), ...others.map((p) => h('option', { value: p.id }, p.name ? `${p.name} (${p.email})` : p.email)));
+        (pick.closest('label') as HTMLElement).hidden = others.length === 0;
+      }
+    }
+
+    function paintThread(rows: Msg[], person: { name: string; email: string }) {
+      lines.replaceChildren(
+        ...(rows.length
+          ? rows.map((m) =>
+              h(
+                'article',
+                { class: m.sender === 'crew' ? 'msg mine' : 'msg' },
+                h('p', { class: 'msg-who' }, h('strong', {}, m.sender === 'crew' ? m.author || 'Mode Zero' : who(person)), h('span', {}, at(m.created_at))),
+                h('p', { class: 'msg-body' }, m.sender === 'crew' ? withName(m.body, person.name) : m.body),
+              ),
+            )
+          : [h('p', { class: 'quiet' }, 'No messages yet. Write the first one.')]),
+      );
+    }
+
+    async function show(id: string) {
+      const person = convos.find((c) => c.member_id === id) ?? (data.people ?? []).map((p) => ({ ...p, member_id: p.id })).find((p) => p.member_id === id);
+      if (!person) return;
+      let rows = threads[id] ?? [];
+      if (!data.demo) {
+        // the real thing: read it fresh, which also marks what the member wrote as read
+        const answer = await call('inbox-thread', { member: id });
+        if (!answer.ok) return say(answer.message, true);
+        rows = answer.thread ?? [];
+      }
+      threads[id] = rows;
+      open = id;
+      const convo = convos.find((c) => c.member_id === id);
+      if (convo) convo.unread = 0;
+      $('[data-convo-name]', pane!)!.textContent = who(person);
+      $('[data-convo-email]', pane!)!.textContent = person.name ? person.email : '';
+      pane!.hidden = false;
+      box!.classList.add('reading');
+      paintList();
+      paintThread(rows, person);
+      lines.lastElementChild?.scrollIntoView({ block: 'nearest' });
+      // the row that was clicked is drawn again: the keyboard stays where it was (on a phone: on the way back)
+      const back = $<HTMLButtonElement>('[data-convo-back]', pane!);
+      (back && back.offsetParent ? back : $<HTMLButtonElement>('.convo-row[aria-current]', list!))?.focus({ preventScroll: true });
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const area = form.elements.namedItem('body') as HTMLTextAreaElement;
+      const text = area.value.trim();
+      if (!text || !open) return;
+      const button = $<HTMLButtonElement>('button[type=submit]', form);
+      if (button) button.disabled = true;
+      const answer = await call('inbox-send', { member: open, body: text });
+      if (button) button.disabled = false;
+      if (answer.ok) {
+        // the demo sends nothing: it only shows the message as if
+        const rows = answer.thread ?? [...(threads[open] ?? []), { member_id: open, sender: 'crew' as const, author: data.meName, body: text, created_at: new Date().toISOString(), read_at: null }];
+        threads[open] = rows;
+        const last = rows[rows.length - 1];
+        const before = convos.find((c) => c.member_id === open);
+        const person = (data.people ?? []).find((p) => p.id === open);
+        if (before) Object.assign(before, { last, count: rows.length });
+        else convos.push({ member_id: open, name: person?.name ?? '', email: person?.email ?? '', last, unread: 0, count: rows.length });
+        paintList();
+        paintThread(rows, before ?? { name: person?.name ?? '', email: person?.email ?? '' });
+        area.value = '';
+        lines.lastElementChild?.scrollIntoView({ block: 'nearest' });
+      }
+      say(answer.demo ? 'This is the demo, so nothing is sent.' : answer.message, !answer.ok);
+    });
+    pick?.addEventListener('change', () => {
+      if (pick.value) show(pick.value);
+    });
+    // coming to the tab reads the list again, so what came in since the page loaded is there
+    const dash = $('[data-adm]');
+    if (dash && !data.demo) {
+      new MutationObserver(async () => {
+        if (dash.dataset.tab !== 'inbox') return;
+        const answer = await call('inbox');
+        if (!answer.ok || !answer.inbox) return;
+        // the conversation that is open has been read here, whatever the list says
+        convos = answer.inbox.map((c) => (c.member_id === open ? { ...c, unread: 0 } : c));
+        paintList();
+      }).observe(dash, { attributes: true, attributeFilter: ['data-tab'] });
+    }
+    // on a phone the list and the conversation take turns
+    $('[data-convo-back]', pane)?.addEventListener('click', () => {
+      box.classList.remove('reading');
+      pane.hidden = true;
+      open = '';
+      paintList();
+    });
+    paintList();
+  }
+
+  /* ── Settings: the welcome a new member finds in their inbox ────────────────────────────── */
+  function settings() {
+    const form = $<HTMLFormElement>('[data-welcome]');
+    if (!form || !data.welcome) return;
+    const on = form.elements.namedItem('on') as HTMLInputElement;
+    const from = form.elements.namedItem('from') as HTMLInputElement;
+    const body = form.elements.namedItem('body') as HTMLTextAreaElement;
+    const lookFrom = $('[data-wl-from]');
+    const lookBody = $('[data-wl-body]');
+    const look = () => {
+      if (lookFrom) lookFrom.textContent = from.value.trim() || 'Mode Zero';
+      if (lookBody) lookBody.textContent = withName(body.value.trim(), data.meName === 'Mode Zero' ? '' : data.meName);
+    };
+    const fill = (w: Welcome) => {
+      on.checked = w.on;
+      from.value = w.from;
+      body.value = w.body;
+      look();
+    };
+    form.addEventListener('input', look);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const button = $<HTMLButtonElement>('button[type=submit]', form);
+      if (button) button.disabled = true;
+      const answer = await call('welcome-save', { welcome: { on: on.checked, from: from.value, body: body.value } });
+      if (button) button.disabled = false;
+      if (answer.welcome) fill(answer.welcome);
+      say(answer.message, !answer.ok);
+    });
+    fill(data.welcome);
   }
 
   /* ── Users and roles ────────────────────────────────────────────────────────────────────── */
