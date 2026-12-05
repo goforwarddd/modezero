@@ -45,9 +45,30 @@ const WORDS = [
   [3850, 420],
 ];
 
+/* The room lights up by itself once the handwriting is there; scrolling can only open it further.
+   Both are a value from 0 (dark) to 1 (open); the larger of the two counts. */
+const room = { self: 0, scroll: 0 };
+const showRoom = () => $('#zero .dark')?.style.setProperty('--r', lerp(-30, 140, Math.max(room.self, room.scroll)).toFixed(1));
+function lightUp(ms: number, wait = 0) {
+  if (reduce) {
+    room.self = 1;
+    return showRoom();
+  }
+  let from = 0;
+  const step = (now: number) => {
+    from ||= now + wait;
+    room.self = ease(clamp((now - from) / ms));
+    showRoom();
+    if (now - from < ms) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 function finishHand() {
   if (full) full.style.opacity = '1';
   body.classList.add('intro-done');
+  // a later visit: the lettering is simply there, and the light comes up a little quicker
+  lightUp(1600, 150);
 }
 
 function drawHand() {
@@ -80,6 +101,8 @@ function drawHand() {
   });
   // then the mask opens fully, so the finished lettering is exactly the drawn original
   full.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: end + 60, fill: 'both' });
+  // and the room behind it lights up slowly, starting as the last word is written
+  lightUp(3400, end - 450);
   setTimeout(() => {
     body.classList.add('intro-done');
     remember.set('mz-intro', '1');
@@ -139,10 +162,12 @@ function frame() {
   }
   lastY = y;
 
-  // home: the room lights up behind the handwriting, which moves up to make place for the sentence
+  // home: the handwriting moves up to make place for the sentence (the room behind it lights up by itself,
+  // or with the scroll when someone moves on before that)
   if (zero && dark && say) {
     const p = clamp((y - zeroTop) / Math.max(1, zeroH - vh));
-    dark.style.setProperty('--r', lerp(-30, 140, ease(seg(p, 0.03, 0.5))).toFixed(1));
+    room.scroll = ease(seg(p, 0.03, 0.5));
+    showRoom();
     stage?.style.setProperty('--m', seg(p, 0.2, 0.6).toFixed(3));
     if (hand && !reduce) {
       const k = ease(seg(p, 0.08, 0.58));
