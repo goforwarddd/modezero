@@ -1,6 +1,9 @@
 ---
 // The end of every page: back to black. The handwriting as a sign-off next to Mode Zero's own logo
-// in white, the three modes once more as large links, then how to reach and follow us.
+// in white, two doors to go through (tickets, the course), the three modes once more as large
+// links, then how to reach and follow us.
+// The pictures next to Instagram, Facebook, YouTube and SoundCloud are plain pictograms of our own
+// (a camera, people, play, sound), not the marks of those companies; the name stands next to each.
 import Hand from './Hand.astro';
 import ForwardddCredit from './ForwardddCredit.astro';
 import logo from '~/assets/mode-zero-logo-white.png';
@@ -8,6 +11,12 @@ import { site } from '~/data/site';
 import { course } from '~/data/teaching';
 
 const year = new Date().getFullYear();
+const follow = [
+  { name: 'Instagram', href: site.social.instagram, icon: 'camera' },
+  { name: 'Facebook', href: site.social.facebook, icon: 'people' },
+  { name: 'YouTube', href: site.social.youtube, icon: 'play' },
+  { name: 'SoundCloud', href: site.social.soundcloud, icon: 'sound' },
+] as const;
 // one line under each mode
 const about: Record<string, string> = {
   '/afterworkz/': 'Every Tuesday',
@@ -22,6 +31,19 @@ const about: Record<string, string> = {
       <div class="foot-hand"><Hand /></div>
       <a class="foot-logo" href="/" aria-label="Mode Zero, home">
         <img src={logo.src} width={logo.width} height={logo.height} alt="" loading="lazy" decoding="async" />
+      </a>
+    </div>
+
+    <div class="foot-doors">
+      <a class="foot-door door-tickets" href="/tickets/">
+        <h2 class="door-name">Tickets</h2>
+        <p class="door-line">Invite, and every night with a ticket.</p>
+        <span class="btn">Get tickets</span>
+      </a>
+      <a class="foot-door door-course" href="/teaching/#course">
+        <h2 class="door-name">The course</h2>
+        <p class="door-line">Avi is filming Douceur in short lessons, to follow at home at your own pace.</p>
+        <span class="btn">See the course</span>
       </a>
     </div>
 
@@ -53,12 +75,47 @@ const about: Record<string, string> = {
       </div>
       <div>
         <h2>Follow</h2>
+        <ul class="foot-social">
+          {
+            follow.map((f) => (
+              <li>
+                <a href={f.href} rel="noopener">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    {f.icon === 'camera' && (
+                      <>
+                        <rect x="3" y="7" width="18" height="13" rx="1.5" />
+                        <path d="M8.5 7l1.3-2.5h4.4L15.5 7" />
+                        <circle cx="12" cy="13.5" r="3.5" />
+                      </>
+                    )}
+                    {f.icon === 'people' && (
+                      <>
+                        <circle cx="9" cy="8.5" r="3" />
+                        <path d="M3 19.5c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" />
+                        <path d="M15.5 5.8a3 3 0 0 1 0 5.4M17.5 14.4c2.1.7 3.5 2.6 3.5 5.1" />
+                      </>
+                    )}
+                    {f.icon === 'play' && (
+                      <>
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M10 8.5v7l5.5-3.5z" />
+                      </>
+                    )}
+                    {f.icon === 'sound' && <path d="M4 14v3M8 10v7M12 7v10M16 10v7M20 12.5v4.5" />}
+                  </svg>
+                  <span>{f.name}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div>
+        <h2>Follow a night</h2>
         <ul>
-          <li><a href={site.social.instagram} rel="noopener">Mode Zero on Instagram</a></li>
           <li><a href={site.social.afterworkzInstagram} rel="noopener">Afterworkz on Instagram</a></li>
           <li><a href={site.social.afterworkzFacebook} rel="noopener">Afterworkz on Facebook</a></li>
           <li><a href={site.social.inviteInstagram} rel="noopener">Invite on Instagram</a></li>
-          <li><a href={site.social.soundcloud} rel="noopener">Mode Zero on SoundCloud</a></li>
         </ul>
       </div>
       <div>
@@ -73,7 +130,7 @@ const about: Record<string, string> = {
     </div>
 
     <div class="foot-base">
-      <p>© {year} Mode Zero. Event photos by {site.photoCredit}.</p>
+      <p>© {year} Mode Zero</p>
       <ForwardddCredit />
     </div>
   </div>

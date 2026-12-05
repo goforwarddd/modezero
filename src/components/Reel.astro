@@ -1,9 +1,11 @@
 ---
-// Rows of photos across the whole width that slide sideways as the page scrolls: one row to the
-// left, the next to the right, so new photos keep coming in from the sides. Every photo keeps its
-// own shape. A click opens it large, and from there all photos of the reel can be leafed through
-// (the viewer is in Base.astro, the behaviour in src/scripts/site.ts).
-// Without the script, or for someone who asked for less motion, the rows scroll sideways by hand.
+// Rows of photos across the whole width, set at an angle, that drift sideways by themselves: one
+// row to the left, the next to the right, slowly and without end. Every photo keeps its own shape.
+// A click opens it large, and from there all photos of the reel can be leafed through (the viewer
+// is in Base.astro, the behaviour in src/scripts/site.ts). The rows stand still under the mouse,
+// while a photo has the keyboard focus, and after a press on the pause button.
+// Without the script, or for someone who asked for less motion, the rows lie flat, stand still and
+// scroll sideways by hand.
 import { media, srcset } from '~/lib/media';
 
 interface Props {
@@ -22,6 +24,7 @@ let n = 0;
 ---
 
 <div class="reel" data-reel data-gallery>
+  <div class="reel-tilt">
   {
     shown.map((entries) => (
       <div class="reel-row">
@@ -45,4 +48,11 @@ let n = 0;
       </div>
     ))
   }
+  </div>
+  <button class="reel-pause" type="button" data-reel-pause aria-pressed="false" aria-label="Pause the moving photos" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path class="is-pause" d="M9 6v12M15 6v12"></path>
+      <path class="is-play" d="M9 6l9 6-9 6z"></path>
+    </svg>
+  </button>
 </div>

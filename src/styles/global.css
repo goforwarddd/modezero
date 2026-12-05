@@ -2076,35 +2076,45 @@ button.plain {
   stroke-linejoin: round;
 }
 
-/* ── The reel: rows of photos that slide sideways as the page scrolls ─────── */
+/* ── The reel: rows of photos at an angle that drift sideways by themselves ─ */
 .reel {
   --row: clamp(150px, 19vw, 440px);
-  display: grid;
-  /* one column as wide as the screen: the rows are wider and stick out of it */
-  grid-template-columns: minmax(0, 1fr);
-  gap: clamp(6px, 1vw, 14px);
+  --tilt: -5deg;
+  position: relative;
   margin-block: clamp(20px, 3.4vh, 44px);
-  /* by hand, until the script takes over */
+  /* flat and by hand, until the script takes over */
   overflow-x: auto;
   scrollbar-width: none;
 }
 .reel::-webkit-scrollbar {
   display: none;
 }
-/* clip, not hidden: a photo that gets the focus must not scroll the rows out from under the script */
+.reel-tilt {
+  display: grid;
+  /* one column as wide as the block: the rows are wider and stick out of it */
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(6px, 1vw, 14px);
+}
+/* live: the block turns a little and sticks out left and right, so the turned rows still reach
+   both edges of the screen; the room above and below is what the turn takes at the edges */
 .reel.live {
+  padding-block: max(4.6vw, 26px);
   overflow: hidden;
-  overflow: clip;
+  overflow: clip visible;
+}
+.reel.live .reel-tilt {
+  width: 120%;
+  margin-left: -10%;
+  transform: rotate(var(--tilt));
 }
 .reel-row {
+  position: relative;
   display: flex;
   gap: clamp(6px, 1vw, 14px);
   width: max-content;
-  will-change: transform;
 }
-/* a row that fits the screen stands in the middle and stays there */
-.reel-row.fits {
-  justify-self: center;
+.reel.live .reel-row {
+  will-change: transform;
 }
 .reel-row a {
   flex: none;
@@ -2122,6 +2132,46 @@ button.plain {
 }
 .reel-row a:hover img {
   transform: scale(1.03);
+}
+/* pause and play, in the corner the turn leaves free */
+.reel-pause {
+  position: absolute;
+  right: max(var(--gut) - 10px, 6px);
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.reel-pause[hidden] {
+  display: none;
+}
+.reel-pause:hover,
+.reel-pause:focus-visible {
+  opacity: 1;
+}
+.reel-pause svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.reel-pause .is-play,
+.reel-pause[aria-pressed='true'] .is-pause {
+  display: none;
+}
+.reel-pause[aria-pressed='true'] .is-play {
+  display: inline;
 }
 .inner + .reel {
   margin-top: clamp(28px, 5vh, 56px);
@@ -2695,10 +2745,82 @@ button.plain {
   width: clamp(150px, 17vw, 236px);
   height: auto;
 }
+/* two doors to go through: each a dark room with its own light on, brighter under the hand */
+.foot-doors {
+  display: grid;
+  gap: clamp(10px, 1.4vw, 20px);
+  margin-top: clamp(48px, 9vh, 104px);
+}
+.foot-door {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: clamp(230px, 24vw, 340px);
+  padding: clamp(22px, 2.8vw, 40px);
+  overflow: hidden;
+  color: var(--chalk);
+  text-decoration: none;
+  isolation: isolate;
+}
+.foot-door::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.72;
+  transition: opacity 0.6s var(--ease);
+}
+.foot-door:hover::before,
+.foot-door:focus-visible::before {
+  opacity: 1;
+}
+/* tickets: Invite's red and violet over indigo */
+.door-tickets {
+  background: rgb(20 9 27);
+}
+.door-tickets::before {
+  background: radial-gradient(circle at 82% 8%, rgba(224, 19, 40, 0.66), rgba(102, 75, 128, 0.4) 42%, transparent 74%);
+}
+/* the course: Douceur's daylight on plaster, seen from the dark */
+.door-course {
+  background: rgb(24 23 22);
+}
+.door-course::before {
+  background: radial-gradient(circle at 82% 8%, rgba(238, 231, 219, 0.5), rgba(184, 199, 213, 0.26) 40%, transparent 72%);
+}
+.foot .door-name {
+  margin: 0;
+  font-size: clamp(2rem, 4.4vw, 3.9rem);
+  font-weight: 300;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+.door-line {
+  max-width: 30ch;
+  margin: 0.8em 0 1.6em;
+  font-size: clamp(1rem, 1.25vw, 1.15rem);
+  opacity: 0.86;
+}
+.foot-door .btn {
+  margin-top: auto;
+  background: var(--chalk);
+  color: #000;
+  transition: background 0.2s;
+}
+.foot-door:hover .btn,
+.foot-door:focus-visible .btn {
+  background: #fff;
+}
+@media (min-width: 720px) {
+  .foot-doors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 /* the three modes once more, large */
 .foot-modes {
   display: grid;
-  margin-top: clamp(48px, 9vh, 104px);
+  margin-top: clamp(28px, 5vh, 56px);
   border-top: 1px solid var(--rule);
 }
 .foot-modes a {
@@ -2739,13 +2861,15 @@ button.plain {
   gap: 40px;
   margin-top: clamp(40px, 7vh, 80px);
 }
-@media (min-width: 800px) {
+@media (min-width: 560px) {
   .foot-cols {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(20px, 2.6vw, 40px);
   }
-  .foot-cols > div + div {
-    padding-left: clamp(20px, 2.6vw, 40px);
+}
+@media (min-width: 1040px) {
+  .foot-cols {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 .foot h2 {
@@ -2768,6 +2892,28 @@ button.plain {
 .foot .note {
   margin-left: 0.5em;
   opacity: 0.62;
+}
+/* where to follow: a small picture and the name */
+.foot .foot-social a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75em;
+  padding: 0.34em 0;
+}
+.foot-social svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.8;
+  transition: opacity 0.2s;
+}
+.foot .foot-social a:hover svg {
+  opacity: 1;
 }
 .foot-base {
   display: flex;

@@ -23,7 +23,7 @@ export const afterworkz = {
   until: '',
   entry: '',
   specials: [] as Special[],
-  // The best photos of the Tuesdays, in the four rows that slide as the page scrolls
+  // The best photos of the Tuesdays, in the four rows that drift past by themselves
   // (keys under media-src/afterworkz/).
   best: [
     ['oct-057', 'sep-008', 'sep-001', 'oct-014'],

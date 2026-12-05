@@ -127,46 +127,9 @@ const cue = $('#zero .cue');
 const bar = $('#bar');
 const lit = $$('[data-light]');
 const drifting = reduce ? [] : $$('[data-speed]');
-// rows of photos that slide sideways with the scroll (for someone who asked for less motion they scroll by hand)
-const reels = reduce ? [] : $$('[data-reel]');
-reels.forEach((reel) => reel.classList.add('live'));
-// photos further along a row are off screen sideways, so the browser would only fetch them once they
-// slide in: fetch a reel's photos when it is one screen away instead
-if (reels.length && 'IntersectionObserver' in window) {
-  const near = new IntersectionObserver(
-    (seen) =>
-      seen.forEach((e) => {
-        if (!e.isIntersecting) return;
-        $$<HTMLImageElement>('img', e.target as HTMLElement).forEach((img) => (img.loading = 'eager'));
-        near.unobserve(e.target);
-      }),
-    { rootMargin: '100% 0px' },
-  );
-  reels.forEach((reel) => near.observe(reel));
-}
-// with the keyboard: the row of the photo that has the focus stands still, with that photo in view,
-// until the focus leaves the row (the browser scrolls the page to a focused photo, which would
-// otherwise slide it away again)
-let held: HTMLElement | null = null;
-reels.forEach((reel) => {
-  reel.addEventListener('focusin', (e) => {
-    const a = (e.target as Element).closest<HTMLElement>('a');
-    const row = a?.closest<HTMLElement>('.reel-row');
-    if (!a || !row || !a.matches(':focus-visible')) return;
-    const r = a.getBoundingClientRect();
-    const width = reel.clientWidth;
-    const now = row.getBoundingClientRect().left - reel.getBoundingClientRect().left;
-    const want = r.left < 0 ? now - r.left + 12 : r.right > width ? now - (r.right - width) - 12 : now;
-    held = row;
-    row.style.transform = `translate3d(${Math.max(Math.min(0, width - row.offsetWidth), Math.min(0, want)).toFixed(1)}px,0,0)`;
-  });
-  reel.addEventListener('focusout', (e) => {
-    const to = e.relatedTarget as Node | null;
-    if (!held || (to && held.contains(to))) return;
-    held = null;
-    tick();
-  });
-});
+// rows of photos that drift sideways by themselves (for someone who asked for less motion they
+// stand still and scroll by hand): set up further down, under "The reels"
+const reels = reduce || typeof Element.prototype.animate !== 'function' ? [] : $$('[data-reel]');
 
 const pageLightName = ((body.dataset.pageLight as LightName) in LIGHTS ? body.dataset.pageLight : 'zero') as LightName;
 const pageLight = LIGHTS[pageLightName];
@@ -177,7 +140,6 @@ let zeroTop = 0;
 let zeroH = 1;
 let tops: number[] = [];
 let geo: { el: HTMLElement; mid: number; s: number; ty: number }[] = [];
-let reelRows: { el: HTMLElement; over: number; top: number; h: number; from: number; span: number; back: boolean }[] = [];
 let lastKey = '';
 let lastY = scrollY;
 let ticking = false;
@@ -195,22 +157,6 @@ function measure() {
     const ty = geo.find((g) => g.el === el)?.ty ?? 0;
     return { el, mid: r.top + scrollY + r.height / 2 - ty, s: Number(el.dataset.speed), ty };
   });
-  // the rows of a reel: where each is on the page and how much wider than the screen it is.
-  // A row slides its whole extra width past while it crosses the screen, so every photo gets its turn;
-  // `from` and `span` are the part of that crossing the page can actually reach (a row near the end
-  // of the page never gets to the top of the screen, and still has to finish).
-  const last = Math.max(0, root.scrollHeight - vh);
-  reelRows = reels.flatMap((reel) =>
-    $$('.reel-row', reel).map((el, i) => {
-      const r = el.getBoundingClientRect();
-      const over = Math.max(0, el.offsetWidth - reel.clientWidth);
-      el.classList.toggle('fits', over === 0);
-      const top = r.top + scrollY;
-      const at = (y: number) => clamp((y + vh - top) / (vh + r.height));
-      const from = at(0);
-      return { el, over, top, h: r.height, from, span: Math.max(0.001, at(last) - from), back: i % 2 === 1 };
-    }),
-  );
 }
 
 function frame() {
@@ -278,14 +224,6 @@ function frame() {
       g.el.style.transform = `translate3d(0,${g.ty.toFixed(1)}px,0)`;
     }
   });
-
-  // the reels: a row slides sideways from the moment it comes up from below until it has left at
-  // the top, every other row the other way
-  reelRows.forEach((row) => {
-    if (!row.over || row.el === held || y + vh < row.top - vh * 0.5 || y > row.top + row.h + vh * 0.5) return;
-    const p = clamp((clamp((y + vh - row.top) / (vh + row.h)) - row.from) / row.span);
-    row.el.style.transform = `translate3d(${(-row.over * (row.back ? 1 - p : p)).toFixed(1)}px,0,0)`;
-  });
 }
 
 const tick = () => {
@@ -347,6 +285,155 @@ if (reduce) {
   });
 }
 
+/* ── The reels: rows of photos at an angle that drift sideways by themselves ───────────────── */
+// A row holds its photos several times over: one set in front, the photos themselves, and as many
+// sets behind as it takes to fill the width. It slides one set's width and starts over, which
+// nobody sees. Every other row goes the other way, each at its own slow pace.
+// A reel stands still for as long as there is a reason in `stops`: it is not on screen, the mouse
+// is on it, a photo has the keyboard focus, the viewer is open, or someone pressed pause.
+// `tabbing`: someone is going through the page with the Tab key. Only then does a photo that gets
+// the focus hold its reel (the browser also hands the focus back to a photo after the viewer
+// closes, and for someone with a mouse the rows should then simply carry on).
+let tabbing = false;
+if (reels.length) {
+  addEventListener('keydown', (e) => e.key === 'Tab' && (tabbing = true), true);
+  addEventListener('pointerdown', () => (tabbing = false), true);
+}
+reels.forEach((reel) => {
+  const tilt = $('.reel-tilt', reel);
+  if (!tilt) return;
+  reel.classList.add('live');
+  const rows = $$('.reel-row', tilt).map((el, i) => ({
+    el,
+    own: $$<HTMLAnchorElement>('a', el),
+    back: i % 2 === 1,
+    pace: [1, 0.84, 1.1, 0.92][i % 4],
+    start: (i * 0.37) % 1,
+    step: 0,
+    time: 1,
+    anim: null as Animation | null,
+  }));
+  type Row = (typeof rows)[number];
+  const stops = new Set<string>(['away']);
+  const still = () => stops.size > 0;
+
+  const copy = (a: HTMLAnchorElement) => {
+    const c = a.cloneNode(true) as HTMLAnchorElement;
+    c.dataset.copy = '';
+    c.tabIndex = -1;
+    c.setAttribute('aria-hidden', 'true');
+    return c;
+  };
+  // where a row is in its round, from 0 to 1
+  const phase = (r: Row) => (r.anim ? ((Number(r.anim.currentTime) || 0) % r.time) / r.time : r.start);
+  const run = (r: Row, at: number) => {
+    r.anim?.cancel();
+    r.el.style.transform = '';
+    r.anim = r.el.animate([{ transform: `translate3d(${-r.step}px,0,0)` }, { transform: `translate3d(${-2 * r.step}px,0,0)` }], {
+      duration: r.time,
+      iterations: Infinity,
+      direction: r.back ? 'reverse' : 'normal',
+    });
+    r.anim.currentTime = at * r.time;
+    if (still()) r.anim.pause();
+  };
+  const lay = () => {
+    const width = tilt.offsetWidth;
+    rows.forEach((r) => {
+      const first = r.own[0];
+      const last = r.own[r.own.length - 1];
+      if (!first || !first.offsetHeight) return;
+      if (!r.el.querySelector('[data-copy]')) r.el.prepend(...r.own.map(copy));
+      const gap = parseFloat(getComputedStyle(r.el).columnGap) || 0;
+      const step = last.offsetLeft + last.offsetWidth + gap - first.offsetLeft;
+      const sets = 2 + Math.ceil(width / step);
+      while (r.el.children.length < sets * r.own.length) r.el.append(...r.own.map(copy));
+      if (r.anim && Math.abs(step - r.step) < 0.5) return;
+      const at = phase(r);
+      r.step = step;
+      // a tenth of the row's height a second or so: slow enough to look at a photo as it passes
+      r.time = (step / Math.max(14, first.offsetHeight * 0.09 * r.pace)) * 1000;
+      if (r.el.dataset.kept === undefined) run(r, at);
+    });
+  };
+  const go = () => rows.forEach((r) => (still() ? r.anim?.pause() : r.anim?.play()));
+  const stop = (why: string, on: boolean) => {
+    if (on) stops.add(why);
+    else stops.delete(why);
+    go();
+  };
+
+  lay();
+  if ('ResizeObserver' in window) new ResizeObserver(lay).observe(reel);
+  else addEventListener('resize', lay);
+
+  // only while it is on screen; and its photos are fetched a screen ahead, because most of a row is
+  // off to the side, where the browser would leave them for later
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((seen) => seen.forEach((e) => stop('away', !e.isIntersecting)), { rootMargin: '10% 0px' }).observe(reel);
+    const near = new IntersectionObserver(
+      (seen) => {
+        if (!seen.some((e) => e.isIntersecting)) return;
+        $$<HTMLImageElement>('img', reel).forEach((img) => (img.loading = 'eager'));
+        near.disconnect();
+      },
+      { rootMargin: '100% 0px' },
+    );
+    near.observe(reel);
+  } else stop('away', false);
+
+  // the mouse on a photo: it waits
+  reel.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && stop('hover', true));
+  reel.addEventListener('pointerleave', () => stop('hover', false));
+  reel.addEventListener('viewing', (e) => stop('viewer', Boolean((e as CustomEvent).detail)));
+
+  // pause and play
+  const button = $<HTMLButtonElement>('[data-reel-pause]', reel);
+  if (button) {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      const paused = button.getAttribute('aria-pressed') !== 'true';
+      button.setAttribute('aria-pressed', String(paused));
+      stop('asked', paused);
+    });
+  }
+
+  // with the keyboard: the photo that has the focus comes to the middle of its row and the reel
+  // waits there, until the focus leaves the reel
+  const keep = (r: Row, a: HTMLElement) => {
+    const most = Math.max(0, r.el.scrollWidth - tilt.offsetWidth);
+    const x = Math.min(most, Math.max(0, a.offsetLeft + a.offsetWidth / 2 - tilt.offsetWidth / 2));
+    r.anim?.cancel();
+    r.anim = null;
+    r.el.dataset.kept = String(x);
+    r.el.style.transform = `translate3d(${-x}px,0,0)`;
+  };
+  const release = (r: Row) => {
+    if (r.el.dataset.kept === undefined) return;
+    // carry on from where it stands: how far into a set's width it is pulled, as a part of the round
+    // (a row that goes the other way counts its round backwards)
+    const part = ((Number(r.el.dataset.kept) / r.step) % 1 + 1) % 1;
+    delete r.el.dataset.kept;
+    run(r, r.back ? 1 - part : part);
+  };
+  reel.addEventListener('focusin', (e) => {
+    const a = (e.target as Element).closest<HTMLElement>('.reel-row a');
+    const r = rows.find((row) => a && row.el.contains(a));
+    if (!a || !r || !r.step || !tabbing) return;
+    stops.add('focus');
+    rows.forEach((row) => row !== r && release(row));
+    go();
+    keep(r, a);
+  });
+  reel.addEventListener('focusout', (e) => {
+    const to = e.relatedTarget as Node | null;
+    if (to && reel.contains(to) && (to as Element).closest?.('.reel-row')) return;
+    stops.delete('focus');
+    rows.forEach(release);
+    go();
+  });
+});
+
 /* ── Photo viewer ──────────────────────────────────────────────────────────────────────────── */
 const lightbox = $<HTMLDialogElement>('#lightbox');
 if (lightbox && typeof lightbox.showModal === 'function') {
@@ -370,9 +457,13 @@ if (lightbox && typeof lightbox.showModal === 'function') {
     const a = (e.target as Element).closest<HTMLAnchorElement>('[data-gallery] a');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
-    items = $$<HTMLAnchorElement>('a', a.closest('[data-gallery]')!);
-    show(items.indexOf(a));
+    const from = a.closest<HTMLElement>('[data-gallery]')!;
+    // a reel shows every photo more than once to go round without end: the copies do not count
+    items = $$<HTMLAnchorElement>('a:not([data-copy])', from);
+    show(Math.max(0, items.findIndex((item) => item.href === a.href)));
     lightbox.showModal();
+    from.dispatchEvent(new CustomEvent('viewing', { detail: true }));
+    lightbox.addEventListener('close', () => from.dispatchEvent(new CustomEvent('viewing', { detail: false })), { once: true });
   });
   $('[data-prev]', lightbox)?.addEventListener('click', () => show(at - 1));
   $('[data-next]', lightbox)?.addEventListener('click', () => show(at + 1));
