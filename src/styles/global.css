@@ -1120,6 +1120,24 @@ button.plain {
 .dash-nav .short {
   display: none;
 }
+/* without access the dashboard, the lessons and the inbox are closed: a lock stands in their place
+   in the menu, their parts stay away (also without the script), and a new message is not counted yet */
+.dash-nav .tab-lock {
+  display: none;
+}
+.dash.member:not(.has-access) .dash-nav [data-gated] .tab-icon,
+.dash.member:not(.has-access) [data-unread] {
+  display: none;
+}
+.dash.member:not(.has-access) .dash-nav [data-gated] .tab-lock {
+  display: block;
+}
+.dash.member:not(.has-access) .dash-nav [data-gated] {
+  opacity: 0.62;
+}
+.dash.member:not(.has-access) :is(#home, #lessons, #inbox) {
+  display: none;
+}
 .dash-nav a:hover {
   background: color-mix(in srgb, var(--fg) 7%, transparent);
 }

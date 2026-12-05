@@ -993,8 +993,14 @@ $$('[data-dash]').forEach((dash) => {
   menu?.addEventListener('scroll', edges, { passive: true });
   addEventListener('resize', edges);
 
+  // a member without access: the dashboard, the lessons and the inbox are closed and lead to
+  // Subscription, which is also where they land
+  const gated = ['home', 'lessons', 'inbox'];
+  const locked = () => dash.classList.contains('member') && !dash.classList.contains('has-access');
+
   const show = (tab: string, jump = true) => {
     if (!names.includes(tab)) tab = names[0];
+    if (locked() && gated.includes(tab)) tab = 'subscription';
     dash.dataset.tab = tab;
     links.forEach((a) => (a.dataset.tabLink === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
     if (jump) scrollTo(0, 0);
@@ -1011,9 +1017,31 @@ $$('[data-dash]').forEach((dash) => {
     const tab = a?.getAttribute('href')?.slice(1);
     if (!tab || !names.includes(tab)) return;
     e.preventDefault();
-    history.replaceState(null, '', `#${tab}`);
     show(tab);
+    // (a closed part leads to Subscription: the address says where you really are)
+    history.replaceState(null, '', `#${dash.dataset.tab}`);
   });
+
+  // the demo shows a member twice: new (closed) and paid (open). The switch on top, the address
+  // (?view=paid) and the demo's own "Get access" all go through here.
+  const view = (paid: boolean, land = 'home') => {
+    dash.classList.toggle('has-access', paid);
+    $$<HTMLAnchorElement>('.view-switch [data-view]', dash).forEach((a) =>
+      (a.dataset.view === 'paid') === paid ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'),
+    );
+    const tab = paid ? land : 'subscription';
+    history.replaceState(null, '', `${location.pathname}?view=${paid ? 'paid' : 'new'}#${tab}`);
+    show(tab);
+  };
+  if (demo) {
+    $$<HTMLAnchorElement>('.view-switch [data-view]', dash).forEach((a) =>
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        view(a.dataset.view === 'paid');
+      }),
+    );
+    if (new URLSearchParams(location.search).get('view') === 'paid') view(true, names.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home');
+  }
 
   // buying: the button asks the site for a payment at Stripe and goes to Stripe's page; the same
   // way for the page where a member changes their card or stops
@@ -1026,15 +1054,8 @@ $$('[data-dash]').forEach((dash) => {
   const toStripe = (selector: string, address: string) =>
     $$<HTMLButtonElement>(selector, dash).forEach((b) =>
       b.addEventListener('click', async () => {
-        if (demo) {
-          // the demo: no payment, just the look of the dashboard after one
-          const paid = selector === '[data-buy]';
-          dash.classList.toggle('has-access', paid);
-          const note = $('[data-demo-paid]', dash);
-          if (note) note.hidden = !paid;
-          history.replaceState(null, '', paid ? '#lessons' : '#subscription');
-          return show(paid ? 'lessons' : 'subscription');
-        }
+        // the demo: no payment, just the look of the dashboard after one
+        if (demo) return view(selector === '[data-buy]', 'lessons');
         b.disabled = true;
         tell('One moment');
         try {

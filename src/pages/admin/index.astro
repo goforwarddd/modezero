@@ -178,7 +178,16 @@ const data = crew && {
           </header>
 
           <nav class="view-switch" aria-label="Switch between the member view and the admin">
-            <a href="/account/">Member</a>
+            {
+              crew.demo ? (
+                <>
+                  <a href="/account/?view=new">New member</a>
+                  <a href="/account/?view=paid">Paid member</a>
+                </>
+              ) : (
+                <a href="/account/">Member</a>
+              )
+            }
             <a href="/admin/" aria-current="page">
               Admin
             </a>

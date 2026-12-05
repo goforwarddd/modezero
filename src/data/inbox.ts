@@ -9,7 +9,8 @@ export interface Welcome {
 export const WELCOME: Welcome = {
   on: true,
   from: 'Mode Zero',
-  body: "Welcome in, {name}.\n\nThis is your inbox. Messages from us land here, and once you have access this is also where you write with Avi.\n\nHave a look around: the lessons are in the menu.",
+  // a member reads this once they have access: the inbox is closed until then
+  body: "Welcome in, {name}.\n\nThis is your inbox. Messages from us land here, and this is also where you write with Avi.\n\nHave a look around: the lessons are in the menu.",
 };
 
 /**
