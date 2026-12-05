@@ -273,9 +273,12 @@
   outline: 0;
   border-bottom-color: var(--fg);
 }
-.nights button.plain {
-  padding: 6px 0;
-  font-size: 0.94rem;
+.nights .look {
+  opacity: 0.75;
+}
+.nights .look:hover,
+.nights .look:focus-visible {
+  opacity: 1;
 }
 @media (max-width: 640px) {
   .nights li {

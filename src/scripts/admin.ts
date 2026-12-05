@@ -82,6 +82,7 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, 
   el.append(...children.filter((c): c is Node | string => c !== null && c !== undefined && c !== false));
   return el;
 }
+const TRASH = 'M5 7h14M10 7V4.8h4V7M6.8 7l.8 12.2h8.8L17.2 7M10 10.5v5.5M14 10.5v5.5';
 const OUT = 'M9.5 5.5h9v9M18.2 5.8 6 18';
 const EYE = 'M2.6 12s3.5-6.4 9.4-6.4S21.4 12 21.4 12s-3.5 6.4-9.4 6.4S2.6 12 2.6 12ZM12 14.8c1.5 0 2.8-1.3 2.8-2.8S13.5 9.2 12 9.2 9.2 10.5 9.2 12s1.3 2.8 2.8 2.8Z';
 function icon(d: string) {
@@ -190,7 +191,7 @@ function start(data: Data) {
             const answer = await call('note', { date, note: text });
             say(answer.message, !answer.ok);
           });
-          const off = h('button', { type: 'button', class: 'plain', 'aria-label': `Take ${longDate(date)} off the agenda` }, 'Take off');
+          const off = h('button', { type: 'button', class: 'look', title: 'Take off the agenda', 'aria-label': `Take ${longDate(date)} off the agenda` }, icon(TRASH));
           off.addEventListener('click', () => toggle(date));
           return h('li', { class: i === 0 ? 'first' : undefined }, h('strong', {}, longDate(date, date.slice(0, 4) !== data.today.slice(0, 4))), note, off);
         }),
