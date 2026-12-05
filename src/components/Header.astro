@@ -1,6 +1,8 @@
 ---
-// The bar on every page: the Ø symbol on the left and the three modes on the right.
-// Its colour follows the light behind it (src/scripts/site.ts).
+// The bar on every page: the red Ø symbol on the left and the three modes on the right.
+// The menu's colour follows the light behind it (src/scripts/site.ts); the symbol keeps its own
+// black square, so it reads the same on every page.
+import symbol from '~/assets/mode-zero-symbol-red.png';
 import { site } from '~/data/site';
 
 const here = Astro.url.pathname;
@@ -8,7 +10,7 @@ const here = Astro.url.pathname;
 
 <header id="bar">
   <a class="logo" href="/" aria-label="Mode Zero, home">
-    <span class="symbol"></span>
+    <img class="symbol" src={symbol.src} width="192" height="192" alt="" decoding="async" />
   </a>
   <nav aria-label="Main">
     {
