@@ -21,7 +21,7 @@ export const prerender = false;
 
 // the next night the crew picked in /admin/, or the next Tuesday while they picked none
 const { night } = await comingAfterworkz(Astro.request);
-const edition = await nextEvent('invite');
+const edition = await nextEvent('invite', Astro.request);
 const typed = invite.next && invite.next.date >= today().iso ? invite.next : null;
 const inviteDate = edition?.date ?? typed?.date;
 // Mode Zero's own statement, word for word

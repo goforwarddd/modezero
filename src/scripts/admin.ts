@@ -5,6 +5,7 @@
 // the page shows it at once. In the demo nothing is sent: the page only acts as if.
 import { AUTOMATIONS, KIND_LABELS, isEmailKind, renderEmail, type EmailKind, type EmailSetup } from '~/data/emails';
 import { withName } from '~/data/inbox';
+import type { AdminEvent, AdminTicket, TicketsOverview } from '~/lib/cm';
 import { addDays, longDate } from '~/lib/time';
 import { columns, legend, line, type Band } from './charts';
 
@@ -79,6 +80,8 @@ interface Data {
   views?: Record<string, string>;
   users?: User[];
   sales?: Sales;
+  tickets?: TicketsOverview;
+  ticketTypes?: Record<string, AdminTicket[]>;
   inbox?: Convo[];
   people?: { id: string; name: string; email: string }[];
   threads?: Record<string, Msg[]>;
@@ -90,6 +93,8 @@ interface Answer {
   ok: boolean;
   message: string;
   demo?: boolean;
+  tickets?: TicketsOverview;
+  types?: AdminTicket[];
   nights?: NightRow[];
   setup?: EmailSetup;
   html?: string;
@@ -169,6 +174,7 @@ function start(data: Data) {
   inbox();
   emails();
   sales();
+  tickets();
   users();
   settings();
 
@@ -327,6 +333,7 @@ function start(data: Data) {
     const form = $<HTMLFormElement>('[data-email-form]');
     const setups = data.setups;
     if (!editor || !form || !setups) return;
+    const drawer = editor as HTMLDialogElement;
     const frame = $<HTMLIFrameElement>('iframe[data-pv]', editor)!;
     const field = <T extends HTMLElement = HTMLInputElement>(name: string) => form.elements.namedItem(name) as unknown as T;
     const names = ['subject', 'heading', 'message', 'button', 'fromName', 'fromEmail', 'replyTo'] as const;
@@ -351,6 +358,7 @@ function start(data: Data) {
       frame.srcdoc = mail.html;
       $('[data-pv-subject]', editor!)!.textContent = mail.subject;
       $('[data-pv-from]', editor!)!.textContent = `${setup.fromName} <${setup.fromEmail}>`;
+      $('[data-pv-to]', editor!)!.textContent = `To: ${AUTOMATIONS[open].to.toLowerCase()}`;
     }
 
     function mark(kind: EmailKind) {
@@ -364,8 +372,12 @@ function start(data: Data) {
     function show(kind?: EmailKind) {
       open = kind;
       $$('[data-edit]').forEach((b) => b.setAttribute('aria-expanded', String(b.dataset.edit === kind)));
-      editor!.hidden = !kind;
-      if (!kind) return;
+      if (!kind) {
+        if (drawer.open) drawer.close();
+        // what the page has to say shows on the page again
+        if (toast) $('[data-adm] .dash-main')?.append(toast);
+        return;
+      }
       const auto = AUTOMATIONS[kind];
       const setup = setups![kind];
       $('[data-ed-title]', editor!)!.textContent = auto.email;
@@ -379,8 +391,13 @@ function start(data: Data) {
       field('on').checked = setup.on;
       for (const name of names) field(name).value = setup[name];
       preview();
-      editor!.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      if (!drawer.open) drawer.showModal();
+      // an open window lies on top of everything: "Saved" has to be said inside it
+      if (toast) drawer.append(toast);
     }
+    // Escape and a click next to the window close it
+    drawer.addEventListener('close', () => open && show());
+    drawer.addEventListener('click', (e) => e.target === drawer && show());
 
     $$('[data-edit]').forEach((button) =>
       button.addEventListener('click', () => {
@@ -484,10 +501,10 @@ function start(data: Data) {
     const WHAT: Record<string, string> = { start: 'The start', monthly: 'Monthly', refund: 'Given back' };
     const STANDS: Record<string, string> = { paid: 'At the bank', in_transit: 'On its way', pending: 'Being prepared', failed: 'Failed', canceled: 'Cancelled' };
     const EVERY: Record<string, string> = { daily: 'every day', weekly: 'every week', monthly: 'every month' };
-    // The colours of the charts. The amber and the blue were checked as a pair on this black
-    // ground: far enough apart for colour-blind eyes too, and bright enough against it.
-    const MONTHLY = { key: 'monthly', label: 'Monthly', color: '#EC7A12' };
-    const START = { key: 'start', label: 'The start', color: '#4C94E0' };
+    // The colours of the charts. The amber and the blue were checked as a pair on the light
+    // ground of the admin: far enough apart for colour-blind eyes too, and dark enough against it.
+    const MONTHLY = { key: 'monthly', label: 'Monthly', color: '#A85200' };
+    const START = { key: 'start', label: 'The start', color: '#2A6FBF' };
     const BACK = { key: 'back', label: 'Given back', color: '#6B6964' };
 
     function paint() {
@@ -594,7 +611,7 @@ function start(data: Data) {
       });
       line($('[data-members-plot]', panel!)!, {
         bands: shown.map((m) => ({ tick: shortMonth(m.month), title: monthOf(m.month), values: { members: m.members }, more: [`${m.fresh} new`] })),
-        series: { key: 'members', label: 'Members who paid', color: '#F2EEE6' },
+        series: { key: 'members', label: 'Members who paid', color: '#1A1612' },
         format: (n) => String(n),
         label: 'How many members paid in each month',
         empty: 'Nobody has paid yet.',
@@ -674,6 +691,8 @@ function start(data: Data) {
     const pane = $('[data-convo]');
     if (!box || !list || !pane || !data.inbox) return;
     const none = $('[data-convos-none]', box);
+    const empty = $('[data-chat-empty]', box);
+    const welcomePane = $('[data-welcome-pane]', box);
     const lines = $('[data-convo-thread]', pane)!;
     const form = $<HTMLFormElement>('[data-convo-form]', pane)!;
     const pick = $<HTMLSelectElement>('[data-convo-new]', box);
@@ -720,7 +739,7 @@ function start(data: Data) {
       if (pick) {
         const talking = new Set(convos.map((c) => c.member_id));
         const others = (data.people ?? []).filter((p) => !talking.has(p.id));
-        pick.replaceChildren(h('option', { value: '' }, 'Pick a member'), ...others.map((p) => h('option', { value: p.id }, p.name ? `${p.name} (${p.email})` : p.email)));
+        pick.replaceChildren(h('option', { value: '' }, 'New conversation'), ...others.map((p) => h('option', { value: p.id }, p.name ? `${p.name} (${p.email})` : p.email)));
         (pick.closest('label') as HTMLElement).hidden = others.length === 0;
       }
     }
@@ -756,14 +775,20 @@ function start(data: Data) {
       if (convo) convo.unread = 0;
       $('[data-convo-name]', pane!)!.textContent = who(person);
       $('[data-convo-email]', pane!)!.textContent = person.name ? person.email : '';
+      const face = $('[data-convo-avatar]', pane!);
+      if (face) face.textContent = letters(who(person));
       pane!.hidden = false;
+      if (empty) empty.hidden = true;
+      if (welcomePane) welcomePane.hidden = true;
       box!.classList.add('reading');
       paintList();
       paintThread(rows, person);
-      lines.lastElementChild?.scrollIntoView({ block: 'nearest' });
+      lines.scrollTop = lines.scrollHeight;
       // the row that was clicked is drawn again: the keyboard stays where it was (on a phone: on the way back)
       const back = $<HTMLButtonElement>('[data-convo-back]', pane!);
       (back && back.offsetParent ? back : $<HTMLButtonElement>('.convo-row[aria-current]', list!))?.focus({ preventScroll: true });
+      // on a wide screen the line to write on is right there: start typing
+      if (matchMedia('(min-width: 980px)').matches) area.focus({ preventScroll: true });
     }
 
     form.addEventListener('submit', async (e) => {
@@ -787,13 +812,46 @@ function start(data: Data) {
         paintList();
         paintThread(rows, before ?? { name: person?.name ?? '', email: person?.email ?? '' });
         area.value = '';
-        lines.lastElementChild?.scrollIntoView({ block: 'nearest' });
+        grow();
+        lines.scrollTop = lines.scrollHeight;
       }
       say(answer.demo ? 'This is the demo, so nothing is sent.' : answer.message, !answer.ok);
     });
     pick?.addEventListener('change', () => {
       if (pick.value) show(pick.value);
     });
+    // the line to write on grows with the message; Enter sends, Shift and Enter starts a new line
+    const area = form.elements.namedItem('body') as HTMLTextAreaElement;
+    const grow = () => {
+      area.style.height = 'auto';
+      area.style.height = `${Math.min(150, area.scrollHeight)}px`;
+    };
+    area.addEventListener('input', grow);
+    area.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+      e.preventDefault();
+      form.requestSubmit();
+    });
+    // back to the list (on a phone the list and the conversation take turns)
+    const toList = () => {
+      box.classList.remove('reading');
+      pane.hidden = true;
+      if (welcomePane) welcomePane.hidden = true;
+      if (empty) empty.hidden = false;
+      open = '';
+      paintList();
+    };
+    // the welcome message stands on top of the list: a click shows it, with the words to change
+    $('[data-welcome-open]', box)?.addEventListener('click', () => {
+      if (!welcomePane) return;
+      open = '';
+      pane.hidden = true;
+      if (empty) empty.hidden = true;
+      welcomePane.hidden = false;
+      box.classList.add('reading');
+      paintList();
+    });
+    $('[data-welcome-back]', box)?.addEventListener('click', toList);
     // coming to the tab reads the list again, so what came in since the page loaded is there
     const dash = $('[data-adm]');
     if (dash && !data.demo) {
@@ -806,14 +864,125 @@ function start(data: Data) {
         paintList();
       }).observe(dash, { attributes: true, attributeFilter: ['data-tab'] });
     }
-    // on a phone the list and the conversation take turns
-    $('[data-convo-back]', pane)?.addEventListener('click', () => {
-      box.classList.remove('reading');
-      pane.hidden = true;
-      open = '';
-      paintList();
-    });
+    $('[data-convo-back]', pane)?.addEventListener('click', toList);
     paintList();
+  }
+
+  /* ── Tickets: what CM.com has, coming and past, and how its prices are read ─────────────── */
+  function tickets() {
+    const panel = $('#tickets');
+    const dash = $('[data-adm]');
+    if (!panel || !dash) return;
+    const stateBox = $('[data-cm-state]', panel)!;
+    const stateText = $('[data-cm-text]', panel)!;
+    const form = $<HTMLFormElement>('[data-cm-unit]', panel)!;
+    const types: Record<string, AdminTicket[]> = { ...(data.ticketTypes ?? {}) };
+    let now = data.tickets;
+    let asked = Boolean(now);
+
+    const dayOf = (e: AdminEvent) => (e.date ? `${longDate(e.date)}${e.time ? `, ${e.time}` : ''}` : 'No date yet');
+    const money = (n: number) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n);
+    const STATE: Record<AdminTicket['state'], string> = { 'on-sale': 'On sale', last: 'Last tickets', 'sold-out': 'Sold out', 'not-yet': 'Not on sale yet', closed: 'Sale closed' };
+
+    function typeList(rows: AdminTicket[]) {
+      if (!rows.length) return h('p', { class: 'fine' }, 'This event has no ticket types at CM.com.');
+      return h(
+        'ul',
+        { class: 'cm-types' },
+        ...rows.map((t) => {
+          const sold = typeof t.capacity === 'number' && typeof t.left === 'number' ? Math.max(0, t.capacity - t.left) : undefined;
+          const count = t.unlimited ? 'No limit' : sold !== undefined ? `${sold} of ${t.capacity} sold` : typeof t.left === 'number' ? `${t.left} left` : '';
+          const price = typeof t.price === 'number' ? money(t.price) : typeof t.raw === 'number' ? `${t.raw} (unit not set)` : '';
+          return h('li', {}, h('span', {}, t.name, t.note ? h('span', { class: 'quiet' }, `, ${t.note}`) : null, h('span', { class: 'quiet' }, `. ${STATE[t.state]}`)), h('span', { class: 'n quiet' }, count), h('span', { class: 'n' }, price));
+        }),
+      );
+    }
+
+    function eventRow(e: AdminEvent) {
+      const more = h('span', { class: 'cm-more' }, 'Tickets');
+      const button = h('button', { type: 'button', 'aria-expanded': 'false' }, h('strong', {}, e.name), h('small', {}, [dayOf(e), e.venue, e.city].filter(Boolean).join(', ')), more);
+      const row = h('div', { class: 'cm-event' }, button);
+      let shown: HTMLElement | undefined;
+      button.addEventListener('click', async () => {
+        if (shown) {
+          shown.remove();
+          shown = undefined;
+          button.setAttribute('aria-expanded', 'false');
+          return;
+        }
+        if (!types[e.id]) {
+          if (data.demo) types[e.id] = [];
+          else {
+            more.textContent = 'Asking';
+            const answer = await call('tickets-event', { id: e.id });
+            more.textContent = 'Tickets';
+            if (!answer.ok || !answer.types) return say(answer.message || 'CM.com did not answer.', true);
+            types[e.id] = answer.types;
+          }
+        }
+        shown = typeList(types[e.id]);
+        row.append(shown);
+        button.setAttribute('aria-expanded', 'true');
+      });
+      return row;
+    }
+
+    function paint() {
+      if (!now) return;
+      stateBox.classList.toggle('good', now.ok);
+      stateBox.classList.toggle('bad', !now.ok);
+      stateText.textContent = now.ok
+        ? `CM.com answers. ${now.coming.length} coming, ${now.past.length} past.`
+        : now.problem || 'CM.com did not answer.';
+      $('[data-cm-coming]', panel!)!.replaceChildren(...now.coming.map(eventRow));
+      $('[data-cm-past]', panel!)!.replaceChildren(...now.past.map(eventRow));
+      $('[data-cm-coming-none]', panel!)!.hidden = !now.ok || now.coming.length > 0;
+      $('[data-cm-past-none]', panel!)!.hidden = !now.ok || now.past.length > 0;
+      // the price setting, with one real price as the example
+      const raw = now.sample?.raw;
+      $('[data-cm-as-cents]', panel!)!.textContent = raw !== undefined ? `"${now.sample!.name}" (${raw}) shows as ${money(raw / 100)}` : '';
+      $('[data-cm-as-euros]', panel!)!.textContent = raw !== undefined ? `"${now.sample!.name}" (${raw}) shows as ${money(raw)}` : '';
+      const pickUnit = $<HTMLInputElement>(`input[name="unit"][value="${now.unit}"]`, form);
+      if (pickUnit) pickUnit.checked = true;
+    }
+
+    async function load(action: 'tickets' | 'tickets-refresh' = 'tickets') {
+      const answer = await call(action);
+      if (answer.tickets) {
+        now = answer.tickets;
+        for (const id of Object.keys(types)) delete types[id];
+        paint();
+      } else if (!answer.demo) {
+        stateBox.classList.add('bad');
+        stateText.textContent = answer.message || 'That did not work.';
+      }
+      return answer;
+    }
+
+    $('[data-cm-refresh]', panel)?.addEventListener('click', async () => {
+      const answer = await load('tickets-refresh');
+      say(answer.demo ? 'This is the demo, so nothing is read.' : answer.message, !answer.ok);
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const unit = (new FormData(form).get('unit') as string) ?? '';
+      const answer = await call('tickets-unit', { unit });
+      if (answer.tickets) {
+        now = answer.tickets;
+        for (const id of Object.keys(types)) delete types[id];
+        paint();
+      }
+      say(answer.message, !answer.ok);
+    });
+    // the real facts are asked for when the tab is first opened; the demo carries made-up ones
+    const open = () => {
+      if (dash.dataset.tab !== 'tickets' || asked) return;
+      asked = true;
+      load();
+    };
+    new MutationObserver(open).observe(dash, { attributes: true, attributeFilter: ['data-tab'] });
+    paint();
+    open();
   }
 
   /* ── Settings: the welcome a new member finds in their inbox ────────────────────────────── */
@@ -829,10 +998,12 @@ function start(data: Data) {
       if (lookFrom) lookFrom.textContent = from.value.trim() || 'Mode Zero';
       if (lookBody) lookBody.textContent = withName(body.value.trim(), data.meName === 'Mode Zero' ? '' : data.meName);
     };
+    const state = $('[data-welcome-state]');
     const fill = (w: Welcome) => {
       on.checked = w.on;
       from.value = w.from;
       body.value = w.body;
+      if (state) state.textContent = w.on ? 'On: every new member finds it' : 'Off: new members get no welcome';
       look();
     };
     form.addEventListener('input', look);

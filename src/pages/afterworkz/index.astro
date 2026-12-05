@@ -18,7 +18,7 @@ export const prerender = false;
 
 // the next night the crew picked in /admin/, or the next Tuesday while they picked none
 const { night, coming } = await comingAfterworkz(Astro.request);
-const event = await nextEvent('afterworkz');
+const event = await nextEvent('afterworkz', Astro.request);
 const special = night.special;
 const venue = special?.venue || [a.venue.name, a.venue.address].filter(Boolean).join(', ');
 const hours = a.doors ? (a.until ? `from ${a.doors} to ${a.until}` : `from ${a.doors}`) : '';

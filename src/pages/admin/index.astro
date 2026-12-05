@@ -57,7 +57,7 @@ const inbox = !can('inbox')
   ? []
   : (sample?.inbox ?? (await read('inbox', () => conversations(Astro.request), [])).map((c) => ({ ...c, name: people.get(c.member_id)?.name ?? '', email: people.get(c.member_id)?.email ?? '' })));
 const waiting = inbox.reduce((sum, c) => sum + c.unread, 0);
-const welcome = !can('settings') ? undefined : sample ? { ...WELCOME } : await read('welcome', () => welcomeSetup(Astro.request), { ...WELCOME });
+const welcome = !can('inbox') ? undefined : sample ? { ...WELCOME } : await read('welcome', () => welcomeSetup(Astro.request), { ...WELCOME });
 const setups = {} as Record<EmailKind, EmailSetup>;
 if (can('emails')) {
   for (const kind of EMAIL_KINDS) {
@@ -70,10 +70,10 @@ const tabs = (
     { id: 'agenda', label: 'Agenda', icon: 'M5 6.5h14v13H5zM5 10.6h14M8.6 4v4M15.4 4v4' },
     { id: 'members', label: 'Members', icon: 'M9.3 11.4c1.9 0 3.3-1.5 3.3-3.4S11.2 4.6 9.3 4.6 6 6.1 6 8s1.4 3.4 3.3 3.4ZM3.2 19.4c.4-3.1 2.8-5 6.1-5s5.7 1.9 6.1 5M15.8 11.2c1.5-.2 2.6-1.5 2.6-3.1 0-1.5-1-2.8-2.4-3.1M17.6 14.7c1.8.6 3 2.2 3.2 4.4' },
     { id: 'inbox', label: 'Inbox', icon: 'M4 6.5h16v11H4zM4 13.5h4.5l1.2 2h4.6l1.2-2H20' },
+    { id: 'tickets', label: 'Tickets', icon: 'M4 8.2h16v2.4a1.9 1.9 0 0 0 0 3.8v2.4H4v-2.4a1.9 1.9 0 0 0 0-3.8zM14.5 8.6v7.8' },
     { id: 'emails', label: 'Emails', icon: 'M4 6.5h16v11H4zM4.5 7l7.5 6.1L19.5 7' },
     { id: 'sales', label: 'Sales', icon: 'M4.5 19.5h15M7 16.5v-5M12 16.5V5.5M17 16.5V9' },
     { id: 'users', label: 'Users', long: 'Users and roles', icon: 'M12 4.2l6.6 2.4v5c0 3.9-2.6 6.7-6.6 8.3-4-1.6-6.6-4.4-6.6-8.3v-5zM9.3 12.2l2 2 3.6-3.9' },
-    { id: 'settings', label: 'Settings', icon: 'M5 7.5h9M17.5 7.5H19M5 16.5h1.5M10 16.5h9M15.75 5.5v4M7.75 14.5v4' },
   ] as { id: Part; label: string; long?: string; icon: string }[]
 ).filter((tab) => can(tab.id));
 
@@ -112,11 +112,13 @@ const data = crew && {
   welcome,
   // the real numbers are asked for when the tab is opened; the demo carries made-up ones along
   sales: sample && can('sales') ? sample.sales : undefined,
+  tickets: sample && can('tickets') ? sample.tickets : undefined,
+  ticketTypes: sample && can('tickets') ? sample.ticketTypes : undefined,
   roles: ROLES,
 };
 ---
 
-<Base title="Admin | Mode Zero" description="The crew's side of Mode Zero." light="zero" noindex app>
+<Base title="Admin | Mode Zero" description="The crew's side of Mode Zero." light="dou" noindex app>
   {
     !crew ? (
       <section class="adm-closed">
@@ -292,51 +294,169 @@ const data = crew && {
           {can('inbox') && (
             <section class="dash-panel" id="inbox" data-panel aria-labelledby="p-inbox">
               <h1 class="big" id="p-inbox">Inbox</h1>
-              <p class="copy wide lead">Every member has one conversation with Mode Zero. It starts with the welcome, and members with access can write back.</p>
-              <div class="adm-inbox" data-inbox>
-                <div class="convos">
+              <div class="chat" data-inbox>
+                <div class="chat-list">
+                  <label class="chat-new">
+                    <span class="sr">Write to a member who has no conversation yet</span>
+                    <select data-convo-new>
+                      <option value="">New conversation</option>
+                    </select>
+                  </label>
+                  <button class="convo-row pinned" type="button" data-welcome-open>
+                    <span class="avatar small">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M12 4.6l2.2 4.7 5.1.7-3.7 3.6.9 5.1-4.5-2.4-4.5 2.4.9-5.1L4.7 10l5.1-.7z" />
+                      </svg>
+                    </span>
+                    <span class="convo-text">
+                      <strong>The welcome message</strong>
+                      <span data-welcome-state>What every new member finds here</span>
+                    </span>
+                  </button>
                   <div data-convos />
                   <p class="fine" data-convos-none hidden>
                     No conversations yet. The first one starts when someone new signs in.
                   </p>
-                  <label class="adm-pick">
-                    <span>Write to someone else</span>
-                    <select data-convo-new>
-                      <option value="">Pick a member</option>
-                    </select>
-                  </label>
                 </div>
-                <div class="convo" data-convo hidden>
-                  <header>
-                    <button class="plain convo-back" type="button" data-convo-back>
-                      All conversations
-                    </button>
-                    <p>
-                      <strong data-convo-name />
-                      <span data-convo-email />
-                    </p>
-                  </header>
-                  <div class="thread" data-convo-thread />
-                  <form class="form reply" data-convo-form>
-                    <div class="field">
-                      <label for="cv-body">Your answer</label>
-                      <textarea id="cv-body" name="body" rows="3" maxlength="2000" required />
-                    </div>
-                    <p class="actions">
-                      <button class="btn" type="submit">
-                        Send
+                <div class="chat-pane">
+                  <p class="chat-empty" data-chat-empty>Pick a conversation to read and answer it.</p>
+                  <div class="convo" data-convo hidden>
+                    <header class="chat-head">
+                      <button class="chat-back" type="button" data-convo-back aria-label="All conversations">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                          <path d="M14.5 5 7.5 12l7 7" />
+                        </svg>
                       </button>
-                    </p>
-                  </form>
+                      <span class="avatar small" data-convo-avatar />
+                      <p>
+                        <strong data-convo-name />
+                        <span data-convo-email />
+                      </p>
+                    </header>
+                    <div class="thread" data-convo-thread />
+                    <form class="chat-bar" data-convo-form>
+                      <label class="sr" for="cv-body">Your message</label>
+                      <textarea id="cv-body" name="body" rows="1" maxlength="2000" placeholder="Write a message" required />
+                      <button class="chat-send" type="submit" aria-label="Send">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                          <path d="M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5" />
+                        </svg>
+                      </button>
+                    </form>
+                  </div>
+                  <div class="chat-welcome" data-welcome-pane hidden>
+                    <header class="chat-head">
+                      <button class="chat-back" type="button" data-welcome-back aria-label="All conversations">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                          <path d="M14.5 5 7.5 12l7 7" />
+                        </svg>
+                      </button>
+                      <p>
+                        <strong>The welcome message</strong>
+                        <span>The first message in every new member's inbox. They read it once they have access.</span>
+                      </p>
+                    </header>
+                    <div class="thread">
+                      <article class="msg mine">
+                        <p class="msg-who">
+                          <strong data-wl-from />
+                          <span>Just now</span>
+                        </p>
+                        <p class="msg-body" data-wl-body />
+                      </article>
+                    </div>
+                    <form class="form welcome-form" data-welcome>
+                      <label class="switch">
+                        <input type="checkbox" name="on" />
+                        <span>Send it to new members</span>
+                      </label>
+                      <div class="field">
+                        <label for="wl-from">From</label>
+                        <input id="wl-from" name="from" type="text" maxlength="60" required />
+                      </div>
+                      <div class="field">
+                        <label for="wl-body">Message</label>
+                        <textarea id="wl-body" name="body" rows="7" maxlength="3000" required />
+                      </div>
+                      <p class="fine">
+                        Write {'{name}'} where the first name should come. It only goes to people who sign in for the first time from now on.
+                      </p>
+                      <p class="actions adm-actions">
+                        <button class="btn" type="submit">
+                          Save
+                        </button>
+                      </p>
+                    </form>
+                  </div>
                 </div>
               </div>
+            </section>
+          )}
+
+          {can('tickets') && (
+            <section class="dash-panel" id="tickets" data-panel aria-labelledby="p-tickets">
+              <h1 class="big" id="p-tickets">Tickets</h1>
+              <p class="copy wide lead">Your events as CM.com has them. The site reads them by itself: what is on sale shows on the Tickets page and on Invite.</p>
+              <p class="cm-state" data-cm-state>
+                <span class="cm-dot" />
+                <span data-cm-text>Asking CM.com</span>
+              </p>
+              <p class="actions adm-actions">
+                <button class="btn line small" type="button" data-cm-refresh>
+                  Read again from CM.com
+                </button>
+                <a class="btn line small" href="/tickets/">
+                  The Tickets page
+                </a>
+              </p>
+
+              <h2 class="sub adm-h">Coming</h2>
+              <div class="cm-events" data-cm-coming />
+              <p class="fine" data-cm-coming-none hidden>
+                Nothing is coming up at CM.com. An event shows here, and on the site, as soon as you make it there.
+              </p>
+
+              <h2 class="sub adm-h">Past</h2>
+              <div class="cm-events" data-cm-past />
+              <p class="fine" data-cm-past-none hidden>
+                No past events at CM.com.
+              </p>
+
+              <h2 class="sub adm-h">Prices</h2>
+              <p class="copy wide">CM.com gives a price as a bare number. Say once how to read it, and the site shows prices. Until then they stay hidden.</p>
+              <form class="cm-unit" data-cm-unit>
+                <label class="radio">
+                  <input type="radio" name="unit" value="cents" />
+                  <span>
+                    In cents <small data-cm-as-cents />
+                  </span>
+                </label>
+                <label class="radio">
+                  <input type="radio" name="unit" value="euros" />
+                  <span>
+                    In euros <small data-cm-as-euros />
+                  </span>
+                </label>
+                <label class="radio">
+                  <input type="radio" name="unit" value="" />
+                  <span>Not sure yet: keep prices hidden</span>
+                </label>
+                <p class="actions adm-actions">
+                  <button class="btn small" type="submit">
+                    Save
+                  </button>
+                </p>
+              </form>
+              <p class="fine">
+                CM.com tells the site about every sale through a webhook, so stock is fresh at once. Without it the site reads again every five minutes.
+              </p>
             </section>
           )}
 
           {can('emails') && (
             <section class="dash-panel" id="emails" data-panel aria-labelledby="p-emails">
               <h1 class="big" id="p-emails">Emails</h1>
-              <p class="copy wide lead">What the site sends by itself: something happens, and an email goes out. Click an email to change its words.</p>
+              <p class="copy wide lead">What the site sends by itself: something happens, and an email goes out. Click an email to see it and change its words.</p>
 
               <div class="flows">
                 {EMAIL_KINDS.map((kind) => (
@@ -396,9 +516,28 @@ const data = crew && {
               </div>
               <p class="fine">The two at the bottom have a fixed text for now. They are in the log like the others.</p>
 
-              <div class="editor" id="adm-editor" data-editor hidden>
+              <dialog class="mail-drawer" id="adm-editor" data-editor aria-labelledby="ed-title">
+                <button class="drawer-x" type="button" data-ed-close aria-label="Close">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M6 6l12 12M18 6 6 18" />
+                  </svg>
+                </button>
+                <div class="mailbox">
+                  <div class="mail-head">
+                    <strong data-pv-subject />
+                    <p>
+                      <span class="avatar small">MZ</span>
+                      <span>
+                        <b data-pv-from />
+                        <small data-pv-to />
+                      </span>
+                      <small class="mail-when">Now</small>
+                    </p>
+                  </div>
+                  <iframe title="How the email looks" sandbox="" data-pv />
+                </div>
                 <form class="form" data-email-form>
-                  <h2 class="mid" data-ed-title />
+                  <h2 class="mid" id="ed-title" data-ed-title />
                   <p class="copy wide" data-ed-when />
                   <label class="switch" data-ed-switch>
                     <input type="checkbox" name="on" />
@@ -448,19 +587,9 @@ const data = crew && {
                     <button class="btn line" type="button" data-ed-test>
                       Send me a test
                     </button>
-                    <button class="plain" type="button" data-ed-close>
-                      Close
-                    </button>
                   </p>
                 </form>
-                <div class="mailbox">
-                  <p class="mail-head">
-                    <span data-pv-from />
-                    <strong data-pv-subject />
-                  </p>
-                  <iframe title="How the email looks" sandbox="" data-pv />
-                </div>
-              </div>
+              </dialog>
 
               <h2 class="sub adm-h">Sent emails</h2>
               <p class="copy wide">Every email the site sent, kept for 90 days. A login code is never kept: the log shows dots in its place.</p>
@@ -664,49 +793,6 @@ const data = crew && {
                   </Fragment>
                 ))}
               </dl>
-            </section>
-          )}
-
-          {can('settings') && (
-            <section class="dash-panel" id="settings" data-panel aria-labelledby="p-settings">
-              <h1 class="big" id="p-settings">Settings</h1>
-              <div class="editor welcome">
-                <form class="form" data-welcome>
-                  <h2 class="mid">The welcome in the inbox</h2>
-                  <p class="copy wide">Everyone who signs in for the first time finds this message in their inbox, with a 1 next to Inbox in their menu.</p>
-                  <label class="switch">
-                    <input type="checkbox" name="on" />
-                    <span>Send it to new members</span>
-                  </label>
-                  <div class="field">
-                    <label for="wl-from">From</label>
-                    <input id="wl-from" name="from" type="text" maxlength="60" required />
-                  </div>
-                  <div class="field">
-                    <label for="wl-body">Message</label>
-                    <textarea id="wl-body" name="body" rows="9" maxlength="3000" required />
-                  </div>
-                  <p class="fine">Write {'{name}'} where the first name should come. Someone new has no name yet: they get the greeting without it, and with their name once they add it.</p>
-                  <p class="actions adm-actions">
-                    <button class="btn" type="submit">
-                      Save
-                    </button>
-                  </p>
-                </form>
-                <div class="welcome-look">
-                  <p class="quiet">How it looks in the inbox</p>
-                  <div class="thread">
-                    <article class="msg">
-                      <p class="msg-who">
-                        <strong data-wl-from />
-                        <span>Just now</span>
-                      </p>
-                      <p class="msg-body" data-wl-body />
-                    </article>
-                  </div>
-                  <p class="fine">It only goes to people who sign in for the first time from now on. Members who are already in keep the one they got.</p>
-                </div>
-              </div>
             </section>
           )}
 

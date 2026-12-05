@@ -3,6 +3,7 @@ import { AUTOMATIONS, isEmailKind, type EmailSetup } from '~/data/emails';
 import { crewList, crewOf, dropCrew, may, saveCrew, type Part } from '~/lib/admin';
 import { isDay, noteNight, pickedNights, setNight } from '~/lib/agenda';
 import { emailLog, emailSetup, loggedEmail, saveEmailSetup, sendAuto, senderDomain } from '~/lib/emails';
+import { eventTickets, forgetCmCache, savePriceUnit, ticketsOverview } from '~/lib/cm';
 import { conversations, markRead, postMessage, saveWelcome, threadOf, unreadFrom } from '~/lib/inbox';
 import { allMembers, cleanEmail, memberById } from '~/lib/members';
 import { payOut, salesOverview, syncSales } from '~/lib/pay';
@@ -23,7 +24,11 @@ const PART: Record<string, Part> = {
   inbox: 'inbox',
   'inbox-thread': 'inbox',
   'inbox-send': 'inbox',
-  'welcome-save': 'settings',
+  'welcome-save': 'inbox',
+  tickets: 'tickets',
+  'tickets-event': 'tickets',
+  'tickets-unit': 'tickets',
+  'tickets-refresh': 'tickets',
   sales: 'sales',
   'sales-sync': 'sales',
   payout: 'sales',
@@ -141,6 +146,23 @@ export const POST: APIRoute = async ({ request }) => {
       case 'welcome-save': {
         const welcome = await saveWelcome(request, (body.welcome ?? {}) as Record<string, unknown>);
         return welcome ? json({ ok: true, message: 'Saved. New members get this one.', welcome }) : json({ ok: false, message: 'The message is empty.' }, 400);
+      }
+
+      // tickets: what CM.com says, one event's ticket types, how prices are read, and a fresh read
+      case 'tickets':
+        return json({ ok: true, message: '', tickets: await ticketsOverview(request) });
+      case 'tickets-event': {
+        const id = line(body.id, 80);
+        if (!/^[\w-]{1,80}$/.test(id)) return json({ ok: false, message: 'That is not an event.' }, 400);
+        return json({ ok: true, message: '', types: await eventTickets(request, id) });
+      }
+      case 'tickets-unit': {
+        await savePriceUnit(request, body.unit);
+        return json({ ok: true, message: 'Saved. The site shows prices this way from now on.', tickets: await ticketsOverview(request) });
+      }
+      case 'tickets-refresh': {
+        await forgetCmCache();
+        return json({ ok: true, message: 'Read again from CM.com.', tickets: await ticketsOverview(request) });
       }
 
       case 'sales':

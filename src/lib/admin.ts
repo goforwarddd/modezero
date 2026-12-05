@@ -13,6 +13,7 @@ import { sendAuto, type LogRow } from './emails';
 import { getEnv } from './env';
 import { cleanEmail, viewerOf, type Answer, type Listed, type Member } from './members';
 import type { Night } from './agenda';
+import type { AdminTicket, TicketsOverview } from './cm';
 import type { Sales } from './pay';
 import { stored, table } from './store';
 import { addDays, today } from './time';
@@ -20,20 +21,20 @@ import { addDays, today } from './time';
 export type Role = 'owner' | 'admin' | 'crew';
 export const ROLES: Record<Role, { label: string; can: string }> = {
   owner: { label: 'Owner', can: 'Everything: also the sales, the transfer to the bank, and who else comes in' },
-  admin: { label: 'Admin', can: 'The agenda, the members, the inbox, the emails and the settings' },
+  admin: { label: 'Admin', can: 'The agenda, the members, the inbox, the tickets and the emails' },
   crew: { label: 'Crew', can: 'The agenda' },
 };
 export const isRole = (v: unknown): v is Role => v === 'owner' || v === 'admin' || v === 'crew';
 
-export type Part = 'agenda' | 'members' | 'inbox' | 'emails' | 'sales' | 'users' | 'settings';
+export type Part = 'agenda' | 'members' | 'inbox' | 'tickets' | 'emails' | 'sales' | 'users';
 const MAY: Record<Part, Role[]> = {
   agenda: ['crew', 'admin', 'owner'],
   members: ['admin', 'owner'],
   inbox: ['admin', 'owner'],
+  tickets: ['admin', 'owner'],
   emails: ['admin', 'owner'],
   sales: ['owner'],
   users: ['owner'],
-  settings: ['admin', 'owner'],
 };
 export const may = (role: Role, part: Part) => MAY[part].includes(role);
 
@@ -220,16 +221,46 @@ export function sampleAdmin(origin: string) {
   const say = (member: number, sender: 'crew' | 'member', body: string, days: number, hour: number, read = true, author = 'Avi') => ({ id: member * 100 + days * 10 + hour, member_id: `demo-${member}`, sender, author: sender === 'crew' ? author : null, body, created_at: at(days, hour), read_at: read ? at(days, hour + 1) : null });
   const threads: Record<string, ReturnType<typeof say>[]> = {
     'demo-1': [
-      say(1, 'crew', 'Welcome in, {name}.\n\nThis is your inbox. Messages from us land here, and once you have access this is also where you write with Avi.', 4, 9, true, 'Mode Zero'),
+      say(1, 'crew', 'Welcome in, {name}.\n\nThis is your inbox. Messages from us land here, and this is also where you write with Avi.', 4, 9, true, 'Mode Zero'),
       say(1, 'member', 'Hi Avi! In the box breath lesson: do I breathe in on the step or between the steps?', 1, 20),
       say(1, 'crew', 'Good question. Watch the first minute of the lesson once more and try it slowly. I will show it again in the next one.', 1, 21),
       say(1, 'member', 'That changed everything, thank you. One more: how long should I stay on the reset step?', 0, 8, false),
     ],
-    'demo-2': [say(2, 'crew', 'Welcome in, {name}.\n\nThis is your inbox. Messages from us land here, and once you have access this is also where you write with Avi.', 2, 12, true, 'Mode Zero'), say(2, 'member', 'Thanks! Looking forward to the next lesson.', 2, 13)],
-    'demo-4': [say(4, 'crew', 'Welcome in, {name}.\n\nThis is your inbox. Messages from us land here, and once you have access this is also where you write with Avi.', 6, 20, false, 'Mode Zero')],
+    'demo-2': [say(2, 'crew', 'Welcome in, {name}.\n\nThis is your inbox. Messages from us land here, and this is also where you write with Avi.', 2, 12, true, 'Mode Zero'), say(2, 'member', 'Thanks! Looking forward to the next lesson.', 2, 13)],
+    'demo-4': [say(4, 'crew', 'Welcome in, {name}.\n\nThis is your inbox. Messages from us land here, and this is also where you write with Avi.', 6, 20, false, 'Mode Zero')],
   };
   const inbox = Object.entries(threads)
     .map(([member_id, list]) => ({ member_id, name: members.find((m) => m.id === member_id)?.name ?? '', email: members.find((m) => m.id === member_id)?.email ?? '', last: list.at(-1)!, unread: list.filter((m) => m.sender === 'member' && !m.read_at).length, count: list.length }))
     .sort((a, b) => (a.last.created_at < b.last.created_at ? 1 : -1));
-  return { nights, members, crew, log, sales, inbox, threads };
+  // tickets: made-up events as CM.com would give them
+  const on = (days: number) => addDays(t.iso, days);
+  const tickets: TicketsOverview = {
+    configured: true,
+    ok: true,
+    unit: 'cents',
+    unitFrom: 'admin',
+    coming: [
+      { id: 'demo-e1', brand: 'invite', name: 'Invite, next edition', date: on(48), time: '22:00', venue: 'Sir Winston Club', city: 'Rotterdam' },
+      { id: 'demo-e2', brand: 'afterworkz', name: 'Afterworkz at Na Brasa', date: on(201), time: '19:00', venue: 'Na Brasa', city: 'Hoek van Holland' },
+    ],
+    past: [
+      { id: 'demo-e3', brand: 'invite', name: 'Invite, ten years of Mode Zero', date: on(-14), time: '22:00', venue: 'Sir Winston Club', city: 'Rotterdam' },
+      { id: 'demo-e4', brand: 'invite', name: 'Invite, summer edition', date: on(-105), time: '22:00', venue: 'Sir Winston Club', city: 'Rotterdam' },
+    ],
+    sample: { name: 'Early bird', raw: 1750 },
+  };
+  const ticketTypes: Record<string, AdminTicket[]> = {
+    'demo-e1': [
+      { name: 'Early bird', raw: 1750, price: 17.5, state: 'sold-out', left: 0, capacity: 100, unlimited: false },
+      { name: 'Regular', raw: 2250, price: 22.5, state: 'on-sale', left: 164, capacity: 250, unlimited: false },
+      { name: 'At the door', raw: 2750, price: 27.5, state: 'not-yet', left: 60, capacity: 60, unlimited: false },
+    ],
+    'demo-e2': [{ name: 'Sunset ticket', raw: 1500, price: 15, state: 'on-sale', left: 212, capacity: 300, unlimited: false }],
+    'demo-e3': [
+      { name: 'Early bird', raw: 1750, price: 17.5, state: 'closed', left: 0, capacity: 100, unlimited: false },
+      { name: 'Regular', raw: 2250, price: 22.5, state: 'closed', left: 12, capacity: 300, unlimited: false },
+    ],
+    'demo-e4': [{ name: 'Regular', raw: 2000, price: 20, state: 'closed', left: 31, capacity: 320, unlimited: false }],
+  };
+  return { nights, members, crew, log, sales, inbox, threads, tickets, ticketTypes };
 }

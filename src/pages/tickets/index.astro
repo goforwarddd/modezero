@@ -15,7 +15,7 @@ export const prerender = false;
 
 let events: LiveEvent[] = [];
 try {
-  events = await upcomingEvents();
+  events = await upcomingEvents(Astro.request);
 } catch (err) {
   console.error('tickets', err);
 }

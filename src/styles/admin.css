@@ -1,6 +1,7 @@
-/* The crew's side (/admin/). It stands in the frame of the member dashboard (.dash in global.css),
-   with the lights off: black and chalk. The one colour is the amber of Afterworkz, on the nights
-   that are picked. This sheet is only loaded on the admin page. */
+/* The crew's side (/admin/). It stands in the frame of the member dashboard (.dash in global.css)
+   and in the same daylight: plaster and ink. The one colour is the amber of Afterworkz, on the
+   nights that are picked. The emails it shows stay black, as they are sent. This sheet is only
+   loaded on the admin page. */
 
 .adm {
   --amber: rgb(242 126 20);
@@ -11,10 +12,10 @@
 .dash.tabs[data-tab='agenda'] #agenda,
 .dash.tabs[data-tab='members'] #members,
 .dash.tabs[data-tab='inbox'] #inbox,
+.dash.tabs[data-tab='tickets'] #tickets,
 .dash.tabs[data-tab='emails'] #emails,
 .dash.tabs[data-tab='sales'] #sales,
-.dash.tabs[data-tab='users'] #users,
-.dash.tabs[data-tab='settings'] #settings {
+.dash.tabs[data-tab='users'] #users {
   display: block;
   animation: dash-in 0.45s var(--ease);
 }
@@ -96,151 +97,426 @@
   }
 }
 
-/* ── Inbox: the conversations on the left, the one that is open on the right ─────────────── */
-.adm-inbox {
+/* ── Inbox: a chat. The people on the left, the conversation on the right ───────────────── */
+.chat {
   display: grid;
-  gap: clamp(24px, 3.4vw, 48px);
-  max-width: 1100px;
-  margin-top: clamp(26px, 3.6vw, 48px);
+  /* as tall as the screen leaves room for, so the line to write on is always in sight */
+  height: clamp(400px, calc(100vh - 300px), 820px);
+  height: clamp(400px, calc(100dvh - 300px), 820px);
 }
-.convos > div {
-  display: grid;
-  border-top: 1px solid var(--rule);
+@media (max-width: 899px) {
+  /* on a phone the menu lies along the bottom: stay above it */
+  .chat {
+    height: clamp(380px, calc(100vh - 356px), 820px);
+    height: clamp(380px, calc(100dvh - 356px), 820px);
+  }
+}
+.chat {
+  margin-top: clamp(18px, 2.6vw, 30px);
+  background: color-mix(in srgb, var(--chalk) 72%, transparent);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.chat-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.chat-pane {
+  display: none;
+  min-width: 0;
+  min-height: 0;
+}
+.chat.reading .chat-list {
+  display: none;
+}
+.chat.reading .chat-pane {
+  display: flex;
+}
+@media (min-width: 980px) {
+  .chat {
+    grid-template-columns: minmax(280px, 0.42fr) minmax(0, 1fr);
+  }
+  .chat .chat-list,
+  .chat.reading .chat-list {
+    display: flex;
+    border-right: 1px solid var(--rule);
+  }
+  .chat-pane {
+    display: flex;
+  }
+  .chat-back {
+    display: none;
+  }
+}
+/* a new conversation: pick the member */
+.chat-new {
+  display: block;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--rule);
+}
+.chat-new[hidden] {
+  display: none;
+}
+.adm .chat-new select {
+  width: 100%;
+  padding: 0.6em 2.2em 0.6em 1em;
+  border: 0;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--fg) 8%, transparent);
+  background-position: right 1em center;
+  font-size: 0.98rem;
 }
 .convo-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  padding: 13px 10px;
+  width: 100%;
+  padding: 12px 14px;
   border: 0;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid color-mix(in srgb, var(--fg) 9%, transparent);
   background: none;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background 0.2s;
 }
 .convo-row:hover {
-  background: color-mix(in srgb, var(--fg) 7%, transparent);
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
 }
 .convo-row[aria-current] {
-  background: color-mix(in srgb, var(--fg) 13%, transparent);
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+}
+.convo-row .avatar svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
 }
 .convo-text {
   display: grid;
+  gap: 1px;
   min-width: 0;
-  line-height: 1.3;
 }
 .convo-text strong {
   font-weight: 500;
 }
 .convo-text span {
   overflow: hidden;
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   text-overflow: ellipsis;
   white-space: nowrap;
-  opacity: 0.66;
+  opacity: 0.68;
 }
 .convo-when {
   display: grid;
   justify-items: end;
-  gap: 5px;
-  color: color-mix(in srgb, var(--fg) 78%, transparent);
-  font-size: 0.84rem;
-  white-space: nowrap;
+  gap: 4px;
+  font-size: 0.8rem;
+  opacity: 0.75;
 }
 .convo-when .badge {
   margin: 0;
 }
-.adm-pick {
-  display: grid;
-  gap: 6px;
-  margin-top: 1.6em;
-  font-size: 0.94rem;
+.chat-list .fine {
+  margin: 0;
+  padding: 16px 14px;
 }
-.adm-pick span {
-  opacity: 0.7;
+/* the conversation: who it is, the messages, and the line to write on */
+.chat-empty {
+  margin: auto;
+  padding: 24px;
+  text-align: center;
+  opacity: 0.6;
 }
-.adm-pick select {
-  width: 100%;
-  padding: 0.55em 0.6em;
-  border: 1.5px solid var(--rule);
-  border-radius: 0;
-  background: #000;
-  color: inherit;
-  font: inherit;
-}
-.adm-pick[hidden],
-.convo[hidden] {
+.chat-empty[hidden],
+.convo[hidden],
+.chat-welcome[hidden] {
   display: none;
 }
-.convo header {
-  display: grid;
-  gap: 8px;
-  padding-bottom: 14px;
+.convo,
+.chat-welcome {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.chat-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--rule);
 }
-.convo header p {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 14px;
+.chat-head p {
+  display: grid;
+  min-width: 0;
   margin: 0;
+  line-height: 1.3;
 }
-.convo header strong {
-  font-size: 1.25rem;
-  font-weight: 400;
+.chat-head strong {
+  font-weight: 500;
 }
-.convo header span {
+.chat-head p span {
+  overflow: hidden;
+  font-size: 0.88rem;
+  text-overflow: ellipsis;
   opacity: 0.66;
 }
-.convo .thread {
-  margin-top: 18px;
+.chat-back {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-left: -8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
 }
-.convo-back {
-  justify-self: start;
+.chat-back svg,
+.chat-send svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-@media (min-width: 980px) {
-  .adm-inbox {
-    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
-    align-items: start;
-  }
-  .convo-back {
-    display: none;
-  }
-  /* a long conversation scrolls in its own frame, so the answer box stays in sight */
-  .convo .thread {
-    max-height: min(56vh, 620px);
-    padding-right: 4px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
+/* the messages: theirs on the left, ours on the right */
+.chat .thread {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  margin: 0;
+  padding: 18px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
 }
-@media (max-width: 979px) {
-  .adm-inbox.reading .convos {
-    display: none;
-  }
+.chat .msg {
+  align-self: flex-start;
+  max-width: min(78%, 560px);
+  margin: 0;
+  padding: 8px 12px 9px;
+  border: 0;
+  border-radius: 4px 16px 16px 16px;
+  background: #fff;
+  box-shadow: 0 1px 1px rgba(26, 22, 18, 0.1);
+}
+.chat .msg.mine {
+  align-self: flex-end;
+  border-radius: 16px 4px 16px 16px;
+  background: #1a1612;
+  color: #f2eee6;
+}
+.chat .msg-who {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 0 2px;
+  font-size: 0.78rem;
+  opacity: 0.7;
+}
+.chat .msg-who strong {
+  font-weight: 500;
+}
+.chat .msg-body {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.42;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.chat .thread .quiet {
+  margin: auto;
+  opacity: 0.6;
+}
+/* the line to write on: it grows with the message, Enter sends */
+.chat-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--rule);
+}
+.chat-bar textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 150px;
+  padding: 0.62em 1em;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+  color: #1a1612;
+  font: inherit;
+  line-height: 1.4;
+  resize: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 14%, transparent);
+}
+.chat-bar textarea:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 1px;
+}
+.chat-send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fg);
+  color: var(--on-fg);
+  cursor: pointer;
+}
+.chat-send[disabled] {
+  opacity: 0.5;
+}
+/* the welcome message: how it looks, and the words to change */
+.chat-welcome {
+  overflow-y: auto;
+}
+.chat-welcome .thread {
+  flex: none;
+  overflow: visible;
+}
+.welcome-form {
+  padding: 4px 16px 20px;
+  border-top: 1px solid var(--rule);
+}
+.welcome-form .switch {
+  margin-top: 1em;
+}
+.welcome-form .field textarea {
+  line-height: 1.45;
 }
 
-/* Settings: the welcome, next to how it looks in a member's inbox */
-.editor.welcome {
-  margin-top: clamp(20px, 3vw, 36px);
+/* ── Tickets: what CM.com has ──────────────────────────────────────────────────────────── */
+.cm-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  margin: 1.4em 0 16px;
+  padding: 0.5em 0.9em;
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+  font-size: 0.96rem;
 }
-.welcome-look .thread {
-  margin-top: 14px;
+.cm-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--fg) 40%, transparent);
 }
-.welcome-look .quiet {
+.cm-state.good .cm-dot {
+  background: #2e7d4f;
+}
+.cm-state.bad .cm-dot {
+  background: var(--red);
+}
+.cm-events {
+  max-width: 880px;
+  border-top: 1px solid var(--rule);
+}
+.cm-events:empty {
+  display: none;
+}
+.cm-event {
+  border-bottom: 1px solid var(--rule);
+}
+.cm-event > button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 18px;
+  width: 100%;
+  padding: 14px 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cm-event > button:hover strong {
+  text-decoration: underline;
+}
+.cm-event strong {
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+.cm-event small {
+  grid-column: 1;
+  font-size: 0.94rem;
+  opacity: 0.72;
+}
+.cm-event .cm-more {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  font-size: 0.92rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  opacity: 0.8;
+}
+.cm-types {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.cm-types li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 4px 18px;
+  padding: 0.5em 2px;
+  border-top: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+  font-size: 0.98rem;
+}
+.cm-types .n {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.cm-types .quiet {
+  opacity: 0.66;
+}
+.cm-unit {
+  display: grid;
+  gap: 10px;
+  max-width: 560px;
+  margin-top: 6px;
+}
+.radio {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  cursor: pointer;
+}
+.radio input {
+  flex: none;
+  width: 18px;
+  height: 18px;
   margin: 0;
+  accent-color: var(--fg);
+  transform: translateY(3px);
 }
-@media (min-width: 1180px) {
-  .welcome-look {
-    position: sticky;
-    top: 24px;
-    padding-top: 6px;
-  }
+.radio small {
+  margin-left: 0.4em;
+  font-size: 0.94rem;
+  opacity: 0.7;
 }
+
+
 
 /* someone with an account who is not on the crew */
 .adm-closed {
@@ -790,30 +1066,91 @@ button.node:focus-visible {
 }
 
 /* the words of one email, next to how it looks */
-.editor {
+/* a click on an email opens a window on the left: the email as it will arrive, and its words */
+.mail-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(1180px, 100vw);
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: clamp(18px, 2.6vw, 36px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-right: 1px solid var(--rule);
+  background: #ebe6de;
+  color: var(--fg);
+}
+.mail-drawer[open] {
+  display: block;
+  animation: drawer-in 0.38s var(--ease);
+}
+.mail-drawer::backdrop {
+  background: rgb(26 22 18 / 0.42);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(-28px);
+    opacity: 0;
+  }
+}
+.drawer-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
   display: grid;
-  gap: clamp(30px, 4.4vw, 64px);
-  max-width: 1100px;
-  margin-top: clamp(30px, 4vw, 52px);
-  scroll-margin-top: 20px;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
 }
-.editor[hidden] {
-  display: none;
+.drawer-x svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
 }
-@media (min-width: 1180px) {
-  .editor {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+@media (min-width: 1000px) {
+  /* the email on the left, the words on the right */
+  .mail-drawer[open] {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: clamp(22px, 3vw, 44px);
     align-items: start;
   }
-  .mailbox {
+  .mail-drawer .mailbox {
+    grid-row: 1;
+    grid-column: 1;
     position: sticky;
-    top: 24px;
+    top: 0;
+  }
+  .mail-drawer > form {
+    grid-row: 1;
+    grid-column: 2;
+    padding-right: 28px;
   }
 }
-.editor .mid {
+@media (max-width: 999px) {
+  /* on a phone: the email first, its words under it */
+  .mail-drawer .mailbox {
+    margin: 36px 0 28px;
+  }
+}
+.mail-drawer .mid {
   margin: 0 0 0.3em;
 }
-.editor .field textarea {
+.mail-drawer .field textarea {
   line-height: 1.45;
 }
 .adm-actions {
@@ -867,26 +1204,51 @@ button.node:focus-visible {
   outline-offset: 3px;
 }
 .mailbox {
-  border: 1px solid var(--rule);
+  overflow: hidden;
+  border-radius: 10px;
+  background: #fff;
+  color: #1a1612;
+  box-shadow:
+    0 1px 2px rgba(26, 22, 18, 0.12),
+    0 18px 44px rgba(26, 22, 18, 0.16);
 }
 .mail-head {
   display: grid;
-  gap: 3px;
-  margin: 0;
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--rule);
-  font-size: 0.92rem;
-  line-height: 1.35;
+  gap: 12px;
+  padding: 18px 20px 16px;
+  line-height: 1.3;
 }
-.mail-head span {
+.mail-head > strong {
+  font-size: 1.3rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+.mail-head p {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+.mail-head .avatar {
+  background: #000;
+  color: #f2eee6;
+  font-size: 0.74rem;
+}
+.mail-head p > span:not(.avatar) {
+  display: grid;
+  min-width: 0;
+}
+.mail-head b {
   overflow: hidden;
+  font-size: 0.96rem;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
-  opacity: 0.66;
 }
-.mail-head strong {
-  font-size: 1.06rem;
-  font-weight: 500;
+.mail-head small {
+  font-size: 0.86rem;
+  opacity: 0.66;
 }
 .mailbox iframe,
 .adm-view iframe {
@@ -896,7 +1258,7 @@ button.node:focus-visible {
   background: #000;
 }
 .mailbox iframe {
-  height: 660px;
+  height: min(680px, 72vh);
 }
 
 /* a sent email, as it was sent */
@@ -950,7 +1312,7 @@ button.node:focus-visible {
   border-bottom: 1.5px solid var(--fg);
   border-radius: 0;
   background: transparent
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23F2EEE6' stroke-width='1.5'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%231a1612' stroke-width='1.5'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")
     no-repeat right 0.2em center / 12px 8px;
   color: inherit;
   font: inherit;
@@ -959,8 +1321,8 @@ button.node:focus-visible {
   cursor: pointer;
 }
 .adm select option {
-  background: #000;
-  color: var(--chalk);
+  background: var(--chalk);
+  color: #1a1612;
 }
 .adm select:focus-visible {
   outline: 0;
@@ -1124,7 +1486,7 @@ button.node:focus-visible {
 }
 /* a ring of background around a dot, so it reads where it sits on its line */
 .chart-dot {
-  stroke: #000;
+  stroke: var(--base);
   stroke-width: 2;
 }
 .chart-mark {
@@ -1154,10 +1516,11 @@ button.node:focus-visible {
   min-width: 150px;
   max-width: 260px;
   padding: 10px 12px 11px;
+  /* a dark note on the light page: inside it the ink is chalk */
+  --fg: #f2eee6;
   background: #1b1a18;
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--fg) 16%, transparent),
-    0 10px 28px rgba(0, 0, 0, 0.6);
+  color: var(--fg);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
   font-size: 0.9rem;
   line-height: 1.35;
   pointer-events: none;
@@ -1237,7 +1600,7 @@ button.node:focus-visible {
 
 /* what is ready for the bank is the one figure in colour */
 .money .ready strong {
-  color: var(--amber);
+  color: #a85200;
 }
 @media (max-width: 720px) {
   .money > div,

@@ -69,7 +69,7 @@ Plain settings are in `wrangler.jsonc`. Secrets go in Cloudflare (Worker → Set
 | Name | Kind | What for |
 | --- | --- | --- |
 | `CM_PRODUCT_TOKEN` | secret | CM.com ticketing API. Without it Invite shows "next edition to be announced". |
-| `CM_PRICE_UNIT` | variable | `euros` or `cents`: how the CM.com account gives prices. Prices stay hidden until it is set. |
+| `CM_PRICE_UNIT` | variable | Optional: `euros` or `cents`, how the CM.com account gives prices. The same choice is in the admin under Tickets, and that one goes first. Prices stay hidden until one of the two is set. |
 | `CM_SHOP_EMBED` | variable | `1` opens the shop in a window on the page instead of a new tab. Test with a real shop first. |
 | `CM_WEBHOOK_KEY` | secret | A long random word. Makes the webhook below work. |
 | `RESEND_API_KEY` | secret | Sends the booking and waiting-list emails. |
@@ -83,7 +83,7 @@ Plain settings are in `wrangler.jsonc`. Secrets go in Cloudflare (Worker → Set
 
 1. Put the product token of the Mode Zero account in `CM_PRODUCT_TOKEN`.
 2. Open `/invite/`. An event whose name contains "Invite" shows as the next edition; one with "Afterwork" shows on the Afterworkz page.
-3. Compare one price on the page's source with the shop, then set `CM_PRICE_UNIT` to `euros` or `cents`.
+3. In the admin, open Tickets: it says whether CM.com answers, lists the coming and past events, and under Prices you say once whether a price is in euros or in cents (it shows one real price both ways).
 4. In the CM.com dashboard add a webhook for `order.completed`, `order.canceled` and `customer_product.canceled` to
    `https://modezero.nl/api/cm-webhook/?key=<CM_WEBHOOK_KEY>`. It makes sold-out and last-tickets labels update at once; without it they update within five minutes.
 
@@ -142,12 +142,12 @@ The address in `OWNER_EMAIL` is always an owner. That owner adds the others unde
 
 - **Agenda**: click the nights Afterworkz is on. The site shows the next one on Home and on Afterworkz within half a minute, and the Afterworkz page lists the coming ones. A night can carry a few words (a special edition), shown under the date. While no coming night is picked the site shows the next Tuesday by itself.
 - **Members**: everyone who signed in, with a search box and a download as a list for a spreadsheet.
-- **Inbox**: every conversation with a member, the ones that wait for an answer on top and their number next to Inbox in the menu. Open one to read it and answer; "Write to someone else" starts a conversation with a member who has none yet. An answer carries the first name of whoever wrote it.
-- **Emails**: what the site sends by itself, drawn as trigger and email. Each can be changed (subject, heading, message, button, sender, where answers go): the login code, the welcome after a first sign-in, "You are in" after a payment, the reminder when a monthly payment fails, the note to the crew about a sale, the two about the inbox, and the invitation for a new crew member. All of them can be switched off except the login code. The sender has to be an address at the domain of `CONTACT_FROM`. Below it is the log of every email that went out, kept for 90 days, with an eye to look at the email as it was sent. A login code is masked in the log.
+- **Inbox**: a chat. The members on the left, the ones that wait for an answer on top and their number next to Inbox in the menu; the conversation on the right, in bubbles, with a line to write on at the bottom (Enter sends). "New conversation" starts one with a member who has none. On top of the list stands **the welcome message**: a click shows it as the member will see it, with its words, who it is from and whether it is on. A change counts for people who sign in for the first time after it.
+- **Tickets**: what CM.com has. Whether CM.com answers (and what is wrong when it does not), the coming and the past events, each with its ticket types, how many are sold and the price, a button to read again, and how prices are read (euros or cents).
+- **Emails**: what the site sends by itself, drawn as trigger and email. A click on an email opens a window on the left with the email as it will arrive (subject, sender, the black email itself) and its words next to it. Each can be changed (subject, heading, message, button, sender, where answers go): the login code, the welcome after a first sign-in, "You are in" after a payment, the reminder when a monthly payment fails, the note to the crew about a sale, the two about the inbox, and the invitation for a new crew member. All of them can be switched off except the login code. The sender has to be an address at the domain of `CONTACT_FROM`. Below it is the log of every email that went out, kept for 90 days, with an eye to look at the email as it was sent. A login code is masked in the log.
 - **Users and roles**: who may come in, and as what.
-- **Settings**: the welcome a new member finds in their inbox: on or off, who it is from, and the message, next to how it looks. A change counts for people who sign in for the first time after it.
 
-All emails share one look, `emailShell` in `src/data/emails.ts`: black, chalk white, the logo and the site's own typeface (both in `public/email/`). The page is `src/pages/admin/index.astro`, what it does is in `src/scripts/admin.ts`, and every change goes through `src/pages/api/admin.ts`, which checks the role for each action. The tables are in `supabase/migrations/…_modezero_admin.sql`.
+All emails share one look, `emailShell` in `src/data/emails.ts`: black, chalk white, the emblem (the Ø alone, `public/email/mode-zero-symbol.png`) and the site's own typeface. The admin itself is light, like the member dashboard; only the emails it shows are black. The page is `src/pages/admin/index.astro`, what it does is in `src/scripts/admin.ts`, and every change goes through `src/pages/api/admin.ts`, which checks the role for each action. The tables are in `supabase/migrations/…_modezero_admin.sql`.
 
 While `course.demo` is on, the "Go in" button also shows the admin, as a sample owner with made-up people. Nothing is read from or written to the database then.
 

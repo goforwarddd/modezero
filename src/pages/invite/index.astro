@@ -14,7 +14,7 @@ import { today } from '~/lib/time';
 
 export const prerender = false;
 
-const edition = await nextEvent('invite');
+const edition = await nextEvent('invite', Astro.request);
 const typed = invite.next && invite.next.date >= today().iso ? invite.next : null;
 // CM_SHOP_EMBED=1 opens the shop in a window on this page; without it the button opens the shop in a new tab
 const embed = getEnv('CM_SHOP_EMBED') === '1';

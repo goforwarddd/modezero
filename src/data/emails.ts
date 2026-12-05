@@ -30,7 +30,7 @@ export interface Shell {
 export function emailShell({ heading, body, origin, button }: Shell) {
   const name = `<span style="font-size:13px;letter-spacing:.32em;color:${CHALK}">MODE ZERO</span>`;
   const logo = origin
-    ? `<img src="${esc(origin)}/email/mode-zero.png" width="92" height="98" alt="Mode Zero" style="display:block;border:0;width:92px;height:98px;color:${CHALK};font-size:15px;letter-spacing:.2em">`
+    ? `<img src="${esc(origin)}/email/mode-zero-symbol.png" width="56" height="84" alt="Mode Zero" style="display:block;border:0;width:56px;height:84px;color:${CHALK};font-size:15px;letter-spacing:.2em">`
     : name;
   // the site's own typeface, for the mail programs that load one (Apple Mail does, Gmail falls back to the next in line)
   const face = origin ? `<style>@font-face{font-family:Jost;font-style:normal;font-weight:300 500;src:url(${esc(origin)}/email/jost.woff2) format('woff2')}</style>` : '';

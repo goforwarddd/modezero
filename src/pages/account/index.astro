@@ -73,7 +73,7 @@ const stamp = (iso?: string) => {
 // What is coming up, for the cards on the dashboard. Each is read on its own: a card that cannot
 // be filled says less, the page still comes.
 const { night } = await comingAfterworkz(Astro.request);
-const edition = await nextEvent('invite').catch(() => undefined);
+const edition = await nextEvent('invite', Astro.request).catch(() => undefined);
 const typed = invite.next && invite.next.date >= today().iso ? invite.next : null;
 const inviteDate = edition?.date ?? typed?.date;
 const invitePlace = [edition?.venue ?? typed?.venue, edition?.city ?? typed?.city].filter(Boolean).join(', ');
