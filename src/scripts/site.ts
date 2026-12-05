@@ -297,8 +297,8 @@ if (reduce) {
 // A row holds its photos several times over: one set in front, the photos themselves, and as many
 // sets behind as it takes to fill the width. It slides one set's width and starts over, which
 // nobody sees. Every other row goes the other way, each at its own slow pace.
-// A reel stands still for as long as there is a reason in `stops`: it is not on screen, the mouse
-// is on it, a photo has the keyboard focus, the viewer is open, or someone pressed pause.
+// A reel stands still for as long as there is a reason in `stops`: it is not on screen, a photo
+// has the keyboard focus, the viewer is open, or someone pressed pause.
 // `tabbing`: someone is going through the page with the Tab key. Only then does a photo that gets
 // the focus hold its reel (the browser also hands the focus back to a photo after the viewer
 // closes, and for someone with a mouse the rows should then simply carry on).
@@ -390,9 +390,7 @@ reels.forEach((reel) => {
     near.observe(reel);
   } else stop('away', false);
 
-  // the mouse on a photo: it waits
-  reel.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && stop('hover', true));
-  reel.addEventListener('pointerleave', () => stop('hover', false));
+  // (the mouse on a photo does not stop it: the photo comes a little closer and the row moves on)
   reel.addEventListener('viewing', (e) => stop('viewer', Boolean((e as CustomEvent).detail)));
 
   // pause and play

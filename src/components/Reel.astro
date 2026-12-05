@@ -2,8 +2,9 @@
 // Rows of photos across the whole width, set at an angle, that drift sideways by themselves: one
 // row to the left, the next to the right, slowly and without end. Every photo keeps its own shape.
 // A click opens it large, and from there all photos of the reel can be leafed through (the viewer
-// is in Base.astro, the behaviour in src/scripts/site.ts). The rows stand still under the mouse,
-// while a photo has the keyboard focus, and after a press on the pause button.
+// is in Base.astro, the behaviour in src/scripts/site.ts). The rows stand still while a photo has
+// the keyboard focus, while the viewer is open, and after a press on the pause button; under the
+// mouse they keep moving.
 // Without the script, or for someone who asked for less motion, the rows lie flat, stand still and
 // scroll sideways by hand.
 import { media, srcset } from '~/lib/media';
