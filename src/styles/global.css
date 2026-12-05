@@ -1681,24 +1681,84 @@ button.plain {
 /* ── The end of every page ───────────────────────────────────────────────── */
 .foot {
   position: relative;
-  padding-block: clamp(130px, 24vh, 260px) clamp(24px, 4vh, 44px);
+  padding-block: clamp(110px, 20vh, 220px) clamp(24px, 4vh, 44px);
+}
+/* the sign-off: the handwriting, and Mode Zero's own logo in white */
+.foot-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 48px 40px;
 }
 .foot-hand {
-  width: min(74vw, 460px);
+  width: min(100%, 640px);
   color: var(--chalk);
 }
 .foot-hand svg {
   width: 100%;
   height: auto;
 }
+.foot-logo {
+  flex: none;
+  display: block;
+}
+.foot-logo img {
+  display: block;
+  width: clamp(150px, 17vw, 236px);
+  height: auto;
+}
+/* the three modes once more, large */
+.foot-modes {
+  display: grid;
+  margin-top: clamp(48px, 9vh, 104px);
+  border-top: 1px solid var(--rule);
+}
+.foot-modes a {
+  display: grid;
+  gap: 0.3em;
+  padding: clamp(18px, 2.6vw, 34px) 0;
+  border-bottom: 1px solid var(--rule);
+  text-decoration: none;
+}
+.foot-mode {
+  font-size: clamp(2rem, 4.4vw, 3.9rem);
+  font-weight: 300;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  transition: transform 0.45s var(--ease);
+}
+.foot-about {
+  opacity: 0.62;
+  transition: opacity 0.3s;
+}
+.foot-modes a:hover .foot-mode {
+  transform: translateX(0.18em);
+}
+.foot-modes a:hover .foot-about {
+  opacity: 1;
+}
+@media (min-width: 800px) {
+  .foot-modes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .foot-modes a + a {
+    padding-left: clamp(20px, 2.6vw, 40px);
+    border-left: 1px solid var(--rule);
+  }
+}
 .foot-cols {
   display: grid;
   gap: 40px;
-  margin-top: clamp(48px, 9vh, 104px);
+  margin-top: clamp(40px, 7vh, 80px);
 }
 @media (min-width: 800px) {
   .foot-cols {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 0;
+  }
+  .foot-cols > div + div {
+    padding-left: clamp(20px, 2.6vw, 40px);
   }
 }
 .foot h2 {
@@ -1735,16 +1795,6 @@ button.plain {
 }
 .foot-base p {
   opacity: 0.75;
-}
-.foot-mark {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 24px;
-}
-.foot-mark svg {
-  width: 92px;
-  height: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

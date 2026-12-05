@@ -1,16 +1,40 @@
 ---
-// The end of every page: back to black, with the handwriting as a sign-off.
+// The end of every page: back to black. The handwriting as a sign-off next to Mode Zero's own logo
+// in white, the three modes once more as large links, then how to reach and follow us.
 import Hand from './Hand.astro';
-import Logo from './Logo.astro';
 import ForwardddCredit from './ForwardddCredit.astro';
+import logo from '~/assets/mode-zero-logo-white.png';
 import { site } from '~/data/site';
 
 const year = new Date().getFullYear();
+// one line under each mode
+const about: Record<string, string> = {
+  '/afterworkz/': 'Every Tuesday',
+  '/invite/': 'Four nights a year',
+  '/teaching/': 'Classes with Avi',
+};
 ---
 
 <footer class="foot" id="contact" data-light="zero">
   <div class="inner">
-    <div class="foot-hand"><Hand /></div>
+    <div class="foot-top">
+      <div class="foot-hand"><Hand /></div>
+      <a class="foot-logo" href="/" aria-label="Mode Zero, home">
+        <img src={logo.src} width={logo.width} height={logo.height} alt="" loading="lazy" decoding="async" />
+      </a>
+    </div>
+
+    <nav class="foot-modes" aria-label="The three modes">
+      {
+        site.nav.map((item) => (
+          <a href={item.href}>
+            <span class="foot-mode">{item.label}</span>
+            <span class="foot-about">{about[item.href]}</span>
+          </a>
+        ))
+      }
+    </nav>
+
     <div class="foot-cols">
       <div>
         <h2>Write to us</h2>
@@ -37,20 +61,18 @@ const year = new Date().getFullYear();
         </ul>
       </div>
       <div>
-        <h2>Pages</h2>
+        <h2>Good to know</h2>
         <ul>
-          {site.nav.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+          <li><a href="/account/">Your account</a></li>
           <li><a href="/code-of-conduct/">Code of conduct</a></li>
           <li><a href="/privacy/">Privacy</a></li>
           <li><a href="/terms/">Terms</a></li>
         </ul>
       </div>
     </div>
+
     <div class="foot-base">
-      <div class="foot-mark">
-        <Logo name="modezero" />
-        <p>© {year} Mode Zero. Event photos by {site.photoCredit}.</p>
-      </div>
+      <p>© {year} Mode Zero. Event photos by {site.photoCredit}.</p>
       <ForwardddCredit />
     </div>
   </div>
