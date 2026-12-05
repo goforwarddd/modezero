@@ -1,0 +1,204 @@
+// Member accounts: sign in with six digits sent by email. No passwords.
+//
+// The Worker makes and checks the codes itself and sends them through Resend, in the site's own
+// look. A first sign-in with an email address makes the account. Codes and sessions are kept in
+// the database as one-way fingerprints only (supabase/migrations/…_modezero_members.sql).
+//
+// Until the database is connected there are no accounts, and the login page says so.
+// For trying it out on your own machine: MEMBERS_MOCK=1 keeps everything in memory and puts the
+// code in the answer and the log. It only ever works on 127.0.0.1 or localhost.
+import { getDB, must } from './db';
+import { getEnv } from './env';
+import { layout, sendMail } from './mail';
+
+export interface Member {
+  id: string;
+  email: string;
+  name: string | null;
+  created_at: string;
+}
+
+const COOKIE = 'mz_member';
+const CODE_MINUTES = 10;
+const TRIES = 5; // wrong guesses per code
+const CODES_PER_QUARTER = 5; // codes per address per 15 minutes
+const ASKS_PER_QUARTER = 12; // code requests per visitor per 15 minutes
+const SESSION_DAYS = 30;
+
+const local = (request: Request) => ['127.0.0.1', 'localhost'].includes(new URL(request.url).hostname);
+const mocked = (request: Request) => getEnv('MEMBERS_MOCK') === '1' && local(request);
+/** Whether accounts can be used at all right now. */
+export const membersReady = (request: Request) => Boolean(getDB()) || mocked(request);
+
+const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+const fingerprint = async (text: string) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))));
+const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+const ahead = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+const visitor = (request: Request) => fingerprint(`mz-members:${new Date().toISOString().slice(0, 10)}:${request.headers.get('cf-connecting-ip') ?? 'local'}`);
+
+interface CodeRow {
+  id: number;
+  email: string;
+  code_hash: string;
+  expires_at: string;
+  tries: number;
+  sender: string;
+  created_at: string;
+}
+
+/* ── Where it is kept: the database, or memory for a try-out on your own machine ─────────────── */
+const memory = { codes: [] as CodeRow[], members: [] as Member[], sessions: new Map<string, { member: string; expires_at: string }>() };
+
+const store = (request: Request) => {
+  const db = getDB();
+  if (!db || mocked(request)) {
+    return {
+      async asked(field: 'email' | 'sender', value: string) {
+        return memory.codes.filter((c) => c[field] === value && c.created_at >= ago(15)).length;
+      },
+      async saveCode(row: Omit<CodeRow, 'id' | 'tries' | 'created_at'>) {
+        memory.codes.push({ ...row, id: memory.codes.length + 1, tries: 0, created_at: new Date().toISOString() });
+      },
+      async latestCode(email: string) {
+        return memory.codes.filter((c) => c.email === email).at(-1);
+      },
+      async countTry(row: CodeRow) {
+        row.tries += 1;
+      },
+      async dropCodes(email: string) {
+        memory.codes = memory.codes.filter((c) => c.email !== email);
+      },
+      async member(email: string) {
+        let m = memory.members.find((x) => x.email === email);
+        if (!m) memory.members.push((m = { id: crypto.randomUUID(), email, name: null, created_at: new Date().toISOString() }));
+        return m;
+      },
+      async saveSession(token_hash: string, member: string, expires_at: string) {
+        memory.sessions.set(token_hash, { member, expires_at });
+      },
+      async bySession(token_hash: string) {
+        const s = memory.sessions.get(token_hash);
+        return s && s.expires_at > new Date().toISOString() ? memory.members.find((m) => m.id === s.member) : undefined;
+      },
+      async dropSession(token_hash: string) {
+        memory.sessions.delete(token_hash);
+      },
+    };
+  }
+  return {
+    async asked(field: 'email' | 'sender', value: string) {
+      const res = await db.from('member_codes').select('id', { count: 'exact', head: true }).eq(field, value).gte('created_at', ago(15));
+      if (res.error) throw new Error(res.error.message);
+      return res.count ?? 0;
+    },
+    async saveCode(row: Omit<CodeRow, 'id' | 'tries' | 'created_at'>) {
+      must(await db.from('member_codes').insert(row));
+    },
+    async latestCode(email: string) {
+      return must(await db.from('member_codes').select('*').eq('email', email).order('created_at', { ascending: false }).limit(1).maybeSingle()) as CodeRow | null;
+    },
+    async countTry(row: CodeRow) {
+      must(await db.from('member_codes').update({ tries: row.tries + 1 }).eq('id', row.id));
+    },
+    async dropCodes(email: string) {
+      must(await db.from('member_codes').delete().eq('email', email));
+    },
+    async member(email: string) {
+      return must(await db.from('members').upsert({ email, last_login: new Date().toISOString() }, { onConflict: 'email' }).select('id, email, name, created_at').single()) as Member;
+    },
+    async saveSession(token_hash: string, member: string, expires_at: string) {
+      must(await db.from('member_sessions').insert({ token_hash, member_id: member, expires_at }));
+    },
+    async bySession(token_hash: string) {
+      const row = must(
+        await db.from('member_sessions').select('expires_at, members(id, email, name, created_at)').eq('token_hash', token_hash).maybeSingle(),
+      ) as { expires_at: string; members: Member | Member[] | null } | null;
+      if (!row || row.expires_at <= new Date().toISOString()) return undefined;
+      return (Array.isArray(row.members) ? row.members[0] : row.members) ?? undefined;
+    },
+    async dropSession(token_hash: string) {
+      must(await db.from('member_sessions').delete().eq('token_hash', token_hash));
+    },
+  };
+};
+
+/* ── Step one: send the code ─────────────────────────────────────────────────────────────────── */
+export type Answer = { ok: boolean; message: string; status?: number; code?: string };
+
+export async function sendCode(request: Request, email: string): Promise<Answer> {
+  if (!membersReady(request)) return { ok: false, status: 503, message: 'Accounts are not open yet. They open together with the online course.' };
+  const s = store(request);
+  const sender = await visitor(request);
+  if ((await s.asked('email', email)) >= CODES_PER_QUARTER || (await s.asked('sender', sender)) >= ASKS_PER_QUARTER)
+    return { ok: false, status: 429, message: 'That is a lot of codes. Please wait a quarter of an hour and try again.' };
+
+  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+  await s.saveCode({ email, code_hash: await fingerprint(`${email}:${code}`), expires_at: ahead(CODE_MINUTES), sender });
+
+  if (mocked(request)) {
+    console.log(`[members] try-out code for ${email}: ${code}`);
+    return { ok: true, message: 'Your code is on its way.', code };
+  }
+  const sent = await sendMail(
+    {
+      to: [email],
+      subject: `${code} is your code for Mode Zero`,
+      text: `Your code for Mode Zero is ${code}\n\nType it on the page where you asked for it. It works once, for ${CODE_MINUTES} minutes.\nDid you not ask for this? Then you can leave this email alone.\n\nmodezero.nl`,
+      html: layout(
+        'Come in',
+        `<p style="margin:0 0 18px">Your code for Mode Zero:</p>
+<p style="margin:0 0 22px;font-size:40px;letter-spacing:.24em;font-weight:300">${code}</p>
+<p style="margin:0 0 10px">Type it on the page where you asked for it. It works once, for ${CODE_MINUTES} minutes.</p>
+<p style="margin:0;color:#8d8a84">Did you not ask for this? Then you can leave this email alone.</p>`,
+      ),
+    },
+    'member code',
+  );
+  if (!sent) return { ok: false, status: 502, message: 'We could not send the email. Please try again in a moment.' };
+  return { ok: true, message: 'Your code is on its way.' };
+}
+
+/* ── Step two: check the code and open a session ─────────────────────────────────────────────── */
+export async function checkCode(request: Request, email: string, code: string): Promise<Answer & { cookie?: string }> {
+  if (!membersReady(request)) return { ok: false, status: 503, message: 'Accounts are not open yet.' };
+  const s = store(request);
+  const row = await s.latestCode(email);
+  const stale = { ok: false, status: 400, message: 'That code no longer works. Ask for a new one.' };
+  if (!row || row.expires_at <= new Date().toISOString() || row.tries >= TRIES) return stale;
+  if (row.code_hash !== (await fingerprint(`${email}:${code}`))) {
+    await s.countTry(row);
+    return row.tries + 1 >= TRIES ? stale : { ok: false, status: 400, message: 'Those are not the right digits. Have another look.' };
+  }
+  await s.dropCodes(email);
+  const member = await s.member(email);
+  const token = hex(crypto.getRandomValues(new Uint8Array(32)));
+  await s.saveSession(await fingerprint(token), member.id, ahead(SESSION_DAYS * 24 * 60));
+  const secure = local(request) ? '' : ' Secure;';
+  return { ok: true, message: 'Welcome in.', cookie: `${COOKIE}=${token}; Path=/; HttpOnly;${secure} SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}` };
+}
+
+const tokenOf = (request: Request) => (request.headers.get('cookie') ?? '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([0-9a-f]{64})`))?.[1];
+
+/** The member who is signed in on this request, if any. */
+export async function memberOf(request: Request): Promise<Member | undefined> {
+  const token = tokenOf(request);
+  if (!token || !membersReady(request)) return undefined;
+  try {
+    return await store(request).bySession(await fingerprint(token));
+  } catch (err) {
+    console.error('member session', err);
+    return undefined;
+  }
+}
+
+/** Ends the session; returns the header that clears the cookie. */
+export async function signOut(request: Request) {
+  const token = tokenOf(request);
+  if (token && membersReady(request)) await store(request).dropSession(await fingerprint(token)).catch((err) => console.error('sign out', err));
+  return `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
+}
+
+export const cleanEmail = (value: unknown) => {
+  const email = String(value ?? '').trim().toLowerCase().slice(0, 200);
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : undefined;
+};

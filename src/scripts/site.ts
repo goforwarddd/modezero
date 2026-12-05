@@ -634,6 +634,89 @@ $$<HTMLFormElement>('form[data-form]').forEach((form) => {
   });
 });
 
+/* ── Log in: an email address, then six digits ─────────────────────────────────────────────── */
+$$('[data-login]').forEach((box) => {
+  const first = $<HTMLFormElement>('[data-login-email]', box);
+  const second = $<HTMLFormElement>('[data-login-code]', box);
+  if (!first || !second) return;
+  const emailIn = first.elements.namedItem('email') as HTMLInputElement;
+  const emailKept = second.elements.namedItem('email') as HTMLInputElement;
+  const codeIn = second.elements.namedItem('code') as HTMLInputElement;
+  const circle = $('.code-box .mark', second);
+  const say = (form: HTMLFormElement, text: string, bad = false) => {
+    const status = $('[data-status]', form);
+    if (!status) return;
+    status.textContent = text;
+    status.classList.toggle('bad', bad);
+  };
+  const busy = (form: HTMLFormElement, on: boolean) => $$<HTMLButtonElement>('button', form).forEach((b) => (b.disabled = on));
+  const post = async (form: HTMLFormElement, body: FormData) => {
+    const res = await fetch(form.action, { method: 'POST', body, headers: { accept: 'application/json' } });
+    return (await res.json()) as { ok: boolean; message: string; to?: string; code?: string };
+  };
+  const show = (step: 'email' | 'code') => {
+    box.dataset.step = step;
+    (step === 'code' ? codeIn : emailIn).focus();
+  };
+
+  async function ask(form: HTMLFormElement) {
+    busy(form, true);
+    say(form, 'Sending');
+    try {
+      const body = new FormData();
+      body.set('email', emailIn.value);
+      const answer = await post(first!, body);
+      if (!answer.ok) return say(form, answer.message, true);
+      emailKept.value = emailIn.value.trim();
+      const to = $('[data-login-to]', second!);
+      if (to) to.textContent = emailKept.value;
+      codeIn.value = '';
+      say(first!, '');
+      // on your own machine the try-out code comes back with the answer
+      say(second!, answer.code ? `Try-out: your code is ${answer.code}` : form === second ? 'A new code is on its way.' : '');
+      show('code');
+    } catch {
+      say(form, 'That did not work. Check your connection and try again.', true);
+    } finally {
+      busy(form, false);
+    }
+  }
+
+  first.addEventListener('submit', (e) => {
+    e.preventDefault();
+    ask(first);
+  });
+  $('[data-login-again]', second)?.addEventListener('click', () => ask(second));
+  $('[data-login-back]', second)?.addEventListener('click', () => show('email'));
+
+  second.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    busy(second, true);
+    say(second, 'Checking');
+    circle?.classList.add('on');
+    try {
+      const answer = await post(second, new FormData(second));
+      if (answer.ok && answer.to) {
+        say(second, answer.message);
+        location.assign(answer.to);
+        return;
+      }
+      say(second, answer.message, true);
+    } catch {
+      say(second, 'That did not work. Check your connection and try again.', true);
+    }
+    circle?.classList.remove('on');
+    busy(second, false);
+    codeIn.select();
+  });
+  // digits only, and six of them send themselves
+  codeIn.addEventListener('input', () => {
+    codeIn.value = codeIn.value.replace(/\D/g, '').slice(0, 6);
+    if (codeIn.value.length === 6) second.requestSubmit();
+  });
+  if (box.dataset.step === 'code') codeIn.focus();
+});
+
 /* ── Start ─────────────────────────────────────────────────────────────────────────────────── */
 measure();
 frame();

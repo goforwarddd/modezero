@@ -1,0 +1,48 @@
+---
+// The member's own page. For now it holds the account and the place where the classes will be;
+// buying and watching classes come with the online course.
+import Base from '~/layouts/Base.astro';
+import { memberOf } from '~/lib/members';
+
+export const prerender = false;
+
+const member = await memberOf(Astro.request);
+if (!member) return Astro.redirect('/login/', 302);
+const since = new Date(member.created_at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+---
+
+<Base title="Your account | Mode Zero" description="Your Mode Zero account." light="dou" noindex>
+  <section class="mode account">
+    <div class="inner">
+      <h1 class="big">Good to see you</h1>
+      <p class="copy lead">You are signed in as {member.email}.</p>
+
+      <div class="account-grid">
+        <section class="account-part" aria-labelledby="ac-classes">
+          <h2 class="mid" id="ac-classes">Your classes</h2>
+          <p class="copy">
+            Nothing here yet. Avi is filming his online course, and when it opens your classes live on this page. You hear from us
+            first, at the address you signed in with.
+          </p>
+          <p class="links">
+            <a href="/teaching/#course">What the course will be</a>
+            <a href="/teaching/#book">Book Avi for a class</a>
+          </p>
+        </section>
+
+        <section class="account-part" aria-labelledby="ac-you">
+          <h2 class="mid" id="ac-you">Your account</h2>
+          <dl class="facts">
+            <dt>Email</dt>
+            <dd>{member.email}</dd>
+            <dt>Member since</dt>
+            <dd>{since}</dd>
+          </dl>
+          <form method="post" action="/api/logout/">
+            <button class="plain" type="submit">Log out</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </section>
+</Base>

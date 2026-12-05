@@ -1,0 +1,80 @@
+---
+// Signing in: an email address, then six digits from the email. The same two steps make a new
+// account, so there is no separate sign-up. It works without JavaScript too (the endpoints then
+// send the visitor back here with ?sent=1 or ?error=…).
+import Base from '~/layouts/Base.astro';
+import Img from '~/components/Img.astro';
+import Mark from '~/components/Mark.astro';
+import { cleanEmail, memberOf, membersReady } from '~/lib/members';
+
+export const prerender = false;
+
+if (await memberOf(Astro.request)) return Astro.redirect('/account/', 302);
+
+const q = Astro.url.searchParams;
+const email = cleanEmail(q.get('email')) ?? '';
+const sent = q.get('sent') === '1' && Boolean(email);
+const error = (q.get('error') ?? '').slice(0, 200);
+const open = membersReady(Astro.request);
+---
+
+<Base title="Log in | Mode Zero" description="Log in to your Mode Zero account for Avi's classes." light="dou" noindex>
+  <section class="mode login">
+    <div class="inner cols login-cols">
+      <div class="text">
+        <h1 class="big come-in" data-mark>
+          <span>Come in</span>
+          <Mark kind="underline" />
+        </h1>
+        <p class="copy lead">
+          Your classes with Avi are inside. Type your email and we send you six digits. There is no password to remember.
+        </p>
+
+        <div class="login-steps" data-login data-step={sent ? 'code' : 'email'}>
+          <form class="form login-email" method="post" action="/api/login/start/" data-login-email>
+            <div class="field">
+              <label for="li-email">Email</label>
+              <input id="li-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="200" value={email} />
+            </div>
+            <p class="actions">
+              <button class="btn" type="submit">Send me a code</button>
+            </p>
+            <p class:list={['form-status', { bad: !sent && (error || !open) }]} role="status" data-status>
+              {!sent && (error || (!open && 'Accounts open together with the online course. Until then this page is a look ahead.'))}
+            </p>
+          </form>
+
+          <form class="form login-code" method="post" action="/api/login/check/" data-login-code>
+            <input type="hidden" name="email" value={email} />
+            <p class="copy">
+              We sent six digits to <strong data-login-to>{email || 'your email'}</strong>. They work once, for ten minutes.
+            </p>
+            <div class="field code-field">
+              <label for="li-code">Your code</label>
+              <span class="code-box">
+                <input id="li-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-describedby="li-code-status" />
+                <Mark kind="circle" />
+              </span>
+            </div>
+            <p class="actions">
+              <button class="btn" type="submit">Come in</button>
+            </p>
+            <p class:list={['form-status', { bad: sent && error }]} role="status" id="li-code-status" data-status>{sent && error}</p>
+            <p class="links login-more">
+              <button type="button" class="plain" data-login-again>Send a new code</button>
+              <button type="button" class="plain" data-login-back>Use another email</button>
+            </p>
+          </form>
+        </div>
+
+        <p class="copy login-note">
+          New here? The same six digits make your account. What we keep and why is on the <a href="/privacy/">privacy page</a>.
+        </p>
+      </div>
+
+      <div class="hero-portrait login-portrait">
+        <Img class="portrait fade" mediaKey="avi/7553" alt="Avi in a dark suit, straightening his cuff" sizes="(min-width:900px) 34vw, 70vw" eager />
+      </div>
+    </div>
+  </section>
+</Base>

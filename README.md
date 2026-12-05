@@ -23,6 +23,8 @@ npm run dev
 
 With `CM_MOCK=1` in `.dev.vars` the Invite page shows one sample edition, so the ticket block can be seen without a CM.com token. That sample never shows on the live site.
 
+With `MEMBERS_MOCK=1` the login works without a database: accounts live in memory and the six digits show on the login page and in the log instead of being emailed. It only works on `127.0.0.1` or `localhost` (`npx wrangler dev --var MEMBERS_MOCK:1` after a build, or `.dev.vars` with `npm run dev`).
+
 `npm run build` makes the site, `npm run check` checks the types.
 
 ## Change the content
@@ -66,7 +68,7 @@ Plain settings are in `wrangler.jsonc`. Secrets go in Cloudflare (Worker → Set
 | `CM_SHOP_EMBED` | variable | `1` opens the shop in a window on the page instead of a new tab. Test with a real shop first. |
 | `CM_WEBHOOK_KEY` | secret | A long random word. Makes the webhook below work. |
 | `RESEND_API_KEY` | secret | Sends the booking and waiting-list emails. |
-| `SUPABASE_URL` | variable | Optional: keeps booking requests and the waiting list in a database. |
+| `SUPABASE_URL` | variable | Keeps booking requests and the waiting list in a database, and is needed for member accounts (the login). |
 | `SUPABASE_SECRET_KEY` | secret | Optional, goes with `SUPABASE_URL`. |
 
 ### CM.com
@@ -83,7 +85,7 @@ Verify `modezero.nl` in Resend so mail can be sent from `website@modezero.nl`. B
 
 ### Database (optional)
 
-Create a Supabase project for Mode Zero, run `supabase/migrations/`, and add `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Requests are then saved as well as emailed.
+Create a Supabase project for Mode Zero, run `supabase/migrations/`, and add `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Requests are then saved as well as emailed. The same step opens the accounts: the person icon in the bar leads to `/login/` (an email address, then six digits by email, sent through Resend; a first sign-in makes the account) and on to `/account/`. Until the database is connected the login page says that accounts are not open yet. How it works is at the top of `src/lib/members.ts`: codes last 10 minutes and five tries, sessions 30 days, and only fingerprints of codes and sessions are stored. `RESEND_API_KEY` must be set too, or no code can be sent.
 
 ## Go live
 

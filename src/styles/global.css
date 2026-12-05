@@ -241,6 +241,35 @@ a {
 #bar nav a[aria-current] {
   text-decoration: underline;
 }
+/* the way in to your own account: a person, drawn like the chalk marks */
+#bar nav {
+  align-items: center;
+}
+#bar nav .me {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 -10px 0 -6px;
+  padding: 0;
+  border-radius: 50%;
+}
+.me svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.3s var(--ease);
+}
+.me:hover svg {
+  transform: translateY(-1.5px);
+}
+.me[aria-current] svg {
+  stroke-width: 2.1;
+}
 /* on the home page the bar waits for the handwriting */
 .home #bar {
   opacity: 0;
@@ -864,6 +893,116 @@ button.plain {
   width: 100%;
   height: 300px;
   border: 0;
+}
+
+/* ── Log in and your account ─────────────────────────────────────────────── */
+.login .inner,
+.account .inner {
+  padding-top: clamp(104px, 14vh, 160px);
+}
+.login .inner {
+  padding-bottom: 0;
+}
+.login-cols {
+  align-items: center;
+  min-height: calc(100svh - clamp(104px, 14vh, 160px));
+}
+.login-cols .text {
+  padding-bottom: clamp(40px, 8vh, 90px);
+}
+.come-in {
+  position: relative;
+  display: inline-block;
+  margin-bottom: 0.32em;
+  padding-bottom: 0.12em;
+}
+.come-in .mark {
+  left: -1%;
+  bottom: -0.02em;
+  width: 103%;
+  height: 0.16em;
+}
+.login-steps {
+  max-width: 30em;
+  margin-top: 0.6em;
+}
+/* one step shows at a time */
+.login-steps[data-step='email'] .login-code,
+.login-steps[data-step='code'] .login-email {
+  display: none;
+}
+.login-code .copy {
+  margin-top: 1.4em;
+}
+/* six digits on six strokes; the chalk circle closes around them while they are checked */
+.code-box {
+  position: relative;
+  display: inline-block;
+  margin-top: 0.3em;
+}
+.field .code-box input[type='text'] {
+  width: 9.4ch;
+  box-sizing: content-box;
+  padding: 0.16em 0 0.2em 0.26ch;
+  border: 0;
+  background: repeating-linear-gradient(to right, var(--fg) 0 1.14ch, transparent 1.14ch 1.6ch) left bottom / 9.14ch 2px no-repeat;
+  font-size: clamp(2rem, 4.4vw, 3rem);
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.6ch;
+  line-height: 1.2;
+  caret-color: var(--fg);
+}
+.field .code-box input[type='text']:focus-visible {
+  outline: 0;
+  background-size: 9.14ch 3px;
+}
+.code-box .mark {
+  left: -11%;
+  top: -24%;
+  width: 122%;
+  height: 152%;
+}
+.code-box .mark path {
+  transition-duration: 1.1s;
+}
+.login-more {
+  margin-top: 1.2em;
+  font-size: 0.98rem;
+}
+.login-note {
+  max-width: 30em;
+  margin-top: 2.4em;
+  font-size: 0.98rem;
+  opacity: 0.78;
+}
+.login-portrait {
+  align-self: end;
+}
+@media (max-width: 899px) {
+  .login-portrait {
+    display: none;
+  }
+}
+.account-grid {
+  display: grid;
+  gap: clamp(36px, 6vw, 90px);
+  margin-top: clamp(40px, 7vw, 90px);
+}
+@media (min-width: 900px) {
+  .account-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+.account-part {
+  padding-top: 1.4em;
+  border-top: 1px solid var(--rule);
+}
+.account-part .mid {
+  margin-bottom: 0.5em;
+}
+.account-part form {
+  margin-top: 1.6em;
 }
 
 /* ── Ten years ───────────────────────────────────────────────────────────── */
