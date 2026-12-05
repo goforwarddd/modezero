@@ -724,6 +724,87 @@ $$('[data-login]').forEach((box) => {
   if (box.dataset.step === 'code') codeIn.focus();
 });
 
+/* ── The member dashboard: four parts, one at a time ───────────────────────────────────────── */
+$$('[data-dash]').forEach((dash) => {
+  const links = $$<HTMLAnchorElement>('[data-tab-link]', dash);
+  const names = links.map((a) => a.dataset.tabLink!);
+  const show = (tab: string, jump = true) => {
+    if (!names.includes(tab)) tab = names[0];
+    dash.dataset.tab = tab;
+    links.forEach((a) => (a.dataset.tabLink === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    if (jump) scrollTo(0, 0);
+  };
+  dash.classList.add('tabs');
+  show(location.hash.slice(1), false);
+  addEventListener('hashchange', () => show(location.hash.slice(1)));
+  // every link to a part (the menu, an unlock button, the picture on top) switches without a jump down the page
+  dash.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+    const tab = a?.getAttribute('href')?.slice(1);
+    if (!tab || !names.includes(tab)) return;
+    e.preventDefault();
+    history.replaceState(null, '', `#${tab}`);
+    show(tab);
+  });
+
+  // buying: Stripe is not connected yet, so the buttons say so
+  const bought = $('[data-buy-status]', dash);
+  $$('[data-buy]', dash).forEach((b) =>
+    b.addEventListener('click', () => {
+      if (bought) bought.textContent = 'Paying opens soon. Nothing has been charged.';
+    }),
+  );
+
+  // the picture: cut to a square of at most 256 pixels here in the browser, then saved with the form
+  const form = $<HTMLFormElement>('[data-profile]', dash);
+  const file = $<HTMLInputElement>('[data-avatar-file]', dash);
+  const kept = form?.elements.namedItem('avatar') as HTMLInputElement | null;
+  const paint = (src: string) =>
+    $$('[data-avatar]', dash).forEach((el) => {
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = '';
+      el.replaceChildren(img);
+    });
+  file?.addEventListener('change', () => {
+    const picked = file.files?.[0];
+    if (!picked || !kept) return;
+    const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const size = Math.min(256, side);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      canvas.getContext('2d')?.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+      kept.value = canvas.toDataURL('image/jpeg', 0.82);
+      kept.disabled = false;
+      paint(kept.value);
+      URL.revokeObjectURL(img.src);
+    };
+    img.src = URL.createObjectURL(picked);
+  });
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const status = $('[data-status]', form);
+    const say = (text: string, bad = false) => {
+      if (!status) return;
+      status.textContent = text;
+      status.classList.toggle('bad', bad);
+    };
+    say('Saving');
+    try {
+      const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { accept: 'application/json' } });
+      const answer = (await res.json()) as { ok: boolean; message: string };
+      say(answer.message, !answer.ok);
+      const typed = (form.elements.namedItem('name') as HTMLInputElement).value.trim();
+      const shown = $('[data-me-name]', dash);
+      if (answer.ok && shown) shown.textContent = typed || 'Your name';
+    } catch {
+      say('Saving did not work. Check your connection and try again.', true);
+    }
+  });
+});
+
 /* ── Start ─────────────────────────────────────────────────────────────────────────────────── */
 measure();
 frame();

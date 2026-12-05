@@ -28,9 +28,10 @@ export const course = {
     { part: 'Module 3', lessons: ['Grounding: feet, knees, the floor', 'The basic counting'] },
     { part: 'Dictionary', lessons: ['Box breath', 'Reset step', 'Croissant'] },
   ],
-  // Planned prices. They only show on the site when `showPrices` is true.
+  // What can be bought, in euros. Paying itself (Stripe) is not connected yet.
+  // The course: all lessons, paid once. The membership: new lessons as they are filmed and the chat with Avi, per month.
+  once: 200,
+  monthly: 45,
+  // Whether the prices also show on the public Teaching page.
   showPrices: false,
-  monthly: 24.95,
-  yearly: 199,
-  trialDays: 10,
 };

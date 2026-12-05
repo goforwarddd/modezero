@@ -15,10 +15,15 @@ export interface Member {
   id: string;
   email: string;
   name: string | null;
+  /** A small square picture as a data address (made in the browser, at most 256 pixels wide). */
+  avatar: string | null;
   created_at: string;
+  /** True for the sample member behind the "Go in" button: looks signed in, saves nothing. */
+  demo?: boolean;
 }
 
 const COOKIE = 'mz_member';
+const DEMO_COOKIE = 'mz_demo';
 const CODE_MINUTES = 10;
 const TRIES = 5; // wrong guesses per code
 const CODES_PER_QUARTER = 5; // codes per address per 15 minutes
@@ -70,8 +75,11 @@ const store = (request: Request) => {
       },
       async member(email: string) {
         let m = memory.members.find((x) => x.email === email);
-        if (!m) memory.members.push((m = { id: crypto.randomUUID(), email, name: null, created_at: new Date().toISOString() }));
+        if (!m) memory.members.push((m = { id: crypto.randomUUID(), email, name: null, avatar: null, created_at: new Date().toISOString() }));
         return m;
+      },
+      async saveProfile(id: string, changes: { name?: string | null; avatar?: string | null }) {
+        Object.assign(memory.members.find((x) => x.id === id) ?? {}, changes);
       },
       async saveSession(token_hash: string, member: string, expires_at: string) {
         memory.sessions.set(token_hash, { member, expires_at });
@@ -104,14 +112,17 @@ const store = (request: Request) => {
       must(await db.from('member_codes').delete().eq('email', email));
     },
     async member(email: string) {
-      return must(await db.from('members').upsert({ email, last_login: new Date().toISOString() }, { onConflict: 'email' }).select('id, email, name, created_at').single()) as Member;
+      return must(await db.from('members').upsert({ email, last_login: new Date().toISOString() }, { onConflict: 'email' }).select('id, email, name, avatar, created_at').single()) as Member;
+    },
+    async saveProfile(id: string, changes: { name?: string | null; avatar?: string | null }) {
+      must(await db.from('members').update(changes).eq('id', id));
     },
     async saveSession(token_hash: string, member: string, expires_at: string) {
       must(await db.from('member_sessions').insert({ token_hash, member_id: member, expires_at }));
     },
     async bySession(token_hash: string) {
       const row = must(
-        await db.from('member_sessions').select('expires_at, members(id, email, name, created_at)').eq('token_hash', token_hash).maybeSingle(),
+        await db.from('member_sessions').select('expires_at, members(id, email, name, avatar, created_at)').eq('token_hash', token_hash).maybeSingle(),
       ) as { expires_at: string; members: Member | Member[] | null } | null;
       if (!row || row.expires_at <= new Date().toISOString()) return undefined;
       return (Array.isArray(row.members) ? row.members[0] : row.members) ?? undefined;
@@ -191,11 +202,36 @@ export async function memberOf(request: Request): Promise<Member | undefined> {
   }
 }
 
+/* ── The demo member: for showing the dashboard around without an account ───────────────────── */
+const SAMPLE: Member = { id: 'demo', email: 'you@example.com', name: 'Alex Dancer', avatar: null, created_at: '2026-12-01T12:00:00Z', demo: true };
+export const demoCookie = `${DEMO_COOKIE}=1; Path=/; HttpOnly; SameSite=Lax`;
+
+/** Who is looking at the dashboard: the member who is signed in, or the sample member when the demo is on. */
+export async function viewerOf(request: Request, demoAllowed: boolean): Promise<Member | undefined> {
+  const member = await memberOf(request);
+  if (member) return member;
+  return demoAllowed && new RegExp(`(?:^|;\\s*)${DEMO_COOKIE}=1`).test(request.headers.get('cookie') ?? '') ? SAMPLE : undefined;
+}
+
+/** Saves a member's own name and picture. */
+export async function saveProfile(request: Request, member: Member, input: { name?: string; avatar?: string }): Promise<Answer> {
+  if (member.demo) return { ok: false, status: 403, message: 'This is the demo. Make your own account to save your details.' };
+  const changes: { name?: string | null; avatar?: string | null } = {};
+  if (input.name !== undefined) changes.name = input.name.trim().slice(0, 80) || null;
+  if (input.avatar !== undefined) {
+    if (input.avatar === '') changes.avatar = null;
+    else if (/^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(input.avatar) && input.avatar.length <= 90_000) changes.avatar = input.avatar;
+    else return { ok: false, status: 400, message: 'That picture could not be used. Try another one.' };
+  }
+  await store(request).saveProfile(member.id, changes);
+  return { ok: true, message: 'Saved.' };
+}
+
 /** Ends the session; returns the header that clears the cookie. */
 export async function signOut(request: Request) {
   const token = tokenOf(request);
   if (token && membersReady(request)) await store(request).dropSession(await fingerprint(token)).catch((err) => console.error('sign out', err));
-  return `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
+  return [`${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`, `${DEMO_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`];
 }
 
 export const cleanEmail = (value: unknown) => {

@@ -46,7 +46,7 @@ const open = membersReady(Astro.request);
                   <p class="actions">
                     <button class="btn" type="submit">Send me a code</button>
                     {course.demo && (
-                      <a class="btn line" href="/account/?demo=1">
+                      <a class="btn line" href="/api/login/demo/">
                         Go in
                       </a>
                     )}

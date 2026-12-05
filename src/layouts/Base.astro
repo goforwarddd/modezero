@@ -23,6 +23,8 @@ interface Props {
   noindex?: boolean;
   /** The home page keeps the bar hidden until the handwriting has been written. */
   home?: boolean;
+  /** A full-screen page of its own (the member dashboard): no bar and no footer around it. */
+  app?: boolean;
 }
 
 const {
@@ -35,6 +37,7 @@ const {
   schema = [],
   noindex = false,
   home = false,
+  app = false,
 } = Astro.props;
 
 const canonical = new URL(path.endsWith('/') ? path : `${path}/`, site.url).toString();
@@ -83,14 +86,14 @@ const onLight = isLight(LIGHTS[light][0]);
     </noscript>
     <slot name="head" />
   </head>
-  <body class:list={{ home }} data-page-light={light}>
+  <body class:list={{ home, 'is-app': app }} data-page-light={light}>
     <a class="skip" href="#main">Skip to content</a>
     <div id="light" aria-hidden="true"></div>
-    <Header />
+    {!app && <Header />}
     <main id="main">
       <slot />
     </main>
-    <Footer />
+    {!app && <Footer />}
 
     <dialog class="lightbox" id="lightbox" aria-label="Photo">
       <figure>

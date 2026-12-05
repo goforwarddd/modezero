@@ -1,108 +1,209 @@
 ---
-// The member's own page, the dashboard. It shows the courses, lesson by lesson. Everyone who is
-// signed in can see what is inside; a lesson only opens for someone who has paid for access.
-// Paying is not built yet, so for now every lesson is locked for everyone.
+// The member's dashboard: a full-screen page of its own, with a menu on the left (on a phone: four
+// icons along the bottom, like an app). Four parts on one page, switched without loading:
+//   Lessons        every lesson as a tile with the lights off: locked until it is paid for
+//   Connect        the chat with Avi, locked until the membership
+//   Subscription   what can be bought: the course once, and the membership per month
+//   Account        name, picture, log out
+// Paying (Stripe) is not connected yet, so nothing unlocks and the buy buttons only say so.
 //
-// While `course.demo` is true (src/data/teaching.ts), /account/?demo=1 shows this page without an
-// account, for showing the site around.
+// The "Go in" button on the login page shows this page as a sample member (see src/lib/members.ts).
 import Base from '~/layouts/Base.astro';
+import Img from '~/components/Img.astro';
+import Symbol from '~/components/Symbol.astro';
 import { course } from '~/data/teaching';
-import { memberOf } from '~/lib/members';
+import { viewerOf } from '~/lib/members';
 
 export const prerender = false;
 
 if (!course.signIn) return Astro.redirect('/courses/', 302);
-const member = await memberOf(Astro.request);
-const demo = !member && course.demo && Astro.url.searchParams.has('demo');
-if (!member && !demo) return Astro.redirect('/login/', 302);
+const member = await viewerOf(Astro.request, course.demo);
+if (!member) return Astro.redirect('/login/', 302);
 
-const since = member ? new Date(member.created_at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : '';
-const price = (n: number) => new Intl.NumberFormat('en-NL', { style: 'currency', currency: 'EUR' }).format(n);
-const lessons = course.inside.reduce((sum, part) => sum + part.lessons.length, 0);
+const name = (member.name ?? '').trim();
+const first = name.split(/\s+/)[0];
+const initials = (name || member.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+const since = new Date(member.created_at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+const euro = (n: number) => `€${n}`;
+const count = course.inside.reduce((sum, part) => sum + part.lessons.length, 0);
+const parts = course.inside.map((p) => p.part);
+const partsLine = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
+
+const tabs = [
+  { id: 'lessons', label: 'Lessons', icon: 'M8.5 5.8v12.4l9.8-6.2z' },
+  { id: 'connect', label: 'Avi', long: 'Connect with Avi', icon: 'M5 6.5h14v9.5h-8.5l-4 3.5v-3.5H5z' },
+  { id: 'subscription', label: 'Subscription', icon: 'M12 4.6l2.2 4.7 5.1.7-3.7 3.6.9 5.1-4.5-2.4-4.5 2.4.9-5.1L4.7 10l5.1-.7z' },
+  { id: 'account', label: 'Account', icon: 'M12.1 12.3c2.3-.1 4-1.9 3.9-4.3-.1-2.3-1.8-4.1-4.1-4-2.3.1-3.9 2-3.8 4.3.1 2.3 1.8 4.1 4 4ZM4.3 20.3c.5-3.4 3.6-5.5 7.7-5.5 4 0 7.200 2 7.800 5.400' },
+];
+const LOCK = 'M6.2 10.8h11.6v8.9H6.2zM8.6 10.6V7.9c0-2 1.500-3.500 3.400-3.500s3.400 1.500 3.400 3.500v2.700';
 let n = 0;
 ---
 
-<Base title="Your account | Mode Zero" description="Your Mode Zero account." light="dou" noindex>
-  <section class="mode account">
-    <div class="inner">
-      <h1 class="big">{member ? 'Good to see you' : 'Have a look around'}</h1>
-      <p class="copy lead">
-        {member ? `You are signed in as ${member.email}.` : 'This is the dashboard as a member sees it. You are looking around without an account.'}
-      </p>
+<Base title="Your dashboard | Mode Zero" description="Your Mode Zero dashboard." light="dou" noindex app>
+  <div class="dash" data-dash data-tab="lessons">
+    <aside class="dash-side">
+      <a class="dash-logo" href="/" aria-label="Mode Zero, back to the site">
+        <Symbol live class="symbol" />
+      </a>
+      <nav class="dash-nav" aria-label="Dashboard">
+        {
+          tabs.map((t) => (
+            <a href={`#${t.id}`} data-tab-link={t.id}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d={t.icon} />
+              </svg>
+              <span class="long">{t.long ?? t.label}</span>
+              <span class="short">{t.label}</span>
+            </a>
+          ))
+        }
+      </nav>
+      <div class="dash-me">
+        <span class="avatar" data-avatar>
+          {member.avatar ? <img src={member.avatar} alt="" /> : initials}
+        </span>
+        <span class="dash-who">
+          <strong data-me-name>{name || 'Your name'}</strong>
+          <span>{member.email}</span>
+        </span>
+      </div>
+    </aside>
 
-      <section class="account-part" aria-labelledby="ac-courses">
-        <div class="account-head">
-          <div>
-            <h2 class="mid" id="ac-courses">The courses</h2>
-            <p class="copy">
-              Douceur, lesson by lesson. You can see what is inside: {lessons} lessons so far, and more as Avi films them. A lesson opens
-              once you have paid for access.
-            </p>
-          </div>
-          <div class="access">
-            <h3 class="sub">Get access</h3>
-            {
-              course.showPrices && (
-                <p class="copy">
-                  {price(course.monthly)} a month or {price(course.yearly)} a year.
-                </p>
-              )
-            }
-            <p class="copy">Paying opens soon. You do it right here, and the lessons unlock at once.</p>
-            <button class="btn" type="button" disabled>Get access</button>
-          </div>
-        </div>
+    <div class="dash-main">
+      <header class="dash-top">
+        <a href="/" aria-label="Mode Zero, back to the site">
+          <Symbol echo class="symbol" />
+        </a>
+        <a class="avatar" href="#account" data-avatar aria-label="Your account">
+          {member.avatar ? <img src={member.avatar} alt="" /> : initials}
+        </a>
+      </header>
 
-        <div class="modules">
+      {member.demo && <p class="dash-demo">This is a demo. You are looking at the dashboard as a member sees it.</p>}
+
+      <section class="dash-panel" id="lessons" data-panel aria-labelledby="p-lessons">
+        <h1 class="big" id="p-lessons">{first ? `Good to see you, ${first}` : 'Good to see you'}</h1>
+        <a class="offer" href="#subscription">
+          <span>
+            <strong>Unlock all {count} lessons</strong>
+            <span>The Douceur course by Avi, {euro(course.once)} once.</span>
+          </span>
+          <span class="btn">Unlock the course</span>
+        </a>
+
+        <div class="tiles">
           {
-            course.inside.map((part) => (
-              <section class="module" aria-label={part.part}>
-                <h3 class="sub">{part.part}</h3>
-                <ol class="lessons">
-                  {part.lessons.map((lesson) => (
-                    <li>
-                      <span class="l-n">{++n}</span>
-                      <span class="l-title">{lesson}</span>
-                      <span class="l-state">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                          <path d="M6.2 10.8h11.6v8.9H6.2zM8.6 10.6V7.9c0-2 1.5-3.5 3.400-3.5s3.400 1.5 3.400 3.5v2.7" />
-                        </svg>
-                        Locked
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-            ))
+            course.inside.flatMap((part) =>
+              part.lessons.map((lesson) => (
+                <a class="tile" href="#subscription" aria-label={`${lesson}, ${part.part}. Locked: unlock it`}>
+                  <span class="tile-top">
+                    <span>{++n}</span>
+                    <span>{part.part}</span>
+                  </span>
+                  <span class="tile-title">{lesson}</span>
+                  <span class="tile-foot">
+                    <span class="lock">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d={LOCK} />
+                      </svg>
+                      Locked
+                    </span>
+                    <span class="tile-go">Unlock</span>
+                  </span>
+                </a>
+              )),
+            )
           }
         </div>
       </section>
 
-      <section class="account-part" aria-labelledby="ac-you">
-        <h2 class="mid" id="ac-you">Your account</h2>
-        {
-          member ? (
-            <Fragment>
-              <dl class="facts">
-                <dt>Email</dt>
-                <dd>{member.email}</dd>
-                <dt>Member since</dt>
-                <dd>{since}</dd>
-              </dl>
-              <form method="post" action="/api/logout/">
-                <button class="plain" type="submit">Log out</button>
-              </form>
-            </Fragment>
-          ) : (
-            <Fragment>
-              <p class="copy">You have none yet. Making one takes an email address and six digits.</p>
-              <p class="links">
-                <a class="btn" href="/login/">Make your account</a>
-              </p>
-            </Fragment>
-          )
-        }
+      <section class="dash-panel" id="connect" data-panel aria-labelledby="p-connect">
+        <div class="dash-two">
+          <div>
+            <p class="lock">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d={LOCK} />
+              </svg>
+              Locked
+            </p>
+            <h1 class="big" id="p-connect">Connect with Avi</h1>
+            <p class="copy lead">Ask Avi your questions and get his answer, right here in your dashboard.</p>
+            <p class="copy">The chat opens with the membership, {euro(course.monthly)} a month, together with every new lesson he films.</p>
+            <p class="links">
+              <a class="btn" href="#subscription">Unlock the chat</a>
+            </p>
+          </div>
+          <div class="dash-portrait">
+            <Img class="portrait fade" mediaKey="avi/7578" alt="Avi in a suede jacket, hands in his pockets" sizes="(min-width:900px) 30vw, 70vw" />
+          </div>
+        </div>
+      </section>
+
+      <section class="dash-panel" id="subscription" data-panel aria-labelledby="p-sub">
+        <h1 class="big" id="p-sub">Learn Douceur from Avi, at home</h1>
+        <p class="copy lead">
+          Short lessons, filmed by Avi himself, to follow at your own pace. {count} lessons are ready and more are on the way.
+        </p>
+        <div class="plans">
+          <article class="plan first">
+            <h2 class="sub">The course</h2>
+            <p class="plan-price">
+              <span>{euro(course.once)}</span> once
+            </p>
+            <ul>
+              <li>All {count} lessons filmed so far</li>
+              <li>{partsLine}</li>
+              <li>Follow at home, at your own pace</li>
+            </ul>
+            <button class="btn" type="button" data-buy>Buy the course</button>
+          </article>
+          <article class="plan">
+            <h2 class="sub">The membership</h2>
+            <p class="plan-price">
+              <span>{euro(course.monthly)}</span> a month
+            </p>
+            <ul>
+              <li>Every new lesson as Avi films it</li>
+              <li>The chat with Avi</li>
+            </ul>
+            <button class="btn line" type="button" data-buy>Start the membership</button>
+          </article>
+        </div>
+        <p class="form-status" role="status" data-buy-status></p>
+        <p class="fine">Avi has been teaching since 2017, in Russia, Ukraine, Norway, Spain, Sweden and the Netherlands.</p>
+      </section>
+
+      <section class="dash-panel" id="account" data-panel aria-labelledby="p-account">
+        <h1 class="big" id="p-account">Your account</h1>
+        <form class="form profile" method="post" action="/api/account/" data-profile>
+          <div class="profile-pic">
+            <span class="avatar large" data-avatar>
+              {member.avatar ? <img src={member.avatar} alt="" /> : initials}
+            </span>
+            <label class="plain-label">
+              Change picture
+              <input type="file" accept="image/*" data-avatar-file />
+            </label>
+            <input type="hidden" name="avatar" disabled />
+          </div>
+          <div class="field">
+            <label for="pf-name">Your name</label>
+            <input id="pf-name" name="name" type="text" autocomplete="name" maxlength="80" value={name} />
+          </div>
+          <div class="field">
+            <label for="pf-email">Email</label>
+            <input id="pf-email" type="email" value={member.email} readonly />
+          </div>
+          <p class="actions">
+            <button class="btn" type="submit">Save</button>
+          </p>
+          <p class="form-status" role="status" data-status></p>
+        </form>
+        <p class="fine">Member since {since}.</p>
+        <form method="post" action="/api/logout/">
+          <button class="plain" type="submit">Log out</button>
+        </form>
       </section>
     </div>
-  </section>
+  </div>
 </Base>
