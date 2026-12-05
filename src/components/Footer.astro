@@ -1,7 +1,7 @@
 ---
 // The end of every page: back to black. The handwriting as a sign-off next to Mode Zero's own logo
-// in white, two doors to go through (tickets, the course), the three modes once more as large
-// links, then how to reach and follow us.
+// in white, two buttons (tickets, the course), the three modes once more as large links, then how
+// to reach and follow us.
 // The pictures next to Instagram, Facebook, YouTube and SoundCloud are plain pictograms of our own
 // (a camera, people, play, sound), not the marks of those companies; the name stands next to each.
 import Hand from './Hand.astro';
@@ -34,18 +34,10 @@ const about: Record<string, string> = {
       </a>
     </div>
 
-    <div class="foot-doors">
-      <a class="foot-door door-tickets" href="/tickets/">
-        <h2 class="door-name">Tickets</h2>
-        <p class="door-line">Invite, and every night with a ticket.</p>
-        <span class="btn">Get tickets</span>
-      </a>
-      <a class="foot-door door-course" href="/teaching/#course">
-        <h2 class="door-name">The course</h2>
-        <p class="door-line">Douceur in short lessons, to follow at home at your own pace.</p>
-        <span class="btn">See the course</span>
-      </a>
-    </div>
+    <p class="foot-go">
+      <a class="btn" href="/tickets/">Get tickets</a>
+      <a class="btn line" href="/teaching/#course">The course</a>
+    </p>
 
     <nav class="foot-modes" aria-label="The three modes">
       {

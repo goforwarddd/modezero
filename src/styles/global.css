@@ -2739,82 +2739,17 @@ button.plain {
   width: clamp(150px, 17vw, 236px);
   height: auto;
 }
-/* two doors to go through: each a dark room with its own light on, brighter under the hand */
-.foot-doors {
-  display: grid;
-  gap: clamp(10px, 1.4vw, 20px);
-  margin-top: clamp(48px, 9vh, 104px);
-}
-.foot-door {
-  position: relative;
+/* two buttons under the sign-off: tickets and the course */
+.foot-go {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-height: clamp(230px, 24vw, 340px);
-  padding: clamp(22px, 2.8vw, 40px);
-  overflow: hidden;
-  color: var(--chalk);
-  text-decoration: none;
-  isolation: isolate;
-}
-.foot-door::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  opacity: 0.72;
-  transition: opacity 0.6s var(--ease);
-}
-.foot-door:hover::before,
-.foot-door:focus-visible::before {
-  opacity: 1;
-}
-/* tickets: Invite's red and violet over indigo */
-.door-tickets {
-  background: rgb(20 9 27);
-}
-.door-tickets::before {
-  background: radial-gradient(circle at 82% 8%, rgba(224, 19, 40, 0.66), rgba(102, 75, 128, 0.4) 42%, transparent 74%);
-}
-/* the course: Douceur's daylight on plaster, seen from the dark */
-.door-course {
-  background: rgb(24 23 22);
-}
-.door-course::before {
-  background: radial-gradient(circle at 82% 8%, rgba(238, 231, 219, 0.5), rgba(184, 199, 213, 0.26) 40%, transparent 72%);
-}
-.foot .door-name {
-  margin: 0;
-  font-size: clamp(2rem, 4.4vw, 3.9rem);
-  font-weight: 300;
-  line-height: 1.02;
-  letter-spacing: -0.02em;
-}
-.door-line {
-  max-width: 30ch;
-  margin: 0.8em 0 1.6em;
-  font-size: clamp(1rem, 1.25vw, 1.15rem);
-  opacity: 0.86;
-}
-.foot-door .btn {
-  margin-top: auto;
-  background: var(--chalk);
-  color: #000;
-  transition: background 0.2s;
-}
-.foot-door:hover .btn,
-.foot-door:focus-visible .btn {
-  background: #fff;
-}
-@media (min-width: 720px) {
-  .foot-doors {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: clamp(36px, 6vh, 64px);
 }
 /* the three modes once more, large */
 .foot-modes {
   display: grid;
-  margin-top: clamp(28px, 5vh, 56px);
+  margin-top: clamp(40px, 7vh, 80px);
   border-top: 1px solid var(--rule);
 }
 .foot-modes a {
