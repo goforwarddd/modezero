@@ -594,29 +594,6 @@ button.plain {
   stroke-dashoffset: 0;
 }
 
-/* Douceur on the home page: two photos, one laid over the other */
-.stack {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  row-gap: clamp(12px, 2vw, 24px);
-}
-.stack .wide {
-  grid-column: 1 / -1;
-  aspect-ratio: 3 / 2;
-  overflow: hidden;
-}
-.stack .small {
-  grid-column: 4 / -1;
-  aspect-ratio: 16 / 9;
-  margin-top: -9%;
-  overflow: hidden;
-  border: clamp(6px, 1vw, 12px) solid var(--base);
-}
-.stack img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
 .wordmark.douceur {
   max-width: min(100%, 720px);
 }
@@ -1242,6 +1219,16 @@ button.plain {
 .hero-portrait {
   width: min(100%, 520px);
   margin-inline: auto;
+}
+.book-portrait {
+  width: min(78%, 340px);
+}
+/* a portrait that is cut off at the legs also fades out at the bottom */
+.portrait.fade {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 11%, #000 89%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 4%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 11%, #000 89%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 4%, #000 86%, transparent 100%);
 }
 
 /* ── Forms ───────────────────────────────────────────────────────────────── */
