@@ -2305,14 +2305,6 @@ button.plain {
   padding: var(--pad);
   background-color: var(--chalk);
 }
-/* the printed keyline */
-.inv-panel::after {
-  content: '';
-  position: absolute;
-  inset: 10px;
-  border: 1px solid rgba(26, 22, 18, 0.2);
-  pointer-events: none;
-}
 .inv-inside {
   grid-row: 2;
   grid-column: 1;
@@ -2399,17 +2391,10 @@ button.plain {
   gap: 0.7em;
   padding: 0.58em 0;
 }
-/* the stub: torn off along the dotted line */
+/* the foot of the card: the button, at the bottom */
 .inv-stub {
-  position: relative;
   margin-top: auto;
   padding-top: 1.25em;
-}
-.inv-stub::before {
-  content: '';
-  position: absolute;
-  inset: 0 calc(10px - var(--pad)) auto;
-  border-top: 2px dotted rgba(26, 22, 18, 0.4);
 }
 .inv-stub .btn {
   display: block;
