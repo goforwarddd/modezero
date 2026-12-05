@@ -1,0 +1,110 @@
+---
+// Tickets: every coming night that has tickets at CM.com, our ticket partner, with its ticket
+// types, prices and what is left, and a button to the CM.com shop of that night.
+// The list comes live from CM.com (src/lib/cm.ts) and is at most five minutes old; the webhook
+// (/api/cm-webhook/) refreshes it at once when tickets are sold.
+// While there is no CM.com key, or nothing is on sale, the page says so and points to the modes.
+import Base from '~/layouts/Base.astro';
+import Mark from '~/components/Mark.astro';
+import '~/styles/tickets.css';
+import { site } from '~/data/site';
+import { upcomingEvents, type LiveEvent, type Ticket } from '~/lib/cm';
+import { longDate } from '~/lib/time';
+
+export const prerender = false;
+
+let events: LiveEvent[] = [];
+try {
+  events = await upcomingEvents();
+} catch (err) {
+  console.error('tickets', err);
+}
+
+const BRAND = { invite: 'Invite', afterworkz: 'Afterworkz', other: '' } as const;
+const STATE: Record<Ticket['state'], string> = { 'on-sale': 'On sale', last: 'Last tickets', 'sold-out': 'Sold out', 'not-yet': 'Not on sale yet', closed: 'Sale closed' };
+const euro = (n: number) => `€${Number.isInteger(n) ? n : n.toFixed(2)}`;
+const where = (e: LiveEvent) => [e.venue, e.city].filter(Boolean).join(', ');
+const hours = (e: LiveEvent) => (e.time ? (e.endTime ? `${e.time} to ${e.endTime}` : `From ${e.time}`) : '');
+const open = (e: LiveEvent) => Boolean(e.shopUrl) && !e.soldOut && e.tickets.some((t) => t.state === 'on-sale' || t.state === 'last');
+---
+
+<Base
+  title="Tickets | Mode Zero"
+  description="Tickets for the coming nights of Mode Zero: Invite and special editions of Afterworkz. Pick your night and buy your ticket."
+  light="inv"
+>
+  <section class="mode tix-page">
+    <div class="inner">
+      <h1 class="big tix-title" data-mark>
+        <span>Tickets</span>
+        <Mark kind="underline" />
+      </h1>
+      {
+        events.length > 0 ? (
+          <Fragment>
+            <p class="copy wide lead">Pick your night. You buy your ticket in the shop of CM.com, our ticket partner, and it comes to you by email.</p>
+            <ul class="tix-list">
+              {events.map((e) => (
+                <li class="tix-night">
+                  <div class="tix-when">
+                    {BRAND[e.brand] && <p class="tix-brand">{BRAND[e.brand]}</p>}
+                    <h2 class="mid">{e.date ? longDate(e.date, true) : e.name}</h2>
+                    <p class="copy">
+                      {e.date && BRAND[e.brand].toLowerCase() !== e.name.trim().toLowerCase() && <span>{e.name}</span>}
+                      {where(e) && <span>{where(e)}</span>}
+                      {hours(e) && <span>{hours(e)}</span>}
+                    </p>
+                  </div>
+                  <div class="tix-types">
+                    {e.tickets.length > 0 && (
+                      <ul>
+                        {e.tickets.map((t) => (
+                          <li class:list={{ out: t.state === 'sold-out' || t.state === 'closed' }}>
+                            <span class="tix-name">
+                              {t.name}
+                              {t.note && <small>{t.note}</small>}
+                            </span>
+                            <span class="tix-price">{t.price !== undefined ? euro(t.price) : ''}</span>
+                            <span class:list={['tix-state', { last: t.state === 'last' }]}>{STATE[t.state]}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <p class="actions">
+                      {open(e) ? (
+                        <a class="btn" href={e.shopUrl} target="_blank" rel="noopener">
+                          Get tickets
+                        </a>
+                      ) : e.soldOut ? (
+                        <span class="tix-closed">Sold out</span>
+                      ) : e.shopUrl ? (
+                        <a class="btn line" href={e.shopUrl} target="_blank" rel="noopener">
+                          Look at the shop
+                        </a>
+                      ) : (
+                        <span class="tix-closed">Tickets are on their way</span>
+                      )}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Fragment>
+        ) : (
+          <Fragment>
+            <p class="copy wide lead">Nothing is on sale right now. As soon as the next Invite has a date, its tickets are here.</p>
+            <p class="links">
+              <a class="btn" href="/invite/">
+                About Invite
+              </a>
+              <a href="/afterworkz/">Afterworkz, every Tuesday</a>
+              <a href={site.social.inviteInstagram} rel="noopener">
+                Invite on Instagram
+              </a>
+            </p>
+          </Fragment>
+        )
+      }
+    </div>
+  </section>
+</Base>

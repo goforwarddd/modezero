@@ -7,6 +7,7 @@ const PAGES = [
   { loc: '/', changefreq: 'weekly', priority: '1.0' },
   { loc: '/afterworkz/', changefreq: 'weekly', priority: '0.9' },
   { loc: '/invite/', changefreq: 'weekly', priority: '0.9' },
+  { loc: '/tickets/', changefreq: 'daily', priority: '0.8' },
   { loc: '/teaching/', changefreq: 'monthly', priority: '0.8' },
   { loc: '/code-of-conduct/', changefreq: 'yearly', priority: '0.2' },
   { loc: '/privacy/', changefreq: 'yearly', priority: '0.2' },

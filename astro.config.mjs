@@ -10,7 +10,6 @@ const redirects = {
   '/cod': '/code-of-conduct/',
   '/cookie-policy': '/privacy/',
   '/afterwork': '/afterworkz/',
-  '/tickets': '/invite/',
   '/douceur': '/teaching/',
   '/contact': '/#contact',
 };

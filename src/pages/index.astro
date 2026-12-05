@@ -108,6 +108,7 @@ const sentence =
             <span>{inviteDate ? longDate(inviteDate, true) : 'Next edition to be announced'}</span>
             <Mark kind="underline" />
           </p>
+          {edition && (edition.venue || edition.city) && <p class="sub">{[edition.venue, edition.city].filter(Boolean).join(', ')}</p>}
           <p class="copy">Invite is the party. Four nights a year, one room, one long night of kizomba.</p>
           <p class="links">
             {

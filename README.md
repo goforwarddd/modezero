@@ -8,6 +8,7 @@ Built by Forwarddd.
 - **Home**: the "Kizomba made me do it" handwriting writes itself in the dark, then one chapter per mode, each in its own light. The legacy playlists (the weekly series that ended with volume 405) as a player in the site's own look (cover, play button, tracks), and a small pile of prints from the years before under a "10" whose zero is the Ø.
 - **/afterworkz/**: the Tuesday social. It shows the next night the crew picked in the admin, or the coming Tuesday while they picked none.
 - **/invite/**: the party. The next edition is a folded invitation card that opens as you scroll to it; its date, tickets and shop link come live from CM.com.
+- **/tickets/**: every coming night that has tickets at CM.com, with its ticket types, prices and what is left, and a button to that night's CM.com shop. The "Tickets" button in the bar leads here.
 - **/teaching/**: Avi and Douceur, a booking form, and the waiting list for the online course.
 - **/login/** and **/account/**: an email address and six digits, then the member's dashboard (lessons, the chat with Avi, the subscription, the account).
 - **/admin/**: the crew's side. Agenda, members, emails and who may come in. See "The admin" below.
