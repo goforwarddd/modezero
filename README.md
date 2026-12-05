@@ -35,8 +35,8 @@ With `MEMBERS_MOCK=1` the login works without a database: accounts live in memor
 | What | Where |
 | --- | --- |
 | Emails, social links, menu | `src/data/site.ts` |
-| Afterworkz venue, times, entry, a special or cancelled Tuesday, which photos | `src/data/afterworkz.ts` |
-| Invite: past editions, film clips, an edition typed in by hand | `src/data/invite.ts` |
+| Afterworkz venue, times, entry, a special or cancelled Tuesday, which photos slide past | `src/data/afterworkz.ts` |
+| Invite: which photos slide past, an edition typed in by hand | `src/data/invite.ts` |
 | Avi's story, booking options, course lessons and prices | `src/data/teaching.ts` |
 | Playlists | `src/data/playlists.ts` (newest on top; `python3 tools/playlists.py <address> <volume>` reads the tracks and the cover of a new volume) |
 | The light of each mode, and the colour the Ø takes in it | `src/data/lights.ts` |
@@ -52,9 +52,11 @@ Originals live in `media-src/`. Drop a photo in the matching folder, then run:
 npm run media
 ```
 
-That makes the web sizes in `public/media/` and updates `src/data/media.json`. A new Invite edition is a new folder `media-src/invite/<year-month>/` plus one line in `src/data/invite.ts`.
+That makes the web sizes in `public/media/` and updates `src/data/media.json`.
 
-Film clips are plain files in `public/video/` (9:16, short, no sound) with a still of the same number in `media-src/posters/`.
+The Invite and Afterworkz pages show their photos in rows that slide sideways as the page scrolls (`src/components/Reel.astro`, the movement is in `src/scripts/site.ts`). Which photos, and in which row, is the `best` list in `src/data/invite.ts` and `src/data/afterworkz.ts`; Na Brasa has its own short list in `afterworkz.ts`. A new Invite edition is a new folder `media-src/invite/<year-month>/`, then swap its best photos into that list. Keep it to about five in a row: a row slides its whole width past while it crosses the screen, so more photos means they pass faster. The folders hold more photos than the pages show, ready to swap in.
+
+Film clips are plain files in `public/video/` (9:16, short, no sound) with a still of the same number in `media-src/posters/`. The home page plays two of them in its Invite chapter.
 
 `tools/prep_media.py` is how the first selection was cut from the folder Mode Zero delivered, and `tools/og.py` makes the picture for shared links (`public/og.jpg`). Neither is needed day to day.
 

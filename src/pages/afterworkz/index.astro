@@ -6,7 +6,7 @@ import Logo from '~/components/Logo.astro';
 import Mark from '~/components/Mark.astro';
 import Img from '~/components/Img.astro';
 import Frame from '~/components/Frame.astro';
-import Gallery from '~/components/Gallery.astro';
+import Reel from '~/components/Reel.astro';
 import { site } from '~/data/site';
 import { afterworkz as a } from '~/data/afterworkz';
 import { comingAfterworkz } from '~/lib/agenda';
@@ -64,7 +64,7 @@ const hours = a.doors ? (a.until ? `from ${a.doors} to ${a.until}` : `from ${a.d
         <div class="frames three">
           <Frame still="frames/aw-3" alt="A woman in a yellow top smiling at her dance partner" speed={-0.05} />
           <Frame still="frames/aw-5" alt="A couple dancing with their foreheads almost touching" speed={0.07} />
-          <Frame still="frames/aw-1" alt="Two people dancing in a close embrace under warm amber light" speed={-0.1} />
+          <Frame still="frames/aw-6" alt="A woman laughing out loud as she dances, her partner smiling behind her" speed={-0.1} />
         </div>
       </div>
     </div>
@@ -131,21 +131,11 @@ const hours = a.doors ? (a.until ? `from ${a.doors} to ${a.until}` : `from ${a.d
   </section>
 
   <section class="mode tight" aria-labelledby="photos-title">
+    <h2 class="sr" id="photos-title">Photos</h2>
+    <Reel rows={a.best.map((row) => row.map((key) => `afterworkz/${key}`))} label="Afterworkz" credit={site.photoCredit} />
     <div class="inner">
-      <h2 class="sr" id="photos-title">Photos</h2>
-      {
-        a.galleries.map((set) => (
-          <div class="set">
-            <div class="set-head">
-              <h3 class="sub">{set.title}</h3>
-              <p>Photos by {site.photoCredit}</p>
-            </div>
-            <Gallery keys={set.keys.map((k) => `afterworkz/${k}`)} label={`Afterworkz, ${set.title}`} credit={site.photoCredit} />
-          </div>
-        ))
-      }
       <p class="fine">
-        In a photo and rather not? Write to <a href={`mailto:${site.email}`}>{site.email}</a> and we take it down.
+        Photos by {site.photoCredit}. In a photo and rather not? Write to <a href={`mailto:${site.email}`}>{site.email}</a> and we take it down.
       </p>
     </div>
   </section>
@@ -166,13 +156,9 @@ const hours = a.doors ? (a.until ? `from ${a.doors} to ${a.until}` : `from ${a.d
           <p class="fine">Photos from {a.nabrasa.shot}, by {site.photoCredit}.</p>
         </div>
       </div>
-      <div class="set lead">
-        <Gallery
-          keys={a.nabrasa.keys.filter((k) => k !== '044').map((k) => `nabrasa/${k}`)}
-          label="Afterworkz at Na Brasa"
-          credit={site.photoCredit}
-        />
-      </div>
+    </div>
+    <div class="reel-after">
+      <Reel rows={[a.nabrasa.best.map((k) => `nabrasa/${k}`)]} label="Afterworkz at Na Brasa" credit={site.photoCredit} />
     </div>
   </section>
 </Base>

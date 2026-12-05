@@ -127,6 +127,46 @@ const cue = $('#zero .cue');
 const bar = $('#bar');
 const lit = $$('[data-light]');
 const drifting = reduce ? [] : $$('[data-speed]');
+// rows of photos that slide sideways with the scroll (for someone who asked for less motion they scroll by hand)
+const reels = reduce ? [] : $$('[data-reel]');
+reels.forEach((reel) => reel.classList.add('live'));
+// photos further along a row are off screen sideways, so the browser would only fetch them once they
+// slide in: fetch a reel's photos when it is one screen away instead
+if (reels.length && 'IntersectionObserver' in window) {
+  const near = new IntersectionObserver(
+    (seen) =>
+      seen.forEach((e) => {
+        if (!e.isIntersecting) return;
+        $$<HTMLImageElement>('img', e.target as HTMLElement).forEach((img) => (img.loading = 'eager'));
+        near.unobserve(e.target);
+      }),
+    { rootMargin: '100% 0px' },
+  );
+  reels.forEach((reel) => near.observe(reel));
+}
+// with the keyboard: the row of the photo that has the focus stands still, with that photo in view,
+// until the focus leaves the row (the browser scrolls the page to a focused photo, which would
+// otherwise slide it away again)
+let held: HTMLElement | null = null;
+reels.forEach((reel) => {
+  reel.addEventListener('focusin', (e) => {
+    const a = (e.target as Element).closest<HTMLElement>('a');
+    const row = a?.closest<HTMLElement>('.reel-row');
+    if (!a || !row || !a.matches(':focus-visible')) return;
+    const r = a.getBoundingClientRect();
+    const width = reel.clientWidth;
+    const now = row.getBoundingClientRect().left - reel.getBoundingClientRect().left;
+    const want = r.left < 0 ? now - r.left + 12 : r.right > width ? now - (r.right - width) - 12 : now;
+    held = row;
+    row.style.transform = `translate3d(${Math.max(Math.min(0, width - row.offsetWidth), Math.min(0, want)).toFixed(1)}px,0,0)`;
+  });
+  reel.addEventListener('focusout', (e) => {
+    const to = e.relatedTarget as Node | null;
+    if (!held || (to && held.contains(to))) return;
+    held = null;
+    tick();
+  });
+});
 
 const pageLightName = ((body.dataset.pageLight as LightName) in LIGHTS ? body.dataset.pageLight : 'zero') as LightName;
 const pageLight = LIGHTS[pageLightName];
@@ -137,6 +177,7 @@ let zeroTop = 0;
 let zeroH = 1;
 let tops: number[] = [];
 let geo: { el: HTMLElement; mid: number; s: number; ty: number }[] = [];
+let reelRows: { el: HTMLElement; over: number; top: number; h: number; from: number; span: number; back: boolean }[] = [];
 let lastKey = '';
 let lastY = scrollY;
 let ticking = false;
@@ -154,6 +195,22 @@ function measure() {
     const ty = geo.find((g) => g.el === el)?.ty ?? 0;
     return { el, mid: r.top + scrollY + r.height / 2 - ty, s: Number(el.dataset.speed), ty };
   });
+  // the rows of a reel: where each is on the page and how much wider than the screen it is.
+  // A row slides its whole extra width past while it crosses the screen, so every photo gets its turn;
+  // `from` and `span` are the part of that crossing the page can actually reach (a row near the end
+  // of the page never gets to the top of the screen, and still has to finish).
+  const last = Math.max(0, root.scrollHeight - vh);
+  reelRows = reels.flatMap((reel) =>
+    $$('.reel-row', reel).map((el, i) => {
+      const r = el.getBoundingClientRect();
+      const over = Math.max(0, el.offsetWidth - reel.clientWidth);
+      el.classList.toggle('fits', over === 0);
+      const top = r.top + scrollY;
+      const at = (y: number) => clamp((y + vh - top) / (vh + r.height));
+      const from = at(0);
+      return { el, over, top, h: r.height, from, span: Math.max(0.001, at(last) - from), back: i % 2 === 1 };
+    }),
+  );
 }
 
 function frame() {
@@ -220,6 +277,14 @@ function frame() {
       g.ty = d * g.s;
       g.el.style.transform = `translate3d(0,${g.ty.toFixed(1)}px,0)`;
     }
+  });
+
+  // the reels: a row slides sideways from the moment it comes up from below until it has left at
+  // the top, every other row the other way
+  reelRows.forEach((row) => {
+    if (!row.over || row.el === held || y + vh < row.top - vh * 0.5 || y > row.top + row.h + vh * 0.5) return;
+    const p = clamp((clamp((y + vh - row.top) / (vh + row.h)) - row.from) / row.span);
+    row.el.style.transform = `translate3d(${(-row.over * (row.back ? 1 - p : p)).toFixed(1)}px,0,0)`;
   });
 }
 

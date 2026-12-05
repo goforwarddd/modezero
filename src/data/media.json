@@ -548,6 +548,16 @@
       "580": "/media/frames/aw-5-580.webp"
     }
   },
+  "frames/aw-6": {
+    "width": 580,
+    "height": 1032,
+    "ratio": 0.562,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "360": "/media/frames/aw-6-360.webp",
+      "580": "/media/frames/aw-6-580.webp"
+    }
+  },
   "frames/inv-1": {
     "width": 900,
     "height": 1600,
@@ -1075,6 +1085,61 @@
       "640": "/media/invite/2026-11/186-640.webp",
       "1280": "/media/invite/2026-11/186-1280.webp",
       "1799": "/media/invite/2026-11/186-1799.webp"
+    }
+  },
+  "invite/ten-years/063": {
+    "width": 1800,
+    "height": 1084,
+    "ratio": 1.6605,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/ten-years/063-640.webp",
+      "1280": "/media/invite/ten-years/063-1280.webp",
+      "1800": "/media/invite/ten-years/063-1800.webp"
+    }
+  },
+  "invite/ten-years/116": {
+    "width": 1800,
+    "height": 1084,
+    "ratio": 1.6605,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/ten-years/116-640.webp",
+      "1280": "/media/invite/ten-years/116-1280.webp",
+      "1800": "/media/invite/ten-years/116-1800.webp"
+    }
+  },
+  "invite/ten-years/134": {
+    "width": 1800,
+    "height": 1084,
+    "ratio": 1.6605,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/ten-years/134-640.webp",
+      "1280": "/media/invite/ten-years/134-1280.webp",
+      "1800": "/media/invite/ten-years/134-1800.webp"
+    }
+  },
+  "invite/ten-years/137": {
+    "width": 1800,
+    "height": 1084,
+    "ratio": 1.6605,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/ten-years/137-640.webp",
+      "1280": "/media/invite/ten-years/137-1280.webp",
+      "1800": "/media/invite/ten-years/137-1800.webp"
+    }
+  },
+  "invite/ten-years/158": {
+    "width": 1800,
+    "height": 1084,
+    "ratio": 1.6605,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/invite/ten-years/158-640.webp",
+      "1280": "/media/invite/ten-years/158-1280.webp",
+      "1800": "/media/invite/ten-years/158-1800.webp"
     }
   },
   "nabrasa/001": {

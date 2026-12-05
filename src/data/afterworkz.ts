@@ -23,19 +23,18 @@ export const afterworkz = {
   until: '',
   entry: '',
   specials: [] as Special[],
-  // Photo sets on the page, newest first (keys from src/data/media.json, made by `npm run media`).
-  galleries: [
-    {
-      title: 'October 2026',
-      keys: ['oct-001', 'oct-003', 'oct-014', 'oct-020', 'oct-027', 'oct-029', 'oct-033', 'oct-035', 'oct-039', 'oct-046', 'oct-057'],
-    },
-    {
-      title: 'September 2026',
-      keys: ['sep-001', 'sep-008', 'sep-016', 'sep-021', 'sep-026', 'sep-036', 'sep-041', 'sep-053', 'sep-061', 'sep-066', 'sep-068'],
-    },
+  // The best photos of the Tuesdays, in the four rows that slide as the page scrolls
+  // (keys under media-src/afterworkz/).
+  best: [
+    ['oct-057', 'sep-008', 'sep-001', 'oct-014'],
+    ['sep-041', 'oct-003', 'sep-053', 'oct-027'],
+    ['oct-001', 'oct-033', 'sep-036', 'oct-020'],
+    ['sep-061', 'oct-039', 'sep-068', 'sep-026'],
   ],
+  // oct-… is October 2026, sep-… is September 2026. A few more of both nights are in the folder, ready to swap in.
   nabrasa: {
     shot: '1 July 2025',
-    keys: ['004', '006', '008', '001', '035', '036', '039', '050', '045', '044'],
+    // the few that show on the page, in one row (044 is the wide photo above them; more are in media-src/nabrasa/)
+    best: ['001', '008', '039', '035', '006'],
   },
 };

@@ -1,0 +1,48 @@
+---
+// Rows of photos across the whole width that slide sideways as the page scrolls: one row to the
+// left, the next to the right, so new photos keep coming in from the sides. Every photo keeps its
+// own shape. A click opens it large, and from there all photos of the reel can be leafed through
+// (the viewer is in Base.astro, the behaviour in src/scripts/site.ts).
+// Without the script, or for someone who asked for less motion, the rows scroll sideways by hand.
+import { media, srcset } from '~/lib/media';
+
+interface Props {
+  /** One list of keys from the media manifest per row. */
+  rows: string[][];
+  /** What the photos are of, for screen readers and the caption: "Invite". */
+  label: string;
+  credit?: string;
+}
+
+const { rows, label, credit } = Astro.props;
+const caption = credit ? `${label}. Photo: ${credit}` : label;
+const shown = rows.map((keys) => keys.map((key) => media(key)).filter((entry): entry is NonNullable<ReturnType<typeof media>> => Boolean(entry)));
+const total = shown.flat().length;
+let n = 0;
+---
+
+<div class="reel" data-reel data-gallery>
+  {
+    shown.map((entries) => (
+      <div class="reel-row">
+        {entries.map((entry) => {
+          const set = srcset(entry);
+          return (
+            <a href={set.largest} data-w={entry.width} data-h={entry.height} data-caption={caption} style={`--ratio:${entry.ratio}`}>
+              <img
+                src={set.src}
+                srcset={set.srcset}
+                sizes="(min-width:790px) 34vw, 270px"
+                width={entry.width}
+                height={entry.height}
+                alt={`${label}, photo ${++n} of ${total}`}
+                loading="lazy"
+                decoding="async"
+              />
+            </a>
+          );
+        })}
+      </div>
+    ))
+  }
+</div>

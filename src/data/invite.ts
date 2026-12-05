@@ -14,12 +14,17 @@ export interface ManualEdition {
 
 export const invite = {
   next: null as ManualEdition | null,
-  // Past editions with photos, newest first. `folder` is the folder under media-src/invite/.
-  editions: [
-    { folder: '2026-11', date: '2026-11-21', venue: 'Sir Winston Club', name: '' },
-    { folder: '2026-08', date: '2026-08-22', venue: 'Sir Winston Club', name: '' },
-    { folder: '2026-02', date: '2026-02-27', venue: '', name: '' },
+  // The best photos across all editions, in the four rows that slide as the page scrolls
+  // (keys under media-src/invite/). Each row has one photo of the whole room among the couples.
+  best: [
+    ['2026-02/251', '2026-11/145', 'ten-years/134', '2026-08/006', '2026-11/007'],
+    ['2026-08/152', 'ten-years/063', '2026-11/068', '2026-02/061', '2026-08/163'],
+    ['2026-11/151', '2026-08/028', 'ten-years/137', '2026-02/229', 'ten-years/116'],
+    ['2026-02/200', '2026-11/163', 'ten-years/158', '2026-11/045', '2026-08/109'],
   ],
-  // Vertical film clips in public/video/, with their stills in media-src/posters/.
-  clips: [1, 2, 3, 4, 5, 6],
+  // Five in a row is on purpose: a row slides its whole width past while it crosses the screen, so
+  // more photos in a row means they pass faster. Six made it restless.
+  // The folders they come from: 2026-11 (21 November 2026, Sir Winston Club), 2026-08 (22 August 2026,
+  // Sir Winston Club), 2026-02 (27 February 2026) and ten-years (the ten years night, cut free of the
+  // logo strip the photographer put on). More photos of each night are in those folders, ready to swap in.
 };

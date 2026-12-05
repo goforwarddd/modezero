@@ -2076,67 +2076,61 @@ button.plain {
   stroke-linejoin: round;
 }
 
-/* ── Photo grids and the viewer ──────────────────────────────────────────── */
-.gallery {
+/* ── The reel: rows of photos that slide sideways as the page scrolls ─────── */
+.reel {
+  --row: clamp(150px, 19vw, 440px);
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* one column as wide as the screen: the rows are wider and stick out of it */
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(6px, 1vw, 14px);
+  margin-block: clamp(20px, 3.4vh, 44px);
+  /* by hand, until the script takes over */
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-.gallery a {
+.reel::-webkit-scrollbar {
+  display: none;
+}
+/* clip, not hidden: a photo that gets the focus must not scroll the rows out from under the script */
+.reel.live {
+  overflow: hidden;
+  overflow: clip;
+}
+.reel-row {
+  display: flex;
+  gap: clamp(6px, 1vw, 14px);
+  width: max-content;
+  will-change: transform;
+}
+/* a row that fits the screen stands in the middle and stays there */
+.reel-row.fits {
+  justify-self: center;
+}
+.reel-row a {
+  flex: none;
   display: block;
-  aspect-ratio: 3 / 2;
+  height: var(--row);
+  aspect-ratio: var(--ratio, 1.5);
   overflow: hidden;
   background: #000;
 }
-.gallery img {
+.reel-row img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   transition: transform 0.7s var(--ease);
 }
-.gallery a:hover img {
+.reel-row a:hover img {
   transform: scale(1.03);
 }
-@media (max-width: 799px) {
-  .gallery a:nth-child(3n + 1),
-  .gallery a:last-child:nth-child(3n + 2) {
-    grid-column: span 2;
-  }
+.inner + .reel {
+  margin-top: clamp(28px, 5vh, 56px);
 }
-@media (min-width: 800px) {
-  .gallery {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .gallery a {
-    grid-column: span 2;
-  }
-  .gallery a:nth-child(5n + 1),
-  .gallery a:nth-child(5n + 2),
-  .gallery a:nth-last-child(2):nth-child(5n + 3),
-  .gallery a:last-child:nth-child(5n + 4) {
-    grid-column: span 3;
-  }
-  .gallery a:last-child:nth-child(5n + 1),
-  .gallery a:last-child:nth-child(5n + 3) {
-    grid-column: span 6;
-    aspect-ratio: 2.4 / 1;
-  }
-}
-.set + .set {
-  margin-top: clamp(56px, 9vh, 110px);
-}
-.set-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 4px 24px;
-  margin-bottom: clamp(16px, 2.4vh, 28px);
-}
-.set-head p {
-  opacity: 0.75;
+.reel-after {
+  margin-top: clamp(40px, 7vh, 80px);
 }
 
+/* ── The photo viewer ─────────────────────────────────────────────────────── */
 .lightbox,
 .shop {
   width: 100vw;
@@ -2449,40 +2443,6 @@ button.plain {
   min-width: 3.2em;
   font-variant-numeric: tabular-nums;
   text-align: right;
-}
-
-/* a strip of film clips: sideways on a phone, a staggered row on a wide screen */
-.film {
-  display: grid;
-  grid-auto-columns: min(58vw, 280px);
-  grid-auto-flow: column;
-  gap: clamp(10px, 1.6vw, 22px);
-  padding-inline: var(--gut);
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-}
-.film::-webkit-scrollbar {
-  display: none;
-}
-.film .frame {
-  scroll-snap-align: center;
-}
-@media (min-width: 1000px) {
-  .film {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    max-width: calc(1280px + 2 * var(--gut));
-    margin-inline: auto;
-    padding-bottom: 9%;
-    overflow: visible;
-  }
-  .film .frame:nth-child(even) {
-    margin-top: 28%;
-  }
-  .film .frame:nth-child(3n) {
-    margin-top: 52%;
-  }
 }
 
 /* ── Facts and long text ─────────────────────────────────────────────────── */
