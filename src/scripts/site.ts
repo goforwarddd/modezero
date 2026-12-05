@@ -975,12 +975,32 @@ $$('[data-dash]').forEach((dash) => {
     if (!demo) fetch('/api/inbox/', { method: 'POST', body: new URLSearchParams({ read: '1' }), headers: { accept: 'application/json' } }).catch(() => {});
   };
 
+  // the menu along the bottom of a phone can be wider than the screen (the admin has seven parts):
+  // it slides, fades out where it goes on, and brings the part that is open to the middle
+  const menu = $('.dash-nav', dash);
+  const edges = () => {
+    if (!menu) return;
+    const room = menu.scrollWidth - menu.clientWidth;
+    menu.classList.toggle('more-left', room > 4 && menu.scrollLeft > 4);
+    menu.classList.toggle('more-right', room > 4 && menu.scrollLeft < room - 4);
+  };
+  const centre = (tab: string, smooth: boolean) => {
+    const a = menu && $<HTMLAnchorElement>(`[data-tab-link="${tab}"]`, menu);
+    if (!menu || !a || menu.scrollWidth <= menu.clientWidth + 4) return;
+    const left = menu.scrollLeft + a.getBoundingClientRect().left - menu.getBoundingClientRect().left - (menu.clientWidth - a.offsetWidth) / 2;
+    menu.scrollTo({ left, behavior: smooth && !reduce ? 'smooth' : 'auto' });
+  };
+  menu?.addEventListener('scroll', edges, { passive: true });
+  addEventListener('resize', edges);
+
   const show = (tab: string, jump = true) => {
     if (!names.includes(tab)) tab = names[0];
     dash.dataset.tab = tab;
     links.forEach((a) => (a.dataset.tabLink === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
     if (jump) scrollTo(0, 0);
     if (tab === 'inbox') seen();
+    centre(tab, jump);
+    edges();
   };
   dash.classList.add('tabs');
   show(location.hash.slice(1), false);
