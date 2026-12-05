@@ -301,16 +301,6 @@
       "960": "/media/archive/class-960.webp"
     }
   },
-  "archive/quincy": {
-    "width": 1067,
-    "height": 1600,
-    "ratio": 0.6669,
-    "color": "rgb(232 232 248)",
-    "src": {
-      "480": "/media/archive/quincy-480.webp",
-      "960": "/media/archive/quincy-960.webp"
-    }
-  },
   "archive/rooftop": {
     "width": 1535,
     "height": 1025,
