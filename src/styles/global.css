@@ -582,12 +582,17 @@ button.plain {
   mask-image: linear-gradient(to bottom, #000 calc(100% - var(--m) * 24%), transparent 100%);
 }
 .stage .room {
+  opacity: 0;
+  transition: opacity 1.4s ease;
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: 50% 40%;
+}
+.stage .room.in {
+  opacity: 1;
 }
 .stage .dark {
   --r: -30;

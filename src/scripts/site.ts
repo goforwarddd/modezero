@@ -45,10 +45,17 @@ const WORDS = [
   [3850, 420],
 ];
 
-/* The room lights up by itself once the handwriting is there; scrolling can only open it further.
+/* The room lights up by itself while the handwriting is written; scrolling can only open it further.
    Both are a value from 0 (dark) to 1 (open); the larger of the two counts. */
 const room = { self: 0, scroll: 0 };
 const showRoom = () => $('#zero .dark')?.style.setProperty('--r', lerp(-30, 140, Math.max(room.self, room.scroll)).toFixed(1));
+// the photo of the room fades in once it has arrived, so a slow connection never makes it pop in
+const roomPhoto = $<HTMLImageElement>('#zero .room');
+if (roomPhoto) {
+  const arrived = () => roomPhoto.classList.add('in');
+  if (roomPhoto.complete) arrived();
+  else roomPhoto.addEventListener('load', arrived, { once: true });
+}
 function lightUp(ms: number, wait = 0) {
   if (reduce) {
     room.self = 1;
@@ -101,8 +108,8 @@ function drawHand() {
   });
   // then the mask opens fully, so the finished lettering is exactly the drawn original
   full.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: end + 60, fill: 'both' });
-  // and the room behind it lights up slowly, starting as the last word is written
-  lightUp(3400, end - 450);
+  // the room behind it lights up slowly all the while, and is fully there a moment after the last word
+  lightUp(end + 700, 200);
   setTimeout(() => {
     body.classList.add('intro-done');
     remember.set('mz-intro', '1');
