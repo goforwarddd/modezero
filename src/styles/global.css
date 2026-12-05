@@ -178,10 +178,19 @@ a {
   color: var(--fg);
   transition:
     transform 0.45s var(--ease),
-    opacity 0.7s ease;
+    opacity 0.7s ease,
+    background-color 0.35s ease;
 }
+/* back on the way up: a strip in the colour of the room, that lets the page show through */
 #bar.stuck {
-  background: var(--base);
+  background-color: color-mix(in srgb, var(--base) 88%, transparent);
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  #bar.stuck {
+    background-color: color-mix(in srgb, var(--base) 58%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.25);
+    backdrop-filter: blur(16px) saturate(1.25);
+  }
 }
 #bar.away {
   transform: translateY(-102%);

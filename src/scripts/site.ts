@@ -142,6 +142,7 @@ let tops: number[] = [];
 let geo: { el: HTMLElement; mid: number; s: number; ty: number }[] = [];
 let lastKey = '';
 let lastY = scrollY;
+let barSeen = false;
 let ticking = false;
 
 function measure() {
@@ -164,11 +165,18 @@ function frame() {
   const y = scrollY;
   if (y > 8) body.classList.add('scrolled');
 
-  // the bar: a plain strip once the page has moved, away while reading down, back on the way up
+  // the bar: nothing behind it at the top of the page and on the way down, where it leaves after
+  // the first stretch; on the way back up it returns on a strip you can see through. A page that
+  // opens somewhere down (a link to a part of it) starts with the strip, to keep the menu readable.
   if (bar) {
-    bar.classList.toggle('stuck', y > 40);
-    if (y > lastY + 4 && y > 160) bar.classList.add('away');
-    else if (y < lastY - 4 || y < 160) bar.classList.remove('away');
+    const down = y > lastY + 4;
+    const up = y < lastY - 4;
+    if (y <= 40) bar.classList.remove('stuck');
+    else if (up || !barSeen) bar.classList.add('stuck');
+    else if (down && y <= 160) bar.classList.remove('stuck');
+    if (down && y > 160) bar.classList.add('away');
+    else if (up || y < 160) bar.classList.remove('away');
+    barSeen = true;
   }
   lastY = y;
 
