@@ -5,6 +5,7 @@ import Hand from './Hand.astro';
 import ForwardddCredit from './ForwardddCredit.astro';
 import logo from '~/assets/mode-zero-logo-white.png';
 import { site } from '~/data/site';
+import { course } from '~/data/teaching';
 
 const year = new Date().getFullYear();
 // one line under each mode
@@ -63,7 +64,8 @@ const about: Record<string, string> = {
       <div>
         <h2>Good to know</h2>
         <ul>
-          <li><a href="/account/">Your account</a></li>
+          <li><a href="/courses/">Courses</a></li>
+          {course.signIn && <li><a href="/account/">Your account</a></li>}
           <li><a href="/code-of-conduct/">Code of conduct</a></li>
           <li><a href="/privacy/">Privacy</a></li>
           <li><a href="/terms/">Terms</a></li>

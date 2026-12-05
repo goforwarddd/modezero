@@ -16,6 +16,10 @@ export const avi = {
 export const bookingKinds = ['Workshop', 'Festival', 'Weekly classes', 'Private class', 'Something else'];
 
 export const course = {
+  // Whether people sign in (email, then six digits) before they get to the courses.
+  // false for now: the login page is one button that leads straight to /courses/.
+  // Set it to true once the sign-in emails arrive and there is something to buy.
+  signIn: false,
   // Names taken from the lesson files filmed so far.
   inside: [
     { part: 'Module 2', lessons: ['Breathing together'] },

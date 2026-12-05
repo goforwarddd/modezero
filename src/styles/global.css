@@ -1010,6 +1010,61 @@ button.plain {
   margin-top: 1.6em;
 }
 
+/* ── The courses ─────────────────────────────────────────────────────────── */
+.courses .inner {
+  padding-top: clamp(104px, 14vh, 160px);
+  padding-bottom: 0;
+}
+.login-go {
+  margin-top: 1.6em;
+}
+/* the list comes right after the opening, with room under it so it is read in full light before the page goes dark */
+.mode.course-list {
+  padding-block: clamp(32px, 5vw, 64px) clamp(160px, 42vh, 380px);
+}
+.modules {
+  display: grid;
+  gap: clamp(28px, 4vw, 56px);
+  margin-top: clamp(24px, 3vw, 44px);
+}
+@media (min-width: 900px) {
+  .modules {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.module .sub {
+  margin-bottom: 0.5em;
+}
+.lessons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--rule);
+}
+.lessons li {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr) auto;
+  gap: 0 1em;
+  align-items: baseline;
+  padding: 0.7em 0;
+  border-top: 1px solid var(--rule);
+}
+.l-n,
+.l-state {
+  opacity: 0.62;
+  font-variant-numeric: tabular-nums;
+}
+.l-n {
+  text-align: right;
+}
+.l-state {
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+.course-list .fine {
+  margin-top: 2em;
+}
+
 /* ── Ten years ───────────────────────────────────────────────────────────── */
 .ten {
   margin: 0 0 0.6em;

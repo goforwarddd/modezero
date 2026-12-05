@@ -12,7 +12,6 @@ const redirects = {
   '/afterwork': '/afterworkz/',
   '/tickets': '/invite/',
   '/douceur': '/teaching/',
-  '/courses': '/teaching/',
   '/contact': '/#contact',
 };
 

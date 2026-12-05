@@ -1,0 +1,65 @@
+---
+// The courses: where Avi's lessons will play. For now it shows what has been filmed, lesson by
+// lesson, without video; the films follow. Anyone can open this page while `course.signIn` is false
+// (src/data/teaching.ts); after that it is for people who are signed in.
+import Base from '~/layouts/Base.astro';
+import Img from '~/components/Img.astro';
+import { course } from '~/data/teaching';
+import { memberOf } from '~/lib/members';
+
+export const prerender = false;
+
+if (course.signIn && !(await memberOf(Astro.request))) return Astro.redirect('/login/', 302);
+
+let n = 0;
+---
+
+<Base
+  title="Courses | Mode Zero"
+  description="Douceur, lesson by lesson: the online course Avi is filming, to follow at home at your own pace."
+  light="dou"
+>
+  <section class="mode courses">
+    <div class="inner cols login-cols">
+      <div class="text">
+        <h1 class="big">The courses</h1>
+        <p class="copy lead">
+          Douceur, lesson by lesson. Avi is filming his course in short lessons that you follow at home, at your own pace. This is
+          where they will play.
+        </p>
+        <p class="links">
+          <a class="btn" href="/teaching/#course">Tell me when it opens</a>
+          <a href="/teaching/#book">Book Avi for a class</a>
+        </p>
+      </div>
+      <div class="hero-portrait login-portrait">
+        <Img class="portrait fade" mediaKey="avi/7611" alt="Avi crouching, in black with yellow shoes" sizes="(min-width:900px) 34vw, 70vw" eager />
+      </div>
+    </div>
+  </section>
+
+  <section class="mode course-list" aria-labelledby="filmed-title">
+    <div class="inner">
+      <h2 class="mid" id="filmed-title">Filmed so far</h2>
+      <div class="modules">
+        {
+          course.inside.map((part) => (
+            <section class="module" aria-label={part.part}>
+              <h3 class="sub">{part.part}</h3>
+              <ol class="lessons">
+                {part.lessons.map((lesson) => (
+                  <li>
+                    <span class="l-n">{++n}</span>
+                    <span class="l-title">{lesson}</span>
+                    <span class="l-state">Film follows</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))
+        }
+      </div>
+      <p class="copy fine">More lessons are added as Avi films them.</p>
+    </div>
+  </section>
+</Base>
