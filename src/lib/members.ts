@@ -26,9 +26,11 @@ export interface Member {
 const COOKIE = 'mz_member';
 const DEMO_COOKIE = 'mz_demo';
 const CODE_MINUTES = 10;
-const TRIES = 5; // wrong guesses per code
-const CODES_PER_QUARTER = 5; // codes per address per 15 minutes
+const TRIES = 5; // guesses per code
+const CODES_PER_QUARTER = 4; // codes per address per 15 minutes
+const CODES_PER_DAY = 12; // codes per address per 24 hours: what is left of a guessing game is 60 guesses a day in a million
 const ASKS_PER_QUARTER = 12; // code requests per visitor per 15 minutes
+const CODES_PER_HOUR = 300; // codes for everyone together per hour: a brake on a flood of emails in the site's name
 const SESSION_DAYS = 30;
 
 const mocked = tryOut;
@@ -39,6 +41,22 @@ const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart
 const fingerprint = async (text: string) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))));
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 const ahead = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+const past = (iso: string) => Date.parse(iso) <= Date.now();
+/** Compares two strings without stopping at the first difference. */
+const same = (a: string, b: string) => {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+};
+/** Six digits, each as likely as the next. */
+function digits() {
+  const pick = new Uint32Array(1);
+  // 4,294,000,000 is the largest multiple of a million that fits: numbers above it would favour the low codes
+  do crypto.getRandomValues(pick);
+  while (pick[0] >= 4_294_000_000);
+  return String(pick[0] % 1_000_000).padStart(6, '0');
+}
 const visitor = (request: Request) => fingerprint(`mz-members:${new Date().toISOString().slice(0, 10)}:${request.headers.get('cf-connecting-ip') ?? 'local'}`);
 
 /** A member as the crew sees one in the admin list (without the picture, to keep that page light). */
@@ -55,23 +73,38 @@ interface CodeRow {
 }
 
 /* ── Where it is kept: the database, or memory for a try-out on your own machine ─────────────── */
-const memory = { codes: [] as CodeRow[], members: [] as Member[], sessions: new Map<string, { member: string; expires_at: string }>() };
+const memory = { codes: [] as CodeRow[], made: 0, members: [] as Member[], sessions: new Map<string, { member: string; expires_at: string }>() };
 
 const store = (request: Request) => {
   const db = getDB();
   if (!db || mocked(request)) {
     return {
-      async asked(field: 'email' | 'sender', value: string) {
-        return memory.codes.filter((c) => c[field] === value && c.created_at >= ago(15)).length;
+      async asked(field: 'email' | 'sender', value: string, minutes: number) {
+        return memory.codes.filter((c) => c[field] === value && c.created_at >= ago(minutes)).length;
+      },
+      async askedAll(minutes: number) {
+        return memory.codes.filter((c) => c.created_at >= ago(minutes)).length;
       },
       async saveCode(row: Omit<CodeRow, 'id' | 'tries' | 'created_at'>) {
-        memory.codes.push({ ...row, id: memory.codes.length + 1, tries: 0, created_at: new Date().toISOString() });
+        memory.codes.push({ ...row, id: ++memory.made, tries: 0, created_at: new Date().toISOString() });
+        return memory.made;
+      },
+      async dropCode(id: number) {
+        memory.codes = memory.codes.filter((c) => c.id !== id);
+      },
+      async sweep() {
+        memory.codes = memory.codes.filter((c) => c.created_at >= ago(2 * 24 * 60));
       },
       async latestCode(email: string) {
-        return memory.codes.filter((c) => c.email === email).at(-1);
+        // a copy, as the database gives one: the count is only taken through claimTry
+        const row = memory.codes.filter((c) => c.email === email).at(-1);
+        return row && { ...row };
       },
-      async countTry(row: CodeRow) {
-        row.tries += 1;
+      async claimTry(row: CodeRow) {
+        const kept = memory.codes.find((c) => c.id === row.id);
+        if (!kept || kept.tries !== row.tries) return false;
+        kept.tries += 1;
+        return true;
       },
       async dropCodes(email: string) {
         memory.codes = memory.codes.filter((c) => c.email !== email);
@@ -98,7 +131,7 @@ const store = (request: Request) => {
       },
       async bySession(token_hash: string) {
         const s = memory.sessions.get(token_hash);
-        return s && s.expires_at > new Date().toISOString() ? memory.members.find((m) => m.id === s.member) : undefined;
+        return s && !past(s.expires_at) ? memory.members.find((m) => m.id === s.member) : undefined;
       },
       async dropSession(token_hash: string) {
         memory.sessions.delete(token_hash);
@@ -106,19 +139,35 @@ const store = (request: Request) => {
     };
   }
   return {
-    async asked(field: 'email' | 'sender', value: string) {
-      const res = await db.from('member_codes').select('id', { count: 'exact', head: true }).eq(field, value).gte('created_at', ago(15));
+    async asked(field: 'email' | 'sender', value: string, minutes: number) {
+      const res = await db.from('member_codes').select('id', { count: 'exact', head: true }).eq(field, value).gte('created_at', ago(minutes));
+      if (res.error) throw new Error(res.error.message);
+      return res.count ?? 0;
+    },
+    async askedAll(minutes: number) {
+      const res = await db.from('member_codes').select('id', { count: 'exact', head: true }).gte('created_at', ago(minutes));
       if (res.error) throw new Error(res.error.message);
       return res.count ?? 0;
     },
     async saveCode(row: Omit<CodeRow, 'id' | 'tries' | 'created_at'>) {
-      must(await db.from('member_codes').insert(row));
+      return (must(await db.from('member_codes').insert(row).select('id').single()) as { id: number }).id;
+    },
+    async dropCode(id: number) {
+      must(await db.from('member_codes').delete().eq('id', id));
+    },
+    /** Codes nobody used are let go of after two days (the count per day needs one of them). */
+    async sweep() {
+      must(await db.from('member_codes').delete().lt('created_at', ago(2 * 24 * 60)));
+      // and of sessions that ended
+      must(await db.from('member_sessions').delete().lt('expires_at', new Date().toISOString()));
     },
     async latestCode(email: string) {
       return must(await db.from('member_codes').select('*').eq('email', email).order('created_at', { ascending: false }).limit(1).maybeSingle()) as CodeRow | null;
     },
-    async countTry(row: CodeRow) {
-      must(await db.from('member_codes').update({ tries: row.tries + 1 }).eq('id', row.id));
+    /** Takes one of the code's guesses. Only one request can take each: the row changes only while it still says what we read. */
+    async claimTry(row: CodeRow) {
+      const taken = must(await db.from('member_codes').update({ tries: row.tries + 1 }).eq('id', row.id).eq('tries', row.tries).select('id')) as { id: number }[];
+      return taken.length === 1;
     },
     async dropCodes(email: string) {
       must(await db.from('member_codes').delete().eq('email', email));
@@ -147,7 +196,7 @@ const store = (request: Request) => {
       const row = must(
         await db.from('member_sessions').select('expires_at, members(id, email, name, avatar, created_at)').eq('token_hash', token_hash).maybeSingle(),
       ) as { expires_at: string; members: Member | Member[] | null } | null;
-      if (!row || row.expires_at <= new Date().toISOString()) return undefined;
+      if (!row || past(row.expires_at)) return undefined;
       return (Array.isArray(row.members) ? row.members[0] : row.members) ?? undefined;
     },
     async dropSession(token_hash: string) {
@@ -163,11 +212,26 @@ export async function sendCode(request: Request, email: string): Promise<Answer>
   if (!membersReady(request)) return { ok: false, status: 503, message: 'Accounts are not open yet. They open together with the online course.' };
   const s = store(request);
   const sender = await visitor(request);
-  if ((await s.asked('email', email)) >= CODES_PER_QUARTER || (await s.asked('sender', sender)) >= ASKS_PER_QUARTER)
-    return { ok: false, status: 429, message: 'That is a lot of codes. Please wait a quarter of an hour and try again.' };
+  // which brake is on, if any; `more` is 1 when the code that was just made is already in the count
+  const brake = async (more: 0 | 1): Promise<Answer | undefined> => {
+    const [quarter, day, mine, all] = await Promise.all([s.asked('email', email, 15), s.asked('email', email, 24 * 60), s.asked('sender', sender, 15), s.askedAll(60)]);
+    if (day >= CODES_PER_DAY + more) return { ok: false, status: 429, message: 'That is a lot of codes for one day. Please try again tomorrow.' };
+    if (quarter >= CODES_PER_QUARTER + more || mine >= ASKS_PER_QUARTER + more) return { ok: false, status: 429, message: 'That is a lot of codes. Please wait a quarter of an hour and try again.' };
+    if (all >= CODES_PER_HOUR + more) return { ok: false, status: 429, message: 'It is busy at the door. Please try again in a little while.' };
+    return undefined;
+  };
+  const held = await brake(0);
+  if (held) return held;
+  if (Math.random() < 0.05) await s.sweep().catch((err) => console.error('old codes', err));
 
-  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
-  await s.saveCode({ email, code_hash: await fingerprint(`${email}:${code}`), expires_at: ahead(CODE_MINUTES), sender });
+  const code = digits();
+  const made = await s.saveCode({ email, code_hash: await fingerprint(`${email}:${code}`), expires_at: ahead(CODE_MINUTES), sender });
+  // requests sent at the same moment all pass the first look, so look again now that this one counts
+  const late = await brake(1);
+  if (late) {
+    await s.dropCode(made);
+    return late;
+  }
 
   // through the automation "someone asks to log in", so the crew's own wording goes out and it is logged
   const sent = await sendAuto(request, 'code', email, { code });
@@ -185,9 +249,11 @@ export async function checkCode(request: Request, email: string, code: string): 
   const s = store(request);
   const row = await s.latestCode(email);
   const stale = { ok: false, status: 400, message: 'That code no longer works. Ask for a new one.' };
-  if (!row || row.expires_at <= new Date().toISOString() || row.tries >= TRIES) return stale;
-  if (row.code_hash !== (await fingerprint(`${email}:${code}`))) {
-    await s.countTry(row);
+  if (!row || past(row.expires_at) || row.tries >= TRIES) return stale;
+  // Every guess is counted before it is looked at, and only one request can take each count. So
+  // guesses sent all at the same moment get five looks together, the same as guesses sent one by one.
+  if (!(await s.claimTry(row))) return { ok: false, status: 429, message: 'That went a little fast. Try once more.' };
+  if (!same(row.code_hash, await fingerprint(`${email}:${code}`))) {
     return row.tries + 1 >= TRIES ? stale : { ok: false, status: 400, message: 'Those are not the right digits. Have another look.' };
   }
   await s.dropCodes(email);

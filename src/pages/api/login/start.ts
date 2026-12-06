@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { cleanEmail, sendCode } from '~/lib/members';
+import { backWith } from '~/lib/note';
 
 export const prerender = false;
 
@@ -23,6 +24,6 @@ export const POST: APIRoute = async ({ request }) => {
   if (email) to.searchParams.set('email', email);
   if (form?.get('next') === '/admin/') to.searchParams.set('next', '/admin/');
   if (answer.ok) to.searchParams.set('sent', '1');
-  else to.searchParams.set('error', answer.message);
-  return Response.redirect(to.toString(), 303);
+  else to.searchParams.set('error', '1');
+  return answer.ok ? Response.redirect(to.toString(), 303) : backWith(to, 'login', answer.message);
 };

@@ -6,11 +6,14 @@ import Img from '~/components/Img.astro';
 import BookingForm from '~/components/BookingForm.astro';
 import { site } from '~/data/site';
 import { course } from '~/data/teaching';
+import { takeNote } from '~/lib/note';
 
 // rendered per visit so the booking form can show its answer without JavaScript too
 export const prerender = false;
 
 const joined = Astro.url.searchParams.get('joined') === '1';
+// what went wrong with a booking sent without JavaScript: the words come in a short-lived cookie (src/lib/note.ts)
+const bookingNote = takeNote(Astro.cookies, 'booking') || (Astro.url.searchParams.has('error') ? 'That did not work. Please check the form and try again.' : '');
 const price = (p: number) => `€${Number.isInteger(p) ? p : p.toFixed(2)}`;
 ---
 
@@ -80,7 +83,7 @@ const price = (p: number) => `€${Number.isInteger(p) ? p : p.toFixed(2)}`;
           />
         </div>
       </div>
-      <BookingForm />
+      <BookingForm error={bookingNote} />
     </div>
   </section>
 

@@ -93,7 +93,7 @@ Verify `modezero.nl` in Resend so mail can be sent from `website@modezero.nl`. B
 
 ### Database (optional)
 
-Create a Supabase project for Mode Zero, run `supabase/migrations/`, and add `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Requests are then saved as well as emailed. The same step opens the accounts: the person icon in the bar leads to `/login/` (an email address, then six digits by email, sent through Resend; a first sign-in makes the account) and on to `/account/`. Until the database is connected the login page says that accounts are not open yet. How it works is at the top of `src/lib/members.ts`: codes last 10 minutes and five tries, sessions 30 days, and only fingerprints of codes and sessions are stored. `RESEND_API_KEY` must be set too, or no code can be sent.
+Create a Supabase project for Mode Zero, run `supabase/migrations/`, and add `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Requests are then saved as well as emailed. The same step opens the accounts: the person icon in the bar leads to `/login/` (an email address, then six digits by email, sent through Resend; a first sign-in makes the account) and on to `/account/`. Until the database is connected the login page says that accounts are not open yet. How it works is at the top of `src/lib/members.ts`: codes last 10 minutes and five guesses, sessions 30 days, and only fingerprints of codes and sessions are stored. `RESEND_API_KEY` must be set too, or no code can be sent.
 
 ### Stripe
 
@@ -135,7 +135,7 @@ The code is `src/lib/inbox.ts` and `src/pages/api/inbox.ts`; the table is in `su
 | Role | Can do |
 | --- | --- |
 | Crew | The agenda |
-| Admin | The agenda, the members, the inbox, the emails and the settings |
+| Admin | The agenda, the members, the inbox, the tickets and the emails |
 | Owner | All of that, the sales and the transfer to the bank, and who else comes in |
 
 The address in `OWNER_EMAIL` is always an owner. That owner adds the others under Users and roles; a new crew member gets an invitation by email.
@@ -150,6 +150,20 @@ The address in `OWNER_EMAIL` is always an owner. That owner adds the others unde
 All emails share one look, `emailShell` in `src/data/emails.ts`: black, chalk white, the emblem (the Ø alone, `public/email/mode-zero-symbol.png`) and the site's own typeface. The admin itself is light, like the member dashboard; only the emails it shows are black. The page is `src/pages/admin/index.astro`, what it does is in `src/scripts/admin.ts`, and every change goes through `src/pages/api/admin.ts`, which checks the role for each action. The tables are in `supabase/migrations/…_modezero_admin.sql`.
 
 While `course.demo` is on, the "Go in" button also shows the admin, as a sample owner with made-up people. Nothing is read from or written to the database then.
+
+### Keeping it safe
+
+What the site does by itself, and where to find it:
+
+- **Logging in** (`src/lib/members.ts`). A code is six digits, lasts 10 minutes and gets five guesses. Each guess is counted in the database before it is looked at, so guesses sent all at the same moment get five looks together too. An address gets 4 codes per quarter of an hour and 12 per day, one visitor 12 requests per quarter of an hour, and all together 300 per hour. Codes nobody used and sessions that ended are removed after two days.
+- **Headers** (`src/middleware.ts` for the pages the Worker makes, `public/_headers` for the files that are built ahead: keep the two the same). Every answer says what a page may load: scripts only from the site itself, SoundCloud's player and Cloudflare's visitor count; frames only from SoundCloud and CM.com; forms only to the site and to Stripe. The site cannot be shown inside someone else's page, browsers are told to come over https only, and the dashboard, the admin, the login page and everything under `/api/` are never kept by a browser. A script written straight into a page does not run under these rules, so keep scripts in files (Astro does that by itself).
+- **Forms from another site** are refused (Astro checks where a form comes from; the admin checks it once more).
+- **Notes after a form** (`src/lib/note.ts`). When a form is sent without JavaScript, what went wrong travels to the next page in a cookie that lasts a minute. The address only says that something went wrong, so a link to the site cannot put words of its own on a page.
+- **The booking form** (`src/lib/bookings.ts`). Five requests per visitor per hour and 40 from everyone together. The confirmation goes to whatever address was typed in, so it greets by name only when the name reads as a name. The waiting list tells the crew about an address once.
+- **The database** has row level security on every table and no rules that let the public key in: only the Worker reads and writes, with the secret key.
+- **Secrets** are in Cloudflare, never in this repo.
+
+Worth doing in Cloudflare itself, once the domain is on: switch on Bot Fight Mode, and add a rate limiting rule for `/api/login/*` as a second lock next to the site's own.
 
 ## Go live
 

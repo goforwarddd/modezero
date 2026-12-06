@@ -11,7 +11,63 @@ const FOLDERS: [RegExp, string][] = [
   [/^\/(sitemap_index|wp-sitemap|page-sitemap|post-sitemap)\.xml$/, '/sitemap.xml'],
 ];
 
-export const onRequest = defineMiddleware((context, next) => {
+/* ── What every answer from the Worker carries ─────────────────────────────────────────────────
+   Pages and files that are built ahead (the legal pages, images, scripts) do not pass here: they
+   get the same headers from public/_headers. Keep the two the same. */
+
+/** The member's pages, the admin, the door and everything behind /api/: never kept by a browser or in between. */
+const PRIVATE = /^\/(account|admin|login|api)(\/|$)/;
+
+/**
+ * What a page may load and where it may send things. Scripts only come from the site itself,
+ * SoundCloud's player (the sets on the home page) and Cloudflare's visitor count, so a script that
+ * someone manages to slip into a page does not run. `here` is named next to 'self' because the
+ * email previews in the admin sit in a closed frame that has no address of its own.
+ */
+function policy(url: URL) {
+  const here = url.origin;
+  return [
+    "default-src 'self'",
+    "script-src 'self' https://w.soundcloud.com https://static.cloudflareinsights.com",
+    "style-src 'self' 'unsafe-inline'",
+    `img-src 'self' ${here} data: blob:`,
+    `font-src 'self' ${here} data:`,
+    "media-src 'self' blob:",
+    "connect-src 'self' https://cloudflareinsights.com",
+    // SoundCloud's player, and CM.com's ticket shop when it is shown inside the Invite page
+    "frame-src 'self' https://w.soundcloud.com https://*.cm.com",
+    "object-src 'none'",
+    "base-uri 'self'",
+    // forms go to the site itself; without JavaScript the pay buttons pass on to Stripe's pages
+    "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
+    "frame-ancestors 'self'",
+  ].join('; ');
+}
+
+function guard(response: Response, url: URL) {
+  let out = response;
+  try {
+    out.headers.set('X-Content-Type-Options', 'nosniff');
+  } catch {
+    // a ready-made redirect cannot be changed: take a copy that can
+    out = new Response(response.body, response);
+    out.headers.set('X-Content-Type-Options', 'nosniff');
+  }
+  const h = out.headers;
+  h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  h.set('X-Frame-Options', 'SAMEORIGIN');
+  h.set('Content-Security-Policy', policy(url));
+  // browsers remember for a year to only come over https (not said on your own machine)
+  if (url.protocol === 'https:') h.set('Strict-Transport-Security', 'max-age=31536000');
+  if (PRIVATE.test(url.pathname)) {
+    if (!h.has('Cache-Control')) h.set('Cache-Control', 'private, no-store');
+    h.set('X-Robots-Tag', 'noindex');
+  }
+  return out;
+}
+
+export const onRequest = defineMiddleware(async (context, next) => {
   const { hostname, pathname, search, searchParams } = context.url;
 
   // one address for the site: www.modezero.nl goes to modezero.nl, same page
@@ -26,5 +82,5 @@ export const onRequest = defineMiddleware((context, next) => {
   // WordPress ?p=123 / ?page_id=123 links
   if (pathname === '/' && (searchParams.has('p') || searchParams.has('page_id'))) return context.redirect('/', 301);
 
-  return next();
+  return guard(await next(), context.url);
 });

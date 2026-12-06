@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { checkCode, cleanEmail } from '~/lib/members';
+import { noteCookie } from '~/lib/note';
 
 export const prerender = false;
 
@@ -27,7 +28,8 @@ export const POST: APIRoute = async ({ request }) => {
   if (!body.ok) {
     if (email) to.searchParams.set('email', email);
     to.searchParams.set('sent', '1');
-    to.searchParams.set('error', body.message);
+    to.searchParams.set('error', '1');
+    headers.append('set-cookie', noteCookie('login', body.message));
     if (home === '/admin/') to.searchParams.set('next', home);
   }
   headers.set('location', to.toString());

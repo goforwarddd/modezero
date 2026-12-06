@@ -10,6 +10,7 @@ import Img from '~/components/Img.astro';
 import Mark from '~/components/Mark.astro';
 import { course } from '~/data/teaching';
 import { cleanEmail, memberOf, membersReady } from '~/lib/members';
+import { takeNote } from '~/lib/note';
 
 export const prerender = false;
 
@@ -20,7 +21,8 @@ if (await memberOf(Astro.request)) return Astro.redirect(next || '/account/', 30
 
 const email = cleanEmail(q.get('email')) ?? '';
 const sent = q.get('sent') === '1' && Boolean(email);
-const error = (q.get('error') ?? '').slice(0, 200);
+// what went wrong comes in a short-lived cookie (src/lib/note.ts); the address only says that something did
+const error = takeNote(Astro.cookies, 'login') || (q.has('error') ? 'That did not work. Please try again.' : '');
 const open = membersReady(Astro.request);
 ---
 

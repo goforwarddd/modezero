@@ -21,7 +21,7 @@ interface Props {
   instagram: string;
 }
 
-const { event, manual, embed = false, instagram } = Astro.props;
+const { event, manual, instagram } = Astro.props;
 
 const date = event?.date ?? manual?.date;
 // "Saturday 20 February 2027" → three lines
@@ -30,6 +30,17 @@ const time = event?.time ?? manual?.time;
 const hours = time ? (event?.endTime ? `${time} to ${event.endTime}` : `From ${time}`) : undefined;
 const place = [event?.venue ?? manual?.venue, event?.city ?? manual?.city].filter(Boolean).join(', ');
 const shopUrl = event?.shopUrl ?? manual?.ticketUrl;
+// The shop only opens inside this page when it is one of CM.com's own addresses: those are the only
+// ones the site's content policy lets a frame load (src/middleware.ts). Any other opens in a new tab.
+const onCm = (address?: string) => {
+  try {
+    const { protocol, hostname } = new URL(address ?? '');
+    return protocol === 'https:' && (hostname === 'cm.com' || hostname.endsWith('.cm.com'));
+  } catch {
+    return false;
+  }
+};
+const embed = Boolean(Astro.props.embed) && onCm(shopUrl);
 const tickets = event?.tickets ?? [];
 const soldOut = event?.soldOut ?? false;
 

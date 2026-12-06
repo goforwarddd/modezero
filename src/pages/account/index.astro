@@ -20,6 +20,7 @@ import { comingAfterworkz } from '~/lib/agenda';
 import { nextEvent } from '~/lib/cm';
 import { threadOf, unreadFrom, welcomeSetup, withName, type Message } from '~/lib/inbox';
 import { viewerOf } from '~/lib/members';
+import { takeNote } from '~/lib/note';
 import { accessOf, confirmCheckout } from '~/lib/pay';
 import { localParts, longDate, shortDate, today } from '~/lib/time';
 
@@ -37,7 +38,8 @@ const onCrew = member.demo || Boolean(await roleOf(Astro.request, member.email).
 const back = Astro.url.searchParams.get('paid');
 const access = back ? await confirmCheckout(Astro.request, member, back) : await accessOf(Astro.request, member);
 const day = (iso?: string | null) => (iso ? shortDate(iso) : '');
-const payNote = (Astro.url.searchParams.get('pay') ?? '').slice(0, 200);
+// what went wrong comes in a short-lived cookie (src/lib/note.ts); the address only says that something did
+const payNote = takeNote(Astro.cookies, 'pay') || (Astro.url.searchParams.has('pay') ? 'That did not work. Please try again in a moment.' : '');
 
 const name = (member.name ?? '').trim();
 const first = name.split(/\s+/)[0];

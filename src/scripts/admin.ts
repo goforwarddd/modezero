@@ -452,9 +452,9 @@ function start(data: Data) {
             'tr',
             {},
             h('td', { class: 'quiet' }, when.format(new Date(row.created_at))),
-            h('td', {}, KIND_LABELS[row.kind] ?? row.kind, row.status === 'failed' && h('span', { class: 'narrow-only bad' }, 'Failed')),
-            h('td', {}, h('span', { class: 'cut', style: 'display:block' }, row.to_email)),
-            h('td', { class: 'wide-only' }, h('span', { class: 'cut', style: 'display:block' }, row.subject)),
+            h('td', { class: 'what' }, KIND_LABELS[row.kind] ?? row.kind, h('span', { class: 'narrow-only to' }, row.to_email), row.status === 'failed' && h('span', { class: 'narrow-only bad' }, 'Failed')),
+            h('td', { class: 'give wide-only' }, row.to_email),
+            h('td', { class: 'give wide-only' }, row.subject),
             h('td', { class: row.status === 'failed' ? 'wide-only bad' : 'wide-only quiet' }, row.status === 'failed' ? 'Failed' : 'Sent'),
             h('td', {}, eye),
           );
@@ -789,6 +789,15 @@ function start(data: Data) {
       (back && back.offsetParent ? back : $<HTMLButtonElement>('.convo-row[aria-current]', list!))?.focus({ preventScroll: true });
       // on a wide screen the line to write on is right there: start typing
       if (matchMedia('(min-width: 980px)').matches) area.focus({ preventScroll: true });
+      settle();
+    }
+
+    /** On a phone the menu lies along the bottom: move the page so the whole chat, with the line to write on, sits above it. */
+    function settle() {
+      if (matchMedia('(min-width: 900px)').matches) return;
+      const menu = $('.dash-nav')?.getBoundingClientRect();
+      const under = box!.getBoundingClientRect().bottom - ((menu && menu.top > innerHeight / 2 ? menu.top : innerHeight) - 10);
+      if (under > 1) scrollBy({ top: under, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
 
     form.addEventListener('submit', async (e) => {
@@ -850,6 +859,7 @@ function start(data: Data) {
       welcomePane.hidden = false;
       box.classList.add('reading');
       paintList();
+      settle();
     });
     $('[data-welcome-back]', box)?.addEventListener('click', toList);
     // coming to the tab reads the list again, so what came in since the page loaded is there

@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { course } from '~/data/teaching';
 import { viewerOf } from '~/lib/members';
+import { backWith } from '~/lib/note';
 import { startCheckout } from '~/lib/pay';
 
 export const prerender = false;
@@ -11,9 +12,9 @@ export const POST: APIRoute = async ({ request }) => {
   const json = (request.headers.get('accept') ?? '').includes('application/json');
   const back = (message: string) => {
     const to = new URL('/account/', request.url);
-    to.searchParams.set('pay', message);
+    to.searchParams.set('pay', '1');
     to.hash = 'subscription';
-    return Response.redirect(to.toString(), 303);
+    return backWith(to, 'pay', message);
   };
   const member = await viewerOf(request, course.demo);
   if (!member) return json ? Response.json({ ok: false, message: 'Log in first.' }, { status: 401 }) : Response.redirect(new URL('/login/', request.url).toString(), 303);

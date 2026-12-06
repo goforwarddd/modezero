@@ -37,14 +37,27 @@ function tooManyInMemory(sender: string, max: number) {
   return list.length > max;
 }
 
+// From everyone together per hour. Far above a busy hour, and a brake on a flood from many addresses
+// at once: every request also sends email in the site's name.
+const ALL_PER_HOUR = { booking_requests: 40, course_waitlist: 200 };
+
 export async function tooManyRequests(request: Request, table: 'booking_requests' | 'course_waitlist', max = 5) {
   const sender = await senderOf(request, table);
   const db = getDB();
-  if (!db) return tooManyInMemory(sender, max);
+  if (!db) return tooManyInMemory(sender, max) || tooManyInMemory(`all:${table}`, ALL_PER_HOUR[table]);
   const since = new Date(Date.now() - 3600_000).toISOString();
-  const { count } = await db.from(table).select('id', { count: 'exact', head: true }).eq('sender', sender).gt('created_at', since);
-  return (count ?? 0) >= max;
+  const [mine, all] = await Promise.all([
+    db.from(table).select('id', { count: 'exact', head: true }).eq('sender', sender).gt('created_at', since),
+    db.from(table).select('id', { count: 'exact', head: true }).gt('created_at', since),
+  ]);
+  return (mine.count ?? 0) >= max || (all.count ?? 0) >= ALL_PER_HOUR[table];
 }
+
+/**
+ * The name for the greeting of the confirmation. That email goes to whatever address was typed
+ * in, so it only carries a name that reads as a name: no links, no sentences.
+ */
+const greetingName = (name: string) => (/^[\p{L}\p{M}][\p{L}\p{M} .'’-]{0,39}$/u.test(name) ? name : '');
 
 const row = (label: string, value: string | null) =>
   value ? `<tr><td style="padding:6px 16px 6px 0;color:#8d8a84;vertical-align:top;white-space:nowrap">${label}</td><td style="padding:6px 0">${esc(value).replace(/\n/g, '<br>')}</td></tr>` : '';
@@ -83,12 +96,14 @@ export async function saveBooking(request: Request, b: BookingInput) {
 
   if (emailed) {
     // a short confirmation to the person who asked
+    const known = greetingName(b.name);
+    const hi = known ? `Hi ${known}` : 'Hi';
     await sendLogged(request, 'booking-confirmation', {
       to: [b.email],
       replyTo: to,
       subject: 'We got your request for Avi',
-      html: layout('Thanks, your request is in', `<p style="margin:0 0 14px">Hi ${esc(b.name)},</p><p style="margin:0 0 14px">We received your booking request for Avi and will get back to you by email.</p><p style="margin:0">Mode Zero</p>`, origin),
-      text: `Hi ${b.name},\n\nWe received your booking request for Avi and will get back to you by email.\n\nMode Zero`,
+      html: layout('Thanks, your request is in', `<p style="margin:0 0 14px">${esc(hi)},</p><p style="margin:0 0 14px">We received your booking request for Avi and will get back to you by email.</p><p style="margin:0">Mode Zero</p>`, origin),
+      text: `${hi},\n\nWe received your booking request for Avi and will get back to you by email.\n\nMode Zero`,
     });
   }
   return { saved, emailed };
@@ -97,16 +112,23 @@ export async function saveBooking(request: Request, b: BookingInput) {
 /** Adds an address to the course waiting list. */
 export async function joinWaitlist(request: Request, email: string) {
   let saved = false;
+  let already = false;
   const db = getDB();
   if (db) {
     try {
-      const res = await db.from('course_waitlist').upsert({ email, sender: await senderOf(request, 'course_waitlist') }, { onConflict: 'email' });
+      const res = await db
+        .from('course_waitlist')
+        .upsert({ email, sender: await senderOf(request, 'course_waitlist') }, { onConflict: 'email', ignoreDuplicates: true })
+        .select('id');
       if (res.error) throw new Error(res.error.message);
       saved = true;
+      // an address that is on the list already adds no row, and the crew is not told again
+      already = (res.data ?? []).length === 0;
     } catch (err) {
       console.error('waitlist save', err);
     }
   }
+  if (already) return { saved, emailed: false };
   const emailed = await sendLogged(request, 'waitlist', {
     to: [getEnv('CONTACT_TO') ?? 'info@modezero.nl'],
     replyTo: email,

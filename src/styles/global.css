@@ -43,6 +43,8 @@
 html.on-light {
   --fg: #1a1612;
   --on-fg: #f2eee6;
+  /* what the browser draws itself (a round option, a list to pick from, the scroll bar) follows the light */
+  color-scheme: light;
 }
 
 *,
@@ -63,7 +65,9 @@ body {
   font-weight: 400;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  /* nothing moves the page sideways: not a finger, and not something off the edge that takes the focus */
   overflow-x: hidden;
+  overflow-x: clip;
 }
 h1,
 h2,
@@ -284,7 +288,8 @@ a {
     place-items: center;
     width: 44px;
     height: 44px;
-    margin: 0 -8px;
+    /* drawn into the gaps around it, a little less on the side of the words */
+    margin: 0 -8px 0 -4px;
     padding: 0;
     border-radius: 50%;
     box-shadow: none;
@@ -325,6 +330,22 @@ a {
 }
 .me:hover svg {
   transform: translateY(-1.5px);
+}
+/* the narrowest phones (320 wide): the words in the bar sit closer together, so the way in still fits */
+@media (max-width: 359px) {
+  #bar {
+    gap: 8px;
+  }
+  #bar nav {
+    gap: 8px;
+    font-size: 0.875rem;
+  }
+  /* the ticket, when it is the page you are on, is a filled circle: a little smaller here so it clears the words */
+  #bar nav .tix {
+    width: 40px;
+    height: 40px;
+    margin: 0 -6px 0 -3px;
+  }
 }
 .me[aria-current] svg {
   stroke-width: 2.1;
@@ -387,9 +408,11 @@ a {
   font-size: clamp(1.2rem, 2vw, 1.7rem);
 }
 .when .mark-circle {
-  left: -13%;
+  /* a little past the words on both sides, but never past the edge of a narrow screen */
+  --l: max(-13%, calc(3px - var(--gut)));
+  left: var(--l);
   top: -40%;
-  width: 126%;
+  width: calc(113% - var(--l));
   height: 180%;
 }
 .when.line {
@@ -1031,9 +1054,10 @@ button.plain {
   background-size: 9.14ch 3px;
 }
 .code-box .mark {
-  left: -11%;
+  --l: max(-11%, calc(3px - var(--gut)));
+  left: var(--l);
   top: -24%;
-  width: 122%;
+  width: calc(111% - var(--l));
   height: 152%;
 }
 .code-box .mark path {
@@ -1850,6 +1874,9 @@ button.plain {
 }
 .plain-label {
   position: relative;
+  display: inline-block;
+  /* room around the words, so a thumb finds them */
+  padding: 9px 0;
   text-decoration: underline;
   text-underline-offset: 0.22em;
   text-decoration-thickness: 1px;

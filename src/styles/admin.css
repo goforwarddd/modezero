@@ -107,8 +107,13 @@
 @media (max-width: 899px) {
   /* on a phone the menu lies along the bottom: stay above it */
   .chat {
-    height: clamp(380px, calc(100vh - 356px), 820px);
-    height: clamp(380px, calc(100dvh - 356px), 820px);
+    height: clamp(340px, calc(100vh - 356px), 820px);
+    height: clamp(340px, calc(100dvh - 356px), 820px);
+  }
+  /* a conversation that is open takes the whole screen above the menu (the page moves it there: settle in admin.ts) */
+  .chat.reading {
+    height: clamp(260px, calc(100vh - 92px), 820px);
+    height: clamp(260px, calc(100dvh - 92px), 820px);
   }
 }
 .chat {
@@ -500,6 +505,8 @@
   display: flex;
   align-items: baseline;
   gap: 10px;
+  /* the whole line is the thing to tap */
+  padding: 6px 0;
   cursor: pointer;
 }
 .radio input {
@@ -813,6 +820,24 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* a column that gives way: it takes what the row has left, and words that do not fit end in … */
+.adm-table td.give {
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm-table.log td.give:nth-child(3) {
+  width: 36%;
+}
+.adm-table.log td.give:nth-child(4) {
+  width: 64%;
+}
+/* a link in a row (an email address): tall enough for a thumb */
+.adm-table td a:not(.look) {
+  display: inline-block;
+  padding: 5px 0;
+}
 .person {
   display: flex;
   align-items: center;
@@ -854,6 +879,48 @@
   .adm-table td,
   .adm-table th {
     padding-right: 12px;
+  }
+  /* the log on a phone: when, what kind with the address under it, and the eye */
+  .adm-table.log td.what {
+    width: 100%;
+    max-width: 0;
+  }
+  .adm-table.log .to {
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 480px) {
+  /* the crew on a narrow phone: the name on a line of its own, the role and "Remove" under it */
+  .adm-table.crew thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .adm-table.crew,
+  .adm-table.crew tbody {
+    display: block;
+  }
+  .adm-table.crew tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 2px 14px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .adm-table.crew td {
+    padding: 0;
+    border: 0;
+  }
+  .adm-table.crew td:first-child {
+    grid-column: 1 / -1;
+  }
+  .adm-table.crew td:nth-child(3) {
+    justify-self: start;
   }
 }
 /* the eye that opens a sent email */
@@ -1159,11 +1226,15 @@ button.node:focus-visible {
   align-items: center;
   gap: 12px 16px;
 }
+.adm-actions > a:not(.btn) {
+  padding: 6px 0;
+}
 .switch {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  margin-top: 1.3em;
+  min-height: 40px;
+  margin-top: calc(1.3em - 7px);
   font-size: 1.05rem;
   cursor: pointer;
 }

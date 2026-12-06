@@ -5,7 +5,8 @@ import { bookingKinds } from '~/data/teaching';
 import { site } from '~/data/site';
 
 const sent = Astro.url.searchParams.get('sent') === '1';
-const error = Astro.url.searchParams.get('error');
+// what went wrong, when the form came back without JavaScript (the page reads it: src/lib/note.ts)
+const { error = '' } = Astro.props as { error?: string };
 ---
 
 <form class="form" id="book-form" method="post" action="/api/booking/" data-form>
