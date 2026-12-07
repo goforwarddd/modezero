@@ -394,8 +394,10 @@ function start(data: Data) {
         .join(', ')}.${kind === 'code' ? ' The six digits always stand large above the message.' : ''}`;
       field('on').checked = setup.on;
       for (const name of names) field(name).value = setup[name];
-      preview();
+      // The window opens first, the email goes in after. Chrome draws these closed-off frames in a
+      // process of their own, and one that is filled while its window is still shut stays an empty dark box.
       if (!drawer.open) drawer.showModal();
+      preview();
       // an open window lies on top of everything: "Saved" has to be said inside it
       if (toast) drawer.append(toast);
     }
@@ -477,8 +479,9 @@ function start(data: Data) {
       }
       $('[data-view-to]', view)!.textContent = `To ${row.to_email}, ${when.format(new Date(row.created_at))}`;
       $('[data-view-subject]', view)!.textContent = row.subject;
+      // open first, fill after: see the note at the window for the words of an email
+      if (!view.open) view.showModal();
       $<HTMLIFrameElement>('iframe', view)!.srcdoc = html;
-      view.showModal();
     }
     $('[data-view-close]', view ?? undefined)?.addEventListener('click', () => view?.close());
     view?.addEventListener('click', (e) => {
