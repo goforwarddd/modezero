@@ -481,6 +481,87 @@ button.plain {
   cursor: pointer;
 }
 
+/* ── The question about cookies ───────────────────────────────────────────────
+   A small card in the corner, black with chalk in every room, so it reads the same on a dark page
+   and on a light one. It does not stand in front of the site. Yes and no are the same button. */
+.consent {
+  /* the buttons inside follow the card, not the room behind it */
+  --fg: #f2eee6;
+  --on-fg: #000;
+  position: fixed;
+  z-index: 40;
+  left: max(18px, env(safe-area-inset-left));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: min(404px, calc(100vw - 36px));
+  padding: 22px 24px 24px;
+  background: #000;
+  color: #f2eee6;
+  box-shadow:
+    0 0 0 1px rgb(242 238 230 / 0.26),
+    0 22px 70px rgb(0 0 0 / 0.55);
+}
+.consent[hidden] {
+  display: none;
+}
+.consent h2 {
+  font-size: 1.12rem;
+  font-weight: 500;
+  line-height: 1.3;
+  outline: 0;
+}
+.consent p {
+  margin-top: 0.55em;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: rgb(242 238 230 / 0.84);
+}
+.consent a {
+  color: #f2eee6;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+  white-space: nowrap;
+}
+.consent .consent-now {
+  color: #f2eee6;
+}
+.consent-go {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 18px;
+}
+.consent .btn {
+  padding: 0.82em 0.5em;
+  font-size: 0.98rem;
+  text-align: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .consent {
+    animation: consent-in 460ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  @keyframes consent-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+}
+@media (max-width: 559px) {
+  .consent {
+    left: 12px;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: auto;
+    padding: 18px 18px 20px;
+  }
+}
+/* in the dashboard on a phone the menu lies along the bottom: the card sits above it */
+@media (max-width: 899px) {
+  .is-app .consent {
+    bottom: calc(86px + env(safe-area-inset-bottom));
+  }
+}
+
 /* ── Sections ────────────────────────────────────────────────────────────── */
 .mode {
   position: relative;
@@ -2867,6 +2948,18 @@ button.plain {
   text-decoration: none;
 }
 .foot li a:hover {
+  text-decoration: underline;
+}
+/* "Cookies": a button, because it opens the card on this page, in the look of the links around it */
+.foot-link {
+  padding: 0.3em 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.foot-link:hover {
   text-decoration: underline;
 }
 /* who to write to: one quiet word, then the address. Next to each other where the column has

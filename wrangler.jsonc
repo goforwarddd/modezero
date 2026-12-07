@@ -11,8 +11,10 @@
   "observability": { "enabled": true },
   // Variables added in the Cloudflare dashboard (for example SUPABASE_URL) stay when the repo deploys.
   "keep_vars": true,
-  // Plain settings. Secrets (CM_PRODUCT_TOKEN, CM_WEBHOOK_KEY, RESEND_API_KEY, SUPABASE_SECRET_KEY) are added
-  // in the Cloudflare dashboard or with `npx wrangler secret put NAME`, never here.
+  // Plain settings. Secrets (CM_PRODUCT_TOKEN, CM_WEBHOOK_KEY, RESEND_API_KEY, SUPABASE_SECRET_KEY, GA_SERVICE_ACCOUNT)
+  // are added in the Cloudflare dashboard or with `npx wrangler secret put NAME`, never here.
+  // Google Analytics (see the README): GA_MEASUREMENT_ID and GA_PROPERTY_ID are plain variables, added in the
+  // dashboard. Do not list them here empty: what stands here wins over the dashboard.
   "vars": {
     "CM_API_BASE": "https://api.cm.com/ticketing/v1",
     "CONTACT_TO": "info@modezero.nl",

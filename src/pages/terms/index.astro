@@ -2,6 +2,9 @@
 // The terms and conditions are Mode Zero's own document (public/tac.pdf), carried over from the old site.
 import Base from '~/layouts/Base.astro';
 import { site } from '~/data/site';
+
+// made by the Worker like every other page, so it can carry the card about cookies (src/lib/analytics.ts)
+export const prerender = false;
 ---
 
 <Base title="Terms and conditions" description="The terms and conditions of Mode Zero, as a PDF.">

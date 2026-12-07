@@ -21,6 +21,7 @@ import { nextEvent } from '~/lib/cm';
 import { threadOf, unreadFrom, welcomeSetup, withName, type Message } from '~/lib/inbox';
 import { viewerOf } from '~/lib/members';
 import { takeNote } from '~/lib/note';
+import { gaId } from '~/lib/analytics';
 import { accessOf, confirmCheckout } from '~/lib/pay';
 import { localParts, longDate, shortDate, today } from '~/lib/time';
 
@@ -449,7 +450,10 @@ let n = 0;
           </p>
           <p class="form-status" role="status" data-status></p>
         </form>
-        <p class="fine">Member since {since}.</p>
+        <p class="fine">
+          Member since {since}.
+          {gaId() && <button type="button" class="plain" data-consent-open>Cookies</button>}
+        </p>
         <form class="phone-out" method="post" action="/api/logout/">
           <button class="plain" type="submit">Log out</button>
         </form>

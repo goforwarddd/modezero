@@ -91,6 +91,22 @@ Plain settings are in `wrangler.jsonc`. Secrets go in Cloudflare (Worker → Set
 
 Verify `modezero.nl` in Resend so mail can be sent from `website@modezero.nl`. Booking requests go to `bookings@modezero.nl`, the waiting list to `info@modezero.nl` (both in `wrangler.jsonc`).
 
+### Google Analytics and the card about cookies
+
+Nothing is counted until three things are true: a measurement ID is set, the visitor has JavaScript, and the visitor said yes.
+
+| Setting (in Cloudflare) | What it is | What it switches on |
+| --- | --- | --- |
+| `GA_MEASUREMENT_ID` | The measurement ID of the GA4 property, like `G-AB12CD34EF`. A plain variable. | The card about cookies on every page, and counting for visitors who say yes |
+| `GA_PROPERTY_ID` | The property ID, only digits (Google Analytics: Admin, Property details). A plain variable. | Reading the numbers in the admin |
+| `GA_SERVICE_ACCOUNT` | The whole JSON key file of a Google Cloud service account. A secret. | The same |
+
+- **The card** (`src/components/Consent.astro`, `src/scripts/consent.ts`): a small black card in the corner, not a wall. "No thanks" and "Yes, that is fine" are the same button and take one click each. Until a yes nothing is loaded from Google and none of its cookies are set. The answer is kept in the browser for half a year; "Cookies" in the footer, on the privacy page and under Settings in the dashboard opens the card again, and a no after a yes switches the counting off and removes Google's cookies. On the home page the card waits for the opening to finish.
+- **What is sent**: page views and what GA4 measures by itself. The advertising features are off. On the dashboard and the login page the address goes without what follows the "?". The admin is never counted.
+- **The privacy page** says by itself which of the two is true: no tracking at all (no measurement ID), or counting after a yes.
+- **In the admin, Analytics** (`src/lib/ga.ts`): visitors, visits, page views and how many stayed to look around, over 7, 28 or 90 days and against the same number of days before; visitors per day; the most read pages; where visits came from; phone or computer. It says what is missing or wrong, with the steps. To let the site read: in Google Cloud make a project, switch on the "Google Analytics Data API", make a service account with a JSON key, and add the address of that service account to the GA4 property as a Viewer. What Google answers is kept for ten minutes.
+- On your own machine `GA_TEST_BASE` can point at a stand-in for Google (it is only listened to on localhost).
+
 ### Database (optional)
 
 Create a Supabase project for Mode Zero, run `supabase/migrations/`, and add `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Requests are then saved as well as emailed. The same step opens the accounts: the person icon in the bar leads to `/login/` (an email address, then six digits by email, sent through Resend; a first sign-in makes the account) and on to `/account/`. Until the database is connected the login page says that accounts are not open yet. How it works is at the top of `src/lib/members.ts`: codes last 10 minutes and five guesses, sessions 30 days, and only fingerprints of codes and sessions are stored. `RESEND_API_KEY` must be set too, or no code can be sent.
@@ -135,7 +151,7 @@ The code is `src/lib/inbox.ts` and `src/pages/api/inbox.ts`; the table is in `su
 | Role | Can do |
 | --- | --- |
 | Crew | The agenda |
-| Admin | The agenda, the members, the inbox, the tickets and the emails |
+| Admin | The agenda, the members, the inbox, the tickets, the emails and the analytics |
 | Owner | All of that, the sales and the transfer to the bank, and who else comes in |
 
 The address in `OWNER_EMAIL` is always an owner. That owner adds the others under Users and roles; a new crew member gets an invitation by email.
@@ -144,6 +160,7 @@ The address in `OWNER_EMAIL` is always an owner. That owner adds the others unde
 - **Members**: everyone who signed in, with a search box and a download as a list for a spreadsheet.
 - **Inbox**: a chat. The members on the left, the ones that wait for an answer on top and their number next to Inbox in the menu; the conversation on the right, in bubbles, with a line to write on at the bottom (Enter sends). "New conversation" starts one with a member who has none. On top of the list stands **the welcome message**: a click shows it as the member will see it, with its words, who it is from and whether it is on. A change counts for people who sign in for the first time after it.
 - **Tickets**: what CM.com has. Whether CM.com answers (and what is wrong when it does not), the coming and the past events, each with its ticket types, how many are sold and the price, a button to read again, and how prices are read (euros or cents).
+- **Analytics**: what Google Analytics counted. See "Google Analytics and the card about cookies" above.
 - **Emails**: what the site sends by itself, drawn as trigger and email. A click on an email opens a window on the left with the email as it will arrive (subject, sender, the black email itself) and its words next to it. Each can be changed (subject, heading, message, button, sender, where answers go): the login code, the welcome after a first sign-in, "You are in" after a payment, the reminder when a monthly payment fails, the note to the crew about a sale, the two about the inbox, and the invitation for a new crew member. All of them can be switched off except the login code. The sender has to be an address at the domain of `CONTACT_FROM`. Below it is the log of every email that went out, kept for 90 days, with an eye to look at the email as it was sent. A login code is masked in the log.
 - **Users and roles**: who may come in, and as what.
 
@@ -156,7 +173,7 @@ While `course.demo` is on, the "Go in" button also shows the admin, as a sample 
 What the site does by itself, and where to find it:
 
 - **Logging in** (`src/lib/members.ts`). A code is six digits, lasts 10 minutes and gets five guesses. Each guess is counted in the database before it is looked at, so guesses sent all at the same moment get five looks together too. An address gets 4 codes per quarter of an hour and 12 per day, one visitor 12 requests per quarter of an hour, and all together 300 per hour. Codes nobody used and sessions that ended are removed after two days.
-- **Headers** (`src/middleware.ts` for the pages the Worker makes, `public/_headers` for the files that are built ahead: keep the two the same). Every answer says what a page may load: scripts only from the site itself, SoundCloud's player and Cloudflare's visitor count; frames only from SoundCloud and CM.com; forms only to the site and to Stripe. The site cannot be shown inside someone else's page, browsers are told to come over https only, and the dashboard, the admin, the login page and everything under `/api/` are never kept by a browser. A script written straight into a page does not run under these rules, so keep scripts in files (Astro does that by itself).
+- **Headers** (`src/middleware.ts` for every page, `public/_headers` for the files that are built ahead: keep the two the same). Every answer says what a page may load: scripts only from the site itself, SoundCloud's player and Cloudflare's visitor count, plus Google's tag while `GA_MEASUREMENT_ID` is set (never in the admin); frames only from SoundCloud and CM.com; forms only to the site and to Stripe. The site cannot be shown inside someone else's page, browsers are told to come over https only, and the dashboard, the admin, the login page and everything under `/api/` are never kept by a browser. A script written straight into a page does not run under these rules, so keep scripts in files (Astro does that by itself).
 - **Forms from another site** are refused (Astro checks where a form comes from; the admin checks it once more).
 - **Notes after a form** (`src/lib/note.ts`). When a form is sent without JavaScript, what went wrong travels to the next page in a cookie that lasts a minute. The address only says that something went wrong, so a link to the site cannot put words of its own on a page.
 - **The booking form** (`src/lib/bookings.ts`). Five requests per visitor per hour and 40 from everyone together. The confirmation goes to whatever address was typed in, so it greets by name only when the name reads as a name. The waiting list tells the crew about an address once.

@@ -9,8 +9,11 @@ import ForwardddCredit from './ForwardddCredit.astro';
 import logo from '~/assets/mode-zero-logo-white.png';
 import { site } from '~/data/site';
 import { course } from '~/data/teaching';
+import { counted, gaId } from '~/lib/analytics';
 
 const year = new Date().getFullYear();
+// "Cookies" opens the card about counting visits again, to change the answer (only when there is something to ask)
+const cookies = counted(Astro.url.pathname) && Boolean(gaId());
 const follow = [
   { name: 'Instagram', href: site.social.instagram, icon: 'camera' },
   { name: 'Facebook', href: site.social.facebook, icon: 'people' },
@@ -122,6 +125,15 @@ const about: Record<string, string> = {
           <li><a href="/code-of-conduct/">Code of conduct</a></li>
           <li><a href="/privacy/">Privacy</a></li>
           <li><a href="/terms/">Terms</a></li>
+          {
+            cookies && (
+              <li>
+                <button type="button" class="foot-link" data-consent-open>
+                  Cookies
+                </button>
+              </li>
+            )
+          }
         </ul>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { defineMiddleware } from 'astro:middleware';
+import { counted, gaId } from '~/lib/analytics';
 
 // Whole folders from the old WordPress site, redirected with a 301.
 // Single old addresses are listed in astro.config.mjs.
@@ -12,8 +13,9 @@ const FOLDERS: [RegExp, string][] = [
 ];
 
 /* ── What every answer from the Worker carries ─────────────────────────────────────────────────
-   Pages and files that are built ahead (the legal pages, images, scripts) do not pass here: they
-   get the same headers from public/_headers. Keep the two the same. */
+   Every page passes here. Files that are built ahead (images, scripts, styles) do not: they get
+   the same headers from public/_headers. Keep the two the same (the Google addresses are only
+   needed here: they are for pages). */
 
 /** The member's pages, the admin, the door and everything behind /api/: never kept by a browser or in between. */
 const PRIVATE = /^\/(account|admin|login|api)(\/|$)/;
@@ -26,14 +28,16 @@ const PRIVATE = /^\/(account|admin|login|api)(\/|$)/;
  */
 function policy(url: URL) {
   const here = url.origin;
+  // Google Analytics, only while a measurement ID is set (and it only loads after a visitor's yes)
+  const ga = gaId() && counted(url.pathname);
   return [
     "default-src 'self'",
-    "script-src 'self' https://w.soundcloud.com https://static.cloudflareinsights.com",
+    `script-src 'self' https://w.soundcloud.com https://static.cloudflareinsights.com${ga ? ' https://*.googletagmanager.com' : ''}`,
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' ${here} data: blob:`,
+    `img-src 'self' ${here} data: blob:${ga ? ' https://*.google-analytics.com https://*.googletagmanager.com' : ''}`,
     `font-src 'self' ${here} data:`,
     "media-src 'self' blob:",
-    "connect-src 'self' https://cloudflareinsights.com",
+    `connect-src 'self' https://cloudflareinsights.com${ga ? ' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com' : ''}`,
     // SoundCloud's player, and CM.com's ticket shop when it is shown inside the Invite page
     "frame-src 'self' https://w.soundcloud.com https://*.cm.com",
     "object-src 'none'",

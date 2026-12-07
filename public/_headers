@@ -1,5 +1,6 @@
-# For the pages and files that are built ahead. Pages the Worker makes get the same from
-# src/middleware.ts: keep the two the same.
+# For the files that are built ahead (images, scripts, styles). Every page is made by the Worker and
+# gets the same from src/middleware.ts: keep the two the same. The Google Analytics addresses are
+# only there, because only a page needs them.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

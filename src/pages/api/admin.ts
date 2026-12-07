@@ -4,6 +4,7 @@ import { crewList, crewOf, dropCrew, may, saveCrew, type Part } from '~/lib/admi
 import { isDay, noteNight, pickedNights, setNight } from '~/lib/agenda';
 import { emailLog, emailSetup, loggedEmail, saveEmailSetup, sendAuto, senderDomain } from '~/lib/emails';
 import { eventTickets, forgetCmCache, savePriceUnit, ticketsOverview } from '~/lib/cm';
+import { analyticsOverview, forgetAnalytics, isPeriod } from '~/lib/ga';
 import { conversations, markRead, postMessage, saveWelcome, threadOf, unreadFrom } from '~/lib/inbox';
 import { allMembers, cleanEmail, memberById } from '~/lib/members';
 import { payOut, salesOverview, syncSales } from '~/lib/pay';
@@ -29,6 +30,8 @@ const PART: Record<string, Part> = {
   'tickets-event': 'tickets',
   'tickets-unit': 'tickets',
   'tickets-refresh': 'tickets',
+  analytics: 'analytics',
+  'analytics-refresh': 'analytics',
   sales: 'sales',
   'sales-sync': 'sales',
   payout: 'sales',
@@ -148,6 +151,13 @@ export const POST: APIRoute = async ({ request }) => {
         return welcome ? json({ ok: true, message: 'Saved. New members get this one.', welcome }) : json({ ok: false, message: 'The message is empty.' }, 400);
       }
 
+      // analytics: what Google Analytics counted in the last 7, 28 or 90 days, and a fresh read
+      case 'analytics':
+      case 'analytics-refresh': {
+        if (body.action === 'analytics-refresh') forgetAnalytics();
+        const analytics = await analyticsOverview(request, isPeriod(body.days) ? body.days : 28);
+        return json({ ok: true, message: body.action === 'analytics-refresh' ? (analytics.ok ? 'Read again from Google Analytics.' : '') : '', analytics });
+      }
       // tickets: what CM.com says, one event's ticket types, how prices are read, and a fresh read
       case 'tickets':
         return json({ ok: true, message: '', tickets: await ticketsOverview(request) });

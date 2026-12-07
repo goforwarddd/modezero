@@ -6,6 +6,7 @@
 import { AUTOMATIONS, KIND_LABELS, isEmailKind, renderEmail, type EmailKind, type EmailSetup } from '~/data/emails';
 import { withName } from '~/data/inbox';
 import type { AdminEvent, AdminTicket, TicketsOverview } from '~/lib/cm';
+import type { AnalyticsOverview, AnalyticsTotals, Period } from '~/lib/ga';
 import { addDays, longDate } from '~/lib/time';
 import { columns, legend, line, type Band } from './charts';
 
@@ -82,6 +83,7 @@ interface Data {
   sales?: Sales;
   tickets?: TicketsOverview;
   ticketTypes?: Record<string, AdminTicket[]>;
+  analytics?: Record<Period, AnalyticsOverview>;
   inbox?: Convo[];
   people?: { id: string; name: string; email: string }[];
   threads?: Record<string, Msg[]>;
@@ -94,6 +96,7 @@ interface Answer {
   message: string;
   demo?: boolean;
   tickets?: TicketsOverview;
+  analytics?: AnalyticsOverview;
   types?: AdminTicket[];
   nights?: NightRow[];
   setup?: EmailSetup;
@@ -175,6 +178,7 @@ function start(data: Data) {
   emails();
   sales();
   tickets();
+  analytics();
   users();
   settings();
 
@@ -987,6 +991,160 @@ function start(data: Data) {
     // the real facts are asked for when the tab is first opened; the demo carries made-up ones
     const open = () => {
       if (dash.dataset.tab !== 'tickets' || asked) return;
+      asked = true;
+      load();
+    };
+    new MutationObserver(open).observe(dash, { attributes: true, attributeFilter: ['data-tab'] });
+    paint();
+    open();
+  }
+
+  /* ── Analytics: what Google Analytics counted ──────────────────────────────────────────── */
+  function analytics() {
+    const panel = $('#analytics');
+    const dash = $('[data-adm]');
+    if (!panel || !dash) return;
+    const stateBox = $('[data-ga-state]', panel)!;
+    const stateText = $('[data-ga-text]', panel)!;
+    const setup = $('[data-ga-setup]', panel)!;
+    const body = $('[data-ga-body]', panel)!;
+    const switcher = $('[data-ga-days]', panel)!;
+    // the demo carries made-up numbers for every period; the real ones are asked for per period
+    const had: Partial<Record<Period, AnalyticsOverview>> = { ...(data.analytics ?? {}) };
+    let days: Period = 28;
+    let asked = Boolean(had[days]);
+
+    const count = (n: number) => new Intl.NumberFormat('en-GB').format(Math.round(n));
+    const shortDay = (date: string) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(new Date(`${date}T12:00:00Z`));
+    const length = (seconds: number) => (seconds >= 60 ? `${Math.floor(seconds / 60)} min ${String(Math.round(seconds % 60)).padStart(2, '0')} s` : `${Math.round(seconds)} s`);
+    /** "12% more than the 28 days before", in words: the comparison is with the same number of days right before. */
+    const against = (now: number, before: number, d: number) => {
+      if (!before) return now ? `Nothing to compare with in the ${d} days before.` : '';
+      const change = Math.round(((now - before) / before) * 100);
+      return change === 0 ? `The same as the ${d} days before.` : `${Math.abs(change)}% ${change > 0 ? 'more' : 'fewer'} than the ${d} days before.`;
+    };
+    const CHANNEL: Record<string, string> = {
+      Direct: 'Typed the address, or a saved link',
+      'Organic Search': 'Search (Google and others)',
+      'Organic Social': 'Social media',
+      'Paid Social': 'Social media, paid',
+      'Paid Search': 'Search, paid',
+      Referral: 'A link on another site',
+      Email: 'A link in an email',
+      Unassigned: 'Unknown',
+    };
+    const DEVICE: Record<string, string> = { mobile: 'Phone', desktop: 'Computer', tablet: 'Tablet', 'smart tv': 'Television' };
+
+    /** A short list with a thin bar per line: how each one stands to the biggest. */
+    function list(host: HTMLElement, rows: { name: string; n: number; note?: string }[], none: string) {
+      const top = Math.max(1, ...rows.map((r) => r.n));
+      host.replaceChildren(
+        ...(rows.length
+          ? rows.map((r) => h('li', {}, h('span', { class: 'ga-name' }, r.name), h('span', { class: 'ga-n' }, count(r.n), r.note ? h('small', {}, ` ${r.note}`) : null), h('span', { class: 'ga-bar-line', style: `--w: ${Math.max(1.5, (r.n / top) * 100)}%`, 'aria-hidden': 'true' })))
+          : [h('li', { class: 'none' }, none)]),
+      );
+    }
+
+    function paint() {
+      const a = had[days];
+      if (!a) return;
+      stateBox.classList.toggle('good', a.ok);
+      stateBox.classList.toggle('bad', a.configured && !a.ok);
+      const at = a.readAt ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(a.readAt)) : '';
+      stateText.textContent = data.demo
+        ? 'This is the demo: made-up numbers, to show what stands here.'
+        : a.ok
+          ? `Google Analytics answers. Read at ${at}.${a.tagged ? '' : ' Mind: the site itself is not counting yet (GA_MEASUREMENT_ID is missing in Cloudflare).'}`
+          : a.configured
+            ? a.problem || 'Google Analytics did not answer.'
+            : 'Not connected yet. Four steps, once:';
+      // the steps, with what is done ticked off
+      setup.hidden = a.ok;
+      const done: Record<string, boolean> = { tag: a.tagged, property: !a.missing.includes('GA_PROPERTY_ID'), key: !a.missing.includes('GA_SERVICE_ACCOUNT'), viewer: a.ok };
+      for (const step of $$('[data-ga-step]', setup)) step.classList.toggle('done', done[step.dataset.gaStep!]);
+      $('[data-ga-robot]', setup)!.textContent = a.robot ? `: ${a.robot}` : '';
+      body.hidden = !a.ok;
+      // reading again makes sense once the settings are there, also after something went wrong
+      $('[data-ga-actions]', panel!)!.hidden = !a.configured;
+      if (!a.ok) return;
+
+      for (const b of $$<HTMLButtonElement>('button', switcher)) b.setAttribute('aria-pressed', String(Number(b.dataset.days) === days));
+      const tile = (label: string, value: string, note: string) => h('div', {}, h('small', {}, label), h('strong', {}, value), h('span', {}, note));
+      const n: AnalyticsTotals = a.now;
+      const b: AnalyticsTotals = a.before;
+      $('[data-ga-tiles]', panel!)!.replaceChildren(
+        tile('Visitors', count(n.visitors), against(n.visitors, b.visitors, days)),
+        tile('Visits', count(n.visits), against(n.visits, b.visits, days)),
+        tile('Page views', count(n.views), n.visits ? `${(n.views / n.visits).toFixed(1)} pages a visit.` : ''),
+        tile('Stayed to look around', `${Math.round(n.engaged * 100)}%`, n.seconds ? `of visits. A visit lasts ${length(n.seconds)} on average.` : 'of visits.'),
+      );
+
+      const every = days === 7 ? 1 : days === 28 ? 7 : 14;
+      const first = a.perDay[0]?.date;
+      const last = a.perDay.at(-1)?.date;
+      $('[data-ga-range]', panel!)!.textContent = first && last ? `${shortDay(first)} to ${shortDay(last)}.` : '';
+      line($('[data-ga-plot]', panel!)!, {
+        bands: a.perDay.map((d, i) => ({
+          // a label every so many days, counted back from today
+          tick: (a.perDay.length - 1 - i) % every === 0 ? shortDay(d.date) : '',
+          title: longDate(d.date),
+          values: { visitors: d.visitors },
+          more: [`${count(d.views)} page ${d.views === 1 ? 'view' : 'views'}`],
+        })),
+        series: { key: 'visitors', label: 'Visitors', color: '#2A6FBF' },
+        format: (v) => count(v),
+        label: `Visitors per day over the last ${days} days`,
+        empty: 'Nobody has been counted in these days yet.',
+        whole: true,
+      });
+      $('[data-ga-rows]', panel!)!.replaceChildren(...[...a.perDay].reverse().map((d) => h('tr', {}, h('td', {}, longDate(d.date)), h('td', { class: 'num' }, count(d.visitors)), h('td', { class: 'num quiet' }, count(d.views)))));
+
+      list(
+        $('[data-ga-pages]', panel!)!,
+        a.pages.map((p) => ({ name: p.path, n: p.views, note: 'views' })),
+        'No page has been counted yet.',
+      );
+      list(
+        $('[data-ga-sources]', panel!)!,
+        a.sources.map((s) => ({ name: CHANNEL[s.name] ?? s.name, n: s.visits, note: 'visits' })),
+        'No visit has been counted yet.',
+      );
+      const everyone = a.devices.reduce((sum, d) => sum + d.visitors, 0);
+      list(
+        $('[data-ga-devices]', panel!)!,
+        a.devices.map((d) => ({ name: DEVICE[d.name.toLowerCase()] ?? d.name, n: d.visitors, note: everyone ? `(${Math.round((d.visitors / everyone) * 100)}%)` : '' })),
+        'No visitor has been counted yet.',
+      );
+    }
+
+    async function load(action: 'analytics' | 'analytics-refresh' = 'analytics') {
+      stateText.textContent = 'Asking Google Analytics';
+      const answer = await call(action, { days });
+      if (answer.analytics) {
+        if (action === 'analytics-refresh') for (const key of Object.keys(had)) delete had[Number(key) as Period];
+        had[answer.analytics.days as Period] = answer.analytics;
+        paint();
+      } else if (!answer.demo) {
+        stateBox.classList.add('bad');
+        stateText.textContent = answer.message || 'That did not work.';
+      } else paint();
+      return answer;
+    }
+
+    switcher.addEventListener('click', (e) => {
+      const pick = Number((e.target as HTMLElement).closest<HTMLElement>('[data-days]')?.dataset.days) as Period;
+      if (!pick || pick === days) return;
+      days = pick;
+      if (had[days]) paint();
+      else load();
+    });
+    $('[data-ga-refresh]', panel)?.addEventListener('click', async () => {
+      const answer = await load('analytics-refresh');
+      say(answer.demo ? 'This is the demo, so nothing is read.' : answer.message || (answer.analytics?.problem ?? ''), !answer.ok || answer.analytics?.ok === false);
+    });
+    // the real numbers are asked for when the tab is first opened; the demo carries made-up ones
+    const open = () => {
+      if (dash.dataset.tab !== 'analytics' || asked) return;
       asked = true;
       load();
     };

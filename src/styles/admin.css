@@ -13,6 +13,7 @@
 .dash.tabs[data-tab='members'] #members,
 .dash.tabs[data-tab='inbox'] #inbox,
 .dash.tabs[data-tab='tickets'] #tickets,
+.dash.tabs[data-tab='analytics'] #analytics,
 .dash.tabs[data-tab='emails'] #emails,
 .dash.tabs[data-tab='sales'] #sales,
 .dash.tabs[data-tab='users'] #users {
@@ -1466,6 +1467,137 @@ button.node:focus-visible {
   width: fit-content;
   margin-top: 8px;
 }
+/* ── Analytics: what Google Analytics counted ─────────────────────────────────────────────── */
+/* the steps to switch it on: a real sequence, so they are numbered; a step that is done gets a tick */
+.ga-setup {
+  max-width: 780px;
+}
+.ga-setup ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  border-top: 1px solid var(--rule);
+}
+.ga-setup li {
+  position: relative;
+  padding: 14px 0 15px 2.4em;
+  border-bottom: 1px solid var(--rule);
+  line-height: 1.5;
+  counter-increment: step;
+}
+.ga-setup li::before {
+  content: counter(step) '.';
+  position: absolute;
+  left: 0;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.ga-setup li.done {
+  color: color-mix(in srgb, var(--fg) 62%, transparent);
+}
+.ga-setup li.done::before {
+  content: '\2713';
+  color: #2e7d4f;
+}
+.ga-setup code {
+  padding: 0.08em 0.36em;
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+.ga-bar {
+  margin-top: clamp(20px, 3vw, 34px);
+}
+/* the period: three buttons in the look of the switch on top of the page */
+.ga-days {
+  margin: 0;
+}
+.ga-days button {
+  min-height: 40px;
+  padding: 0.5em 1.1em;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ga-days button:hover {
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+}
+.ga-days button[aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--on-fg);
+  font-weight: 500;
+}
+.money.ga-tiles {
+  margin-top: 22px;
+}
+.ga-tiles + .chart {
+  margin-top: clamp(28px, 4vw, 52px);
+}
+.ga-lists {
+  display: grid;
+  gap: 0 clamp(28px, 4vw, 56px);
+  max-width: 1100px;
+}
+@media (min-width: 760px) {
+  .ga-lists {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* the pages have the longest names: they get the whole first row */
+  .ga-lists > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1280px) {
+  .ga-lists {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .ga-lists > :first-child {
+    grid-column: auto;
+  }
+}
+/* a short list: a name, its number, and under them a thin bar that says how it stands to the biggest */
+.ga-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+.ga-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 14px;
+  padding: 10px 0 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.ga-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ga-n {
+  font-variant-numeric: tabular-nums;
+}
+.ga-n small {
+  font-size: 0.86em;
+  opacity: 0.66;
+}
+.ga-bar-line {
+  grid-column: 1 / -1;
+  width: var(--w);
+  height: 4px;
+  margin-top: 7px;
+  border-radius: 0 2px 2px 0;
+  background: #2a6fbf;
+}
+.ga-list .none {
+  display: block;
+  opacity: 0.72;
+}
+
 /* ── Charts: thin marks, a quiet grid, the page's own ink for every word ─────────────────── */
 .charts {
   display: grid;

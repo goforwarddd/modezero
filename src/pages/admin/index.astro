@@ -72,6 +72,7 @@ const tabs = (
     { id: 'inbox', label: 'Inbox', icon: 'M4 6.5h16v11H4zM4 13.5h4.5l1.2 2h4.6l1.2-2H20' },
     { id: 'tickets', label: 'Tickets', icon: 'M4 8.2h16v2.4a1.9 1.9 0 0 0 0 3.8v2.4H4v-2.4a1.9 1.9 0 0 0 0-3.8zM14.5 8.6v7.8' },
     { id: 'emails', label: 'Emails', icon: 'M4 6.5h16v11H4zM4.5 7l7.5 6.1L19.5 7' },
+    { id: 'analytics', label: 'Analytics', icon: 'M4.5 19.5h15M5.5 15.5l4.2-4.6 3.4 2.6 5.4-6.4' },
     { id: 'sales', label: 'Sales', icon: 'M4.5 19.5h15M7 16.5v-5M12 16.5V5.5M17 16.5V9' },
     { id: 'users', label: 'Users', long: 'Users and roles', icon: 'M12 4.2l6.6 2.4v5c0 3.9-2.6 6.7-6.6 8.3-4-1.6-6.6-4.4-6.6-8.3v-5zM9.3 12.2l2 2 3.6-3.9' },
   ] as { id: Part; label: string; long?: string; icon: string }[]
@@ -114,6 +115,7 @@ const data = crew && {
   sales: sample && can('sales') ? sample.sales : undefined,
   tickets: sample && can('tickets') ? sample.tickets : undefined,
   ticketTypes: sample && can('tickets') ? sample.ticketTypes : undefined,
+  analytics: sample && can('analytics') ? sample.analytics : undefined,
   roles: ROLES,
 };
 ---
@@ -611,6 +613,100 @@ const data = crew && {
               <p class="fine" data-log-none hidden>
                 No email has gone out yet.
               </p>
+            </section>
+          )}
+
+          {can('analytics') && (
+            <section class="dash-panel" id="analytics" data-panel aria-labelledby="p-analytics">
+              <h1 class="big" id="p-analytics">Analytics</h1>
+              <p class="copy wide lead">How many people visit the site, what they read and how they found it. Counted by Google Analytics, for visitors who said yes to cookies.</p>
+              <p class="cm-state" data-ga-state>
+                <span class="cm-dot" />
+                <span data-ga-text>Asking Google Analytics</span>
+              </p>
+              <p class="actions adm-actions" data-ga-actions hidden>
+                <button class="btn line small" type="button" data-ga-refresh>
+                  Read again from Google Analytics
+                </button>
+              </p>
+
+              <div class="ga-setup" data-ga-setup hidden>
+                <h2 class="sub adm-h">To switch it on</h2>
+                <ol>
+                  <li data-ga-step="tag">
+                    <strong>Count visits.</strong> In Google Analytics, open the property of modezero.nl (or make one) and copy its measurement ID, which looks like G-AB12CD34EF. Add it in Cloudflare as the variable <code>GA_MEASUREMENT_ID</code>. From then on the site asks every visitor, and counts those who say yes.
+                  </li>
+                  <li data-ga-step="property">
+                    <strong>Say which property to read.</strong> In Google Analytics, under Admin and then Property details, copy the property ID (only digits). Add it in Cloudflare as the variable <code>GA_PROPERTY_ID</code>.
+                  </li>
+                  <li data-ga-step="key">
+                    <strong>Give the site a key.</strong> In Google Cloud, make a project, switch on the "Google Analytics Data API", make a service account and a JSON key for it. Add the whole file in Cloudflare as the secret <code>GA_SERVICE_ACCOUNT</code>.
+                  </li>
+                  <li data-ga-step="viewer">
+                    <strong>Let the key read.</strong> In Google Analytics, under Admin and then Property access management, add the address of the service account as a Viewer<span data-ga-robot />.
+                  </li>
+                </ol>
+              </div>
+
+              <div data-ga-body hidden>
+                <div class="ga-bar">
+                  <div class="view-switch ga-days" role="group" aria-label="Period" data-ga-days>
+                    <button type="button" data-days="7" aria-pressed="false">
+                      7 days
+                    </button>
+                    <button type="button" data-days="28" aria-pressed="true">
+                      28 days
+                    </button>
+                    <button type="button" data-days="90" aria-pressed="false">
+                      90 days
+                    </button>
+                  </div>
+                </div>
+                <div class="money ga-tiles" data-ga-tiles aria-live="polite" />
+
+                <figure class="chart">
+                  <figcaption>
+                    <strong>Visitors per day</strong>
+                    <span data-ga-range />
+                  </figcaption>
+                  <div data-ga-plot />
+                  <details class="chart-table">
+                    <summary>Show as a table</summary>
+                    <table class="adm-table slim">
+                      <thead>
+                        <tr>
+                          <th scope="col">Day</th>
+                          <th scope="col" class="num">Visitors</th>
+                          <th scope="col" class="num">Page views</th>
+                        </tr>
+                      </thead>
+                      <tbody data-ga-rows />
+                    </table>
+                  </details>
+                </figure>
+
+                <div class="ga-lists">
+                  <div>
+                    <h2 class="sub adm-h">Most read pages</h2>
+                    <ol class="ga-list" data-ga-pages />
+                  </div>
+                  <div>
+                    <h2 class="sub adm-h">Came from</h2>
+                    <ol class="ga-list" data-ga-sources />
+                  </div>
+                  <div>
+                    <h2 class="sub adm-h">On what</h2>
+                    <ol class="ga-list" data-ga-devices />
+                  </div>
+                </div>
+                <p class="fine">
+                  Only visitors who said yes to cookies are counted, so the real numbers are higher. The admin itself is never counted. Everything else Google Analytics knows is in{' '}
+                  <a href="https://analytics.google.com/" target="_blank" rel="noopener">
+                    Google Analytics itself
+                  </a>
+                  .
+                </p>
+              </div>
             </section>
           )}
 

@@ -17,22 +17,24 @@ import type { AdminTicket, TicketsOverview } from './cm';
 import type { Sales } from './pay';
 import { stored, table } from './store';
 import { addDays, today } from './time';
+import { PERIODS, sampleAnalytics, type AnalyticsOverview, type Period } from './ga';
 
 export type Role = 'owner' | 'admin' | 'crew';
 export const ROLES: Record<Role, { label: string; can: string }> = {
   owner: { label: 'Owner', can: 'Everything: also the sales, the transfer to the bank, and who else comes in' },
-  admin: { label: 'Admin', can: 'The agenda, the members, the inbox, the tickets and the emails' },
+  admin: { label: 'Admin', can: 'The agenda, the members, the inbox, the tickets, the emails and the analytics' },
   crew: { label: 'Crew', can: 'The agenda' },
 };
 export const isRole = (v: unknown): v is Role => v === 'owner' || v === 'admin' || v === 'crew';
 
-export type Part = 'agenda' | 'members' | 'inbox' | 'tickets' | 'emails' | 'sales' | 'users';
+export type Part = 'agenda' | 'members' | 'inbox' | 'tickets' | 'emails' | 'analytics' | 'sales' | 'users';
 const MAY: Record<Part, Role[]> = {
   agenda: ['crew', 'admin', 'owner'],
   members: ['admin', 'owner'],
   inbox: ['admin', 'owner'],
   tickets: ['admin', 'owner'],
   emails: ['admin', 'owner'],
+  analytics: ['admin', 'owner'],
   sales: ['owner'],
   users: ['owner'],
 };
@@ -262,5 +264,7 @@ export function sampleAdmin(origin: string) {
     ],
     'demo-e4': [{ name: 'Regular', raw: 2000, price: 20, state: 'closed', left: 31, capacity: 320, unlimited: false }],
   };
-  return { nights, members, crew, log, sales, inbox, threads, tickets, ticketTypes };
+  // analytics: made-up visits for each period the tab can show
+  const analytics = Object.fromEntries(PERIODS.map((days) => [days, sampleAnalytics(days, t.iso)])) as Record<Period, AnalyticsOverview>;
+  return { nights, members, crew, log, sales, inbox, threads, tickets, ticketTypes, analytics };
 }

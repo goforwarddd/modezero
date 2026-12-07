@@ -3,6 +3,13 @@
 // Mode Zero should read it and add its company details before the site goes live.
 import Base from '~/layouts/Base.astro';
 import { site } from '~/data/site';
+import { gaId } from '~/lib/analytics';
+
+// With a GA4 measurement ID the site asks to count visits; without one it counts nothing. The page says which.
+const counting = Boolean(gaId());
+
+// made by the Worker like every other page, so it can carry the card about cookies (src/lib/analytics.ts)
+export const prerender = false;
 ---
 
 <Base title="Privacy and cookies" description="What modezero.nl stores about you, what it does not, and how to have it removed.">
@@ -11,15 +18,40 @@ import { site } from '~/data/site';
       <div class="prose">
         <h1 class="mid">Privacy and cookies</h1>
         <p>
-          This page explains what happens with your data on modezero.nl. The short version: the site does not track you, and we
-          only receive what you send us yourself.
+          This page explains what happens with your data on modezero.nl. The short version:
+          {counting ? 'we only count visits if you say yes' : 'the site does not track you'}, and we only receive what you send us
+          yourself.
         </p>
 
-        <h2>Cookies and tracking</h2>
+        <h2 id="cookies">Cookies and tracking</h2>
+        {
+          counting ? (
+            <>
+              <p>
+                We would like to know which pages are read and how people find us. For that we use Google Analytics, and only
+                if you say yes in the small card about cookies. Until then nothing is loaded from Google and none of its cookies
+                are set. Saying no takes one click and changes nothing about the site.
+              </p>
+              <p>
+                With your yes, Google Analytics sets cookies (<code>_ga</code> and one that starts with <code>_ga_</code>) that
+                tell one browser from another for up to thirteen months. Google receives the pages you open here, roughly where
+                you are, which kind of device you use and the site you came from. We have switched off its advertising
+                features. The pages of your account are counted without anything that says who you are. Google processes this
+                for us under its own data processing terms.
+              </p>
+              <p>
+                Your answer is kept in your browser for half a year, and you can change it at any time:
+                <button type="button" class="plain" data-consent-open>open the card about cookies</button>. A no after a yes
+                switches the counting off and removes those cookies.
+              </p>
+            </>
+          ) : (
+            <p>This site sets no tracking cookies and uses no advertising or analytics scripts.</p>
+          )
+        }
         <p>
-          This site sets no tracking cookies and uses no advertising or analytics scripts. The typeface and the photos are served
-          from our own address. Your browser remembers one thing for the length of your visit: that you have already seen the
-          opening animation, so it does not play twice.
+          The typeface and the photos are served from our own address. Your browser remembers one thing for the length of your
+          visit: that you have already seen the opening animation, so it does not play twice.
         </p>
 
         <h2>Forms</h2>

@@ -1,0 +1,19 @@
+---
+// The question about cookies: a small card in the corner, not a wall in front of the site.
+// It is only on a page when there is something to ask about (a GA4 measurement ID is set), and it
+// stays hidden until the script shows it (src/scripts/consent.ts): without JavaScript nothing is
+// counted, so there is nothing to ask. Yes and no look the same and take one click each.
+---
+
+<section class="consent" id="consent" aria-labelledby="consent-title" hidden>
+  <h2 id="consent-title" tabindex="-1">May we count your visit?</h2>
+  <p>
+    With your yes we use Google Analytics to see which pages are read and how people find us. It sets cookies, so it stays off
+    until you say so. <a href="/privacy/#cookies">What we count and why</a>
+  </p>
+  <p class="consent-now" data-consent-now hidden></p>
+  <div class="consent-go">
+    <button type="button" class="btn line" data-consent="no">No thanks</button>
+    <button type="button" class="btn line" data-consent="yes">Yes, that is fine</button>
+  </div>
+</section>
