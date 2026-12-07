@@ -492,8 +492,8 @@ button.plain {
   z-index: 40;
   left: max(18px, env(safe-area-inset-left));
   bottom: max(18px, env(safe-area-inset-bottom));
-  width: min(404px, calc(100vw - 36px));
-  padding: 22px 24px 24px;
+  width: min(330px, calc(100vw - 36px));
+  padding: 16px 18px 18px;
   background: #000;
   color: #f2eee6;
   box-shadow:
@@ -504,15 +504,15 @@ button.plain {
   display: none;
 }
 .consent h2 {
-  font-size: 1.12rem;
+  font-size: 0.98rem;
   font-weight: 500;
   line-height: 1.3;
   outline: 0;
 }
 .consent p {
-  margin-top: 0.55em;
-  font-size: 0.95rem;
-  line-height: 1.5;
+  margin-top: 0.4em;
+  font-size: 0.84rem;
+  line-height: 1.45;
   color: rgb(242 238 230 / 0.84);
 }
 .consent a {
@@ -527,12 +527,14 @@ button.plain {
 .consent-go {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 18px;
+  gap: 8px;
+  margin-top: 14px;
 }
 .consent .btn {
-  padding: 0.82em 0.5em;
-  font-size: 0.98rem;
+  /* small words, still a full thumb high */
+  min-height: 40px;
+  padding: 0.5em 0.5em;
+  font-size: 0.88rem;
   text-align: center;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -552,7 +554,7 @@ button.plain {
     right: 12px;
     bottom: max(12px, env(safe-area-inset-bottom));
     width: auto;
-    padding: 18px 18px 20px;
+    padding: 14px 16px 16px;
   }
 }
 /* in the dashboard on a phone the menu lies along the bottom: the card sits above it */

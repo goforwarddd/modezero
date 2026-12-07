@@ -100,7 +100,7 @@ if (id && card) {
   const show = (asked: boolean) => {
     const a = read();
     now.hidden = !a;
-    if (a) now.textContent = `You said ${a.say} on ${new Date(a.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. You can change it here.`;
+    if (a) now.textContent = `You said ${a.say} on ${new Date(a.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.`;
     card.hidden = false;
     if (asked) title.focus({ preventScroll: true });
   };
