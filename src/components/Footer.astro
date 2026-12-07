@@ -17,6 +17,12 @@ const follow = [
   { name: 'YouTube', href: site.social.youtube, icon: 'play' },
   { name: 'SoundCloud', href: site.social.soundcloud, icon: 'sound' },
 ] as const;
+// who to write to: one word, then the address
+const mail = [
+  { what: 'General', to: site.email },
+  { what: 'Book', to: site.bookings },
+  { what: 'Events', to: site.events },
+];
 // one line under each mode
 const about: Record<string, string> = {
   '/afterworkz/': 'Every Tuesday',
@@ -53,16 +59,15 @@ const about: Record<string, string> = {
     <div class="foot-cols">
       <div>
         <h2>Write to us</h2>
-        <ul>
-          <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
-          <li>
-            <a href={`mailto:${site.bookings}`}>{site.bookings}</a>
-            <span class="note">to book Avi</span>
-          </li>
-          <li>
-            <a href={`mailto:${site.events}`}>{site.events}</a>
-            <span class="note">about our nights</span>
-          </li>
+        <ul class="foot-mail">
+          {
+            mail.map((m) => (
+              <li>
+                <span class="what">{m.what}</span>
+                <a href={`mailto:${m.to}`}>{m.to}</a>
+              </li>
+            ))
+          }
         </ul>
       </div>
       <div>

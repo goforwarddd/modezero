@@ -2869,9 +2869,29 @@ button.plain {
 .foot li a:hover {
   text-decoration: underline;
 }
-.foot .note {
-  margin-left: 0.5em;
+/* who to write to: one quiet word, then the address. Next to each other where the column has
+   the room for the longest address, and the word above the address where it has not. */
+.foot-mail {
+  container-type: inline-size;
+}
+.foot-mail li {
+  display: grid;
+  align-items: baseline;
+}
+.foot-mail li + li {
+  margin-top: 0.5em;
+}
+.foot-mail .what {
+  font-size: 0.86em;
   opacity: 0.62;
+}
+@container (min-width: 14.6em) {
+  .foot-mail li {
+    grid-template-columns: 4.2em 1fr;
+  }
+  .foot-mail li + li {
+    margin-top: 0;
+  }
 }
 /* where to follow: a small picture and the name */
 .foot .foot-social a {
