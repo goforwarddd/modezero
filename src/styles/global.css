@@ -2777,6 +2777,13 @@ button.plain {
 .field textarea {
   resize: vertical;
 }
+/* an example in an empty field: the same letters, quieter, and gone once someone types */
+.field input::placeholder,
+.field textarea::placeholder {
+  /* quieter than what someone types, and still dark enough to read (4.5 to 1 and up on every ground) */
+  color: color-mix(in srgb, var(--fg) 70%, transparent);
+  opacity: 1;
+}
 .field input:focus-visible,
 .field textarea:focus-visible {
   outline: 0;

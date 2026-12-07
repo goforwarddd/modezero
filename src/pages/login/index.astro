@@ -46,7 +46,7 @@ const open = membersReady(Astro.request);
                   {next && <input type="hidden" name="next" value={next} />}
                   <div class="field">
                     <label for="li-email">Email</label>
-                    <input id="li-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="200" value={email} />
+                    <input id="li-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="200" placeholder="you@example.com" value={email} />
                   </div>
                   <p class="actions">
                     <button class="btn" type="submit">Send me a code</button>

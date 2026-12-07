@@ -102,7 +102,7 @@ const price = (p: number) => `€${Number.isInteger(p) ? p : p.toFixed(2)}`;
         <form class="form inline-form lead" method="post" action="/api/notify/" data-form>
           <div class="field">
             <label for="nf-email">Your email</label>
-            <input id="nf-email" name="email" type="email" autocomplete="email" required maxlength="200" />
+            <input id="nf-email" name="email" type="email" autocomplete="email" required maxlength="200" placeholder="you@example.com" />
           </div>
           <div class="field trap" aria-hidden="true">
             <label for="nf-website">Leave this empty</label>
