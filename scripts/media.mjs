@@ -26,6 +26,7 @@ const SIZES = {
   frames: [360, 580, 810],
   posters: [360, 720],
   covers: [160, 480],
+  lessons: [360, 640, 853],
 };
 
 const IMAGE = /\.(jpe?g|png|webp|avif|tiff?)$/i;

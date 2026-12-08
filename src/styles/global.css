@@ -1543,6 +1543,34 @@ button.plain {
 .tile:focus-visible::before {
   opacity: 1;
 }
+/* A tile with a frame from its film. While the lesson is locked the frame is dim, like a room with
+   the lights down; open, or under the pointer, it is fully lit. A veil at the top and the bottom
+   keeps the words readable on any frame. */
+.tile-still {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 26%;
+  filter: brightness(0.46) saturate(0.8);
+  transition: filter 0.6s var(--ease);
+}
+.tile.has-still::before {
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 30%, rgb(0 0 0 / 0) 46%, rgb(0 0 0 / 0.72) 72%, rgb(0 0 0 / 0.9));
+  opacity: 1;
+}
+/* the name goes under the faces, to the foot of the tile */
+.tile.has-still .tile-title {
+  align-self: end;
+  padding-block: 0 0.5em;
+}
+.tile.has-still:hover .tile-still,
+.tile.has-still:focus-visible .tile-still,
+.dash.has-access .tile-still {
+  filter: none;
+}
 .tile-top {
   display: flex;
   justify-content: space-between;
@@ -1590,9 +1618,9 @@ button.plain {
   color: #000;
 }
 
-/* The way in to the course, on the Teaching page: the same tiles a member sees, smaller and still
-   locked. They glow faintly; reach for them and the lights come on, one after the other. The whole
-   group leads to the login page through the line under it. */
+/* The way in to the course, on the Teaching page. Next to the words a look through the door: three
+   frames from the lessons, the first one large, dim while locked. Reach for them and the lights
+   come on, one after the other. The whole group leads to the login page through the line under it. */
 .join {
   margin-top: clamp(28px, 5vh, 60px);
 }
@@ -1628,26 +1656,62 @@ button.plain {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(8px, 1vw, 14px);
 }
+/* as wide to tall as the frame from the film */
 .peek .tile {
-  aspect-ratio: auto;
-  min-height: clamp(128px, 13vw, 172px);
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 4 / 3;
+  min-width: 0;
   padding: clamp(12px, 1.3vw, 18px);
 }
-.peek .tile::before {
-  opacity: 0.3;
-  transition-delay: calc(var(--i, 0) * 70ms);
+.peek .tile-lead {
+  grid-column: span 2;
 }
-.peek:hover .tile::before,
-.peek:focus-within .tile::before {
-  opacity: 1;
+.peek .tile.has-still::before {
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0) 55%, rgb(0 0 0 / 0.6));
 }
-.peek .tile-top,
+.peek .tile-still {
+  object-position: 50% 50%;
+  filter: brightness(0.58) saturate(0.85);
+  transition-delay: calc(var(--i, 0) * 90ms);
+}
+/* nothing to point with on a phone: there the frames are lit from the start */
+@media (hover: none) {
+  .peek .tile-still {
+    filter: brightness(0.86);
+  }
+}
+.peek:hover .tile-still,
+.peek:focus-within .tile-still {
+  filter: none;
+}
 .peek .lock {
-  font-size: 0.86rem;
+  font-size: 0.92rem;
+  opacity: 0.86;
 }
-.peek .tile-title {
-  padding-block: 0.5em;
-  font-size: clamp(1.05rem, 1.45vw, 1.3rem);
+/* the mark of a film, in the middle of the large frame */
+.tile-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: clamp(52px, 5.4vw, 76px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  translate: -50% -50%;
+  transition: background-color 0.4s var(--ease), color 0.4s var(--ease);
+}
+.tile-play svg {
+  width: 46%;
+  height: 46%;
+  fill: currentColor;
+}
+.peek:hover .tile-play,
+.peek:focus-within .tile-play {
+  background: var(--chalk);
+  color: #000;
 }
 .peek-go {
   margin-top: 1em;
@@ -1657,7 +1721,7 @@ button.plain {
   display: inline-block;
   padding: 6px 0;
 }
-/* the line under the lessons is the link; it reaches over all of them */
+/* the line under the frames is the link; it reaches over all of them */
 .peek-go a::after {
   content: '';
   position: absolute;
@@ -1666,6 +1730,12 @@ button.plain {
 @media (min-width: 1100px) {
   .peek .tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* the large frame takes two of the three columns and both rows */
+  .peek .tile-lead {
+    grid-row: span 2;
+    align-self: stretch;
+    aspect-ratio: auto;
   }
 }
 

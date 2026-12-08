@@ -1142,6 +1142,72 @@
       "1800": "/media/invite/ten-years/158-1800.webp"
     }
   },
+  "lessons/basic-counting": {
+    "width": 853,
+    "height": 640,
+    "ratio": 1.3328,
+    "color": "rgb(200 152 104)",
+    "src": {
+      "360": "/media/lessons/basic-counting-360.webp",
+      "640": "/media/lessons/basic-counting-640.webp",
+      "853": "/media/lessons/basic-counting-853.webp"
+    }
+  },
+  "lessons/box-breath": {
+    "width": 853,
+    "height": 640,
+    "ratio": 1.3328,
+    "color": "rgb(184 136 88)",
+    "src": {
+      "360": "/media/lessons/box-breath-360.webp",
+      "640": "/media/lessons/box-breath-640.webp",
+      "853": "/media/lessons/box-breath-853.webp"
+    }
+  },
+  "lessons/breathing-together": {
+    "width": 853,
+    "height": 640,
+    "ratio": 1.3328,
+    "color": "rgb(184 136 88)",
+    "src": {
+      "360": "/media/lessons/breathing-together-360.webp",
+      "640": "/media/lessons/breathing-together-640.webp",
+      "853": "/media/lessons/breathing-together-853.webp"
+    }
+  },
+  "lessons/grounding": {
+    "width": 853,
+    "height": 640,
+    "ratio": 1.3328,
+    "color": "rgb(184 136 88)",
+    "src": {
+      "360": "/media/lessons/grounding-360.webp",
+      "640": "/media/lessons/grounding-640.webp",
+      "853": "/media/lessons/grounding-853.webp"
+    }
+  },
+  "lessons/module-2-recap": {
+    "width": 853,
+    "height": 640,
+    "ratio": 1.3328,
+    "color": "rgb(184 136 88)",
+    "src": {
+      "360": "/media/lessons/module-2-recap-360.webp",
+      "640": "/media/lessons/module-2-recap-640.webp",
+      "853": "/media/lessons/module-2-recap-853.webp"
+    }
+  },
+  "lessons/reset-step": {
+    "width": 853,
+    "height": 640,
+    "ratio": 1.3328,
+    "color": "rgb(216 168 104)",
+    "src": {
+      "360": "/media/lessons/reset-step-360.webp",
+      "640": "/media/lessons/reset-step-640.webp",
+      "853": "/media/lessons/reset-step-853.webp"
+    }
+  },
   "nabrasa/001": {
     "width": 1800,
     "height": 1032,

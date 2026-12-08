@@ -81,7 +81,7 @@ const typed = invite.next && invite.next.date >= today().iso ? invite.next : nul
 const inviteDate = edition?.date ?? typed?.date;
 const invitePlace = [edition?.venue ?? typed?.venue, edition?.city ?? typed?.city].filter(Boolean).join(', ');
 const nightLine = [night.special?.title, night.special?.venue ?? afterworkz.venue.name].filter(Boolean).join(', ');
-const lessons = course.inside.flatMap((part) => part.lessons);
+const lessons = course.inside.flatMap((part) => part.lessons.map((lesson) => lesson.name));
 const openLine =
   access.state === 'stopping'
     ? `You stopped. Your access runs until ${day(access.until)}.`
@@ -218,7 +218,7 @@ let n = 0;
         <div class="bento">
           <a class="card hero if-locked" href="#subscription">
             <h2 class="card-name">The Douceur course by Avi</h2>
-            <p class="card-big">Unlock all {count} lessons</p>
+            <p class="card-big">Unlock all lessons</p>
             <p class="card-line">
               {euro(course.once)} to start, then {euro(course.monthly)} a month. Every new lesson and the chat with Avi come with it.
             </p>
@@ -286,7 +286,7 @@ let n = 0;
         <h1 class="big" id="p-lessons">Lessons</h1>
         <a class="offer if-locked" href="#subscription">
           <span>
-            <strong>Unlock all {count} lessons</strong>
+            <strong>Unlock all lessons</strong>
             <span>
               The Douceur course by Avi: {euro(course.once)} to start, then {euro(course.monthly)} a month.
             </span>
@@ -298,12 +298,13 @@ let n = 0;
           {
             course.inside.flatMap((part) =>
               part.lessons.map((lesson) => (
-                <a class="tile" href="#subscription" aria-label={access.has ? `${lesson}, ${part.part}` : `${lesson}, ${part.part}. Locked: unlock it`}>
+                <a class="tile has-still" href="#subscription" aria-label={access.has ? `${lesson.name}, ${part.part}` : `${lesson.name}, ${part.part}. Locked: unlock it`}>
+                  <Img class="tile-still" mediaKey={lesson.still} alt="" sizes="(min-width:1100px) 360px, (min-width:700px) 46vw, 92vw" />
                   <span class="tile-top">
                     <span>{++n}</span>
                     <span>{part.part}</span>
                   </span>
-                  <span class="tile-title">{lesson}</span>
+                  <span class="tile-title">{lesson.name}</span>
                   <span class="tile-foot">
                     <span class="lock if-locked">
                       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -399,7 +400,7 @@ let n = 0;
         </div>
         <h1 class="big if-locked" id="p-sub">Learn Douceur from Avi, at home</h1>
         <p class="copy lead if-locked">
-          Short lessons, filmed by Avi himself, to follow at your own pace. {count} lessons are ready and more are on the way.
+          Short lessons, filmed by Avi himself, to follow at your own pace. The first ones are ready and new ones are added as he films them.
         </p>
         {access.state === 'waiting' && <p class="dash-demo">Your bank still has to confirm your payment. Your access opens as soon as it does, so there is no need to pay again.</p>}
         <article class="plan first one if-locked">
@@ -412,7 +413,7 @@ let n = 0;
             <button class="btn" type="button" data-buy>Get access</button>
           </div>
           <ul>
-            <li>All {count} lessons filmed so far</li>
+            <li>All lessons filmed so far</li>
             <li>Every new lesson as Avi films it</li>
             <li>The chat with Avi</li>
             <li>Follow at home, at your own pace</li>

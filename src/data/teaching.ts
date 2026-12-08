@@ -22,11 +22,39 @@ export const course = {
   // For showing the site around: an extra "Go in" button on the login page that opens the
   // dashboard without an account. Set it to false before the site goes public.
   demo: true,
-  // Names taken from the lesson files filmed so far.
+  // The lessons filmed so far, named after the films themselves (8 December 2026: six films).
+  // `still` is a frame from the film, shown on the lesson's tile also while it is locked:
+  // media-src/lessons/<still>.jpg, made by tools/lesson_stills.py.
   inside: [
-    { part: 'Module 2', lessons: ['Breathing together'] },
-    { part: 'Module 3', lessons: ['Grounding: feet, knees, the floor', 'The basic counting'] },
-    { part: 'Dictionary', lessons: ['Box breath', 'Reset step', 'Croissant'] },
+    {
+      part: 'Module 2',
+      lessons: [
+        { name: 'Breathing together', still: 'lessons/breathing-together' },
+        { name: 'Recap', still: 'lessons/module-2-recap' },
+      ],
+    },
+    {
+      part: 'Module 3',
+      lessons: [
+        { name: 'Grounding: feet, knees, the floor', still: 'lessons/grounding' },
+        { name: 'The basic counting', still: 'lessons/basic-counting' },
+      ],
+    },
+    {
+      part: 'Dictionary',
+      lessons: [
+        { name: 'Box breath', still: 'lessons/box-breath' },
+        { name: 'Reset step', still: 'lessons/reset-step' },
+      ],
+    },
+  ],
+  // What the public Teaching page shows of the lessons: a few frames, the first one large (pick one
+  // with room in its middle: the mark of a film stands there). No names
+  // and no number there, because lessons keep being added (Jurgen, 8 December 2026).
+  peek: [
+    { still: 'lessons/breathing-together', alt: 'Two dancers stand side by side and smile' },
+    { still: 'lessons/grounding', alt: 'Two dancers in a close embrace' },
+    { still: 'lessons/module-2-recap', alt: 'Two dancers face each other, holding hands' },
   ],
   // What access costs, in euros: one amount to start and then an amount every month. It is one
   // thing, not two: all lessons, every new lesson and the chat with Avi. Paid through Stripe (src/lib/pay.ts).
