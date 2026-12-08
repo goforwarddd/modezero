@@ -26,7 +26,7 @@ npm run dev
 
 With `CM_MOCK=1` in `.dev.vars` the Invite page shows one sample edition, so the ticket block can be seen without a CM.com token. That sample never shows on the live site.
 
-The banner on the invitation (Invite page) is the picture uploaded in the design of the edition's shop at CM.com. CM.com's API does not give it, so the site reads the shop's public page for the picture it names for sharing, and serves it from `/api/cm-banner/`. No picture there, no banner on the card. A new picture shows within about five minutes.
+The banner on the invitation (Invite page) is the header picture uploaded in the design of the edition's shop at CM.com (the one for a computer screen). CM.com's API does not give it, so the site reads the shop's public page: the wide header picture across its top (or, without one, the picture the page names for sharing), and serves it from `/api/cm-banner/`. No picture there, no banner on the card. A new picture shows within about five minutes.
 
 With `MEMBERS_MOCK=1` the login works without a database: accounts live in memory and the six digits show on the login page and in the log instead of being emailed. It only works on `127.0.0.1` or `localhost` (`npx wrangler dev --var MEMBERS_MOCK:1` after a build, or `.dev.vars` with `npm run dev`). The admin works the same way then: its nights, settings, crew and email log live in memory, and no email is really sent.
 

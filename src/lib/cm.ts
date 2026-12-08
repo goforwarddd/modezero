@@ -10,8 +10,9 @@
 // Without a token the site still works: Invite shows "next edition to be announced",
 // or the edition typed into src/data/invite.ts.
 //
-// The banner of an edition is not in this API. It is read from the shop's own public page, which
-// names one picture for when the shop is shared (the picture uploaded in the shop's design).
+// The banner of an edition is not in this API. It is read from the shop's own public page: the
+// wide picture across its top (the header image of the shop's design), or else the picture the
+// page names for when the shop is shared.
 
 import { getEnv } from './env';
 import { stored, table } from './store';
@@ -240,23 +241,49 @@ async function firstBytes(res: Response, max: number): Promise<Uint8Array> {
 
 const unescape = (t: string) => t.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/gi, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 
-/** The picture a page names for sharing (og:image, or else twitter:image or itemprop image). */
-export function sharePicture(html: string, pageUrl: string): string | undefined {
-  const found: Record<string, string> = {};
-  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
-    const attrs: Record<string, string> = {};
-    for (const m of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)) attrs[m[1].toLowerCase()] = unescape(m[2] ?? m[3] ?? m[4] ?? '');
-    const key = (attrs.property || attrs.name || attrs.itemprop || '').toLowerCase();
-    if (attrs.content?.trim() && !(key in found)) found[key] = attrs.content.trim();
-  }
-  const named = found['og:image'] ?? found['og:image:secure_url'] ?? found['twitter:image'] ?? found.image;
-  if (!named) return undefined;
+/** The attributes of one HTML tag, names in lower case. */
+function attrsOf(tag: string): Record<string, string> {
+  const attrs: Record<string, string> = {};
+  for (const m of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)) attrs[m[1].toLowerCase()] = unescape(m[2] ?? m[3] ?? m[4] ?? '');
+  return attrs;
+}
+
+/** A picture's address as a page wrote it, made whole; only https (or the try-out stand-in). */
+function pictureAddress(named: string | undefined, pageUrl: string): string | undefined {
+  if (!named?.trim()) return undefined;
   try {
-    const u = new URL(named, pageUrl);
+    const u = new URL(named.trim(), pageUrl);
     return u.protocol === 'https:' || onCm(u.href) ? u.href : undefined;
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The main banner of a shop: the wide picture across the top of its page (the "header image" of
+ * the shop's design, the one for a computer screen; else the one for a phone).
+ */
+export function headerPicture(html: string, pageUrl: string): string | undefined {
+  let phone: string | undefined;
+  for (const [tag] of html.matchAll(/<img\b[^>]*>/gi)) {
+    const attrs = attrsOf(tag);
+    const kinds = (attrs.class ?? '').split(/\s+/);
+    if (!kinds.includes('header-image') || !attrs.src) continue;
+    if (!kinds.includes('mobile')) return pictureAddress(attrs.src, pageUrl);
+    phone ??= attrs.src;
+  }
+  return pictureAddress(phone, pageUrl);
+}
+
+/** The picture a page names for sharing (og:image, or else twitter:image or itemprop image). */
+export function sharePicture(html: string, pageUrl: string): string | undefined {
+  const found: Record<string, string> = {};
+  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const attrs = attrsOf(tag);
+    const key = (attrs.property || attrs.name || attrs.itemprop || '').toLowerCase();
+    if (attrs.content?.trim() && !(key in found)) found[key] = attrs.content.trim();
+  }
+  return pictureAddress(found['og:image'] ?? found['og:image:secure_url'] ?? found['twitter:image'] ?? found.image, pageUrl);
 }
 
 /** Width and height from the first bytes of a JPEG, PNG, WebP, GIF or AVIF file. */
@@ -319,7 +346,7 @@ interface ShopLook {
  * A look at a shop's public page, once per five minutes. CM.com sends a shop that does not exist
  * (or is not published) on to its "not found" page: that is the only thing read as "not there".
  * When the page cannot be read at all the answer is undefined: we cannot tell.
- * With `picture` the page's share picture is fetched for its size (the banner on the invitation).
+ * With `picture` the shop's banner is fetched for its size (the banner on the invitation).
  */
 async function lookAtShop(shopUrl: string, picture: boolean): Promise<ShopLook | undefined> {
   if (!onCm(shopUrl)) return undefined;
@@ -343,7 +370,9 @@ async function lookAtShop(shopUrl: string, picture: boolean): Promise<ShopLook |
       return undefined;
     } else {
       look = { there: true };
-      const src = sharePicture(new TextDecoder().decode(await firstBytes(page, 200_000)), page.url);
+      // the main banner across the top of the shop; a shop without one: the picture it names for sharing
+      const html = new TextDecoder().decode(await firstBytes(page, 300_000));
+      const src = headerPicture(html, page.url) ?? sharePicture(html, page.url);
       if (src && picture) {
         const head = await fetch(src, { headers: { accept: 'image/*', range: 'bytes=0-262143' }, signal: AbortSignal.timeout(5000) });
         if (head.ok && PICTURE.test(head.headers.get('content-type') ?? '')) look.banner = { src, ...pictureSize(await firstBytes(head, 262_144)) };
