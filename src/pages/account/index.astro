@@ -165,7 +165,15 @@ try {
   console.error('invoices', err);
 }
 const stopping = access.state === 'stopping';
-const nextCharge = member.demo ? addDays(now, 28) : access.next;
+// what is paid on the first day: the start amount, with the first month when that is collected at once
+const payToday = course.once + (course.monthlyStarts === 'now' ? course.monthly : 0);
+// the same day next month: when the first monthly amount is collected after paying today
+const monthOn = (() => {
+  const d = new Date(`${now}T12:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + 1);
+  return d.toISOString().slice(0, 10);
+})();
+const nextCharge = member.demo ? monthOn : access.next;
 
 const tabs = [
   { id: 'home', label: 'Dashboard', icon: 'M4.5 4.5h6.5v6.5H4.5zM13 4.5h6.5v6.5H13zM4.5 13h6.5v6.5H4.5zM13 13h6.5v6.5H13z' },
@@ -288,6 +296,17 @@ let n = 0;
       {member.demo && <p class="dash-demo if-locked">This is a demo: a new member, before paying. Only Subscription and Settings are open.</p>}
       {member.demo && <p class="dash-demo if-open">This is a demo: a member who paid. Everything is open, and nothing was charged.</p>}
       {back && access.has && <p class="dash-demo good">Your payment came in. You are in.</p>}
+      {/* the demo walks the same road: these two lines are what a member reads when they come back from paying */}
+      {member.demo && (
+        <p class="dash-demo good" data-demo-paid hidden>
+          Your payment came in. You are in.
+        </p>
+      )}
+      {member.demo && (
+        <p class="dash-demo" data-demo-unpaid hidden>
+          The payment was not completed, and nothing has been charged.
+        </p>
+      )}
       {back && access.state === 'waiting' && <p class="dash-demo">Thank you. Your bank still has to confirm the payment. Your access opens as soon as it does.</p>}
       {back && access.state === 'none' && <p class="dash-demo">The payment was not completed, and nothing has been charged.</p>}
 
@@ -688,6 +707,47 @@ let n = 0;
           Your dashboard, the lessons and your inbox open as soon as you have access. Your <a href="#account">settings</a> are open already, to add your name and a picture.
         </p>
       </section>
+
+      {/* The demo only: "Get access" leads to this sheet, which stands in for Stripe's payment page,
+          so the whole road can be walked: Subscription, the payment page, back in the dashboard.
+          It says what it is, and it has nothing to fill in. */}
+      {
+        member.demo && (
+          <dialog class="pay-demo" data-pay-demo aria-labelledby="pay-demo-title">
+            <p class="pay-demo-flag">Demo. This stands in for the payment page of Stripe, our payment service. Nothing is charged, and there is nothing to fill in.</p>
+            <div class="pay-demo-cols">
+              <div>
+                <p class="sub">Mode Zero</p>
+                <h2 class="pay-demo-what" id="pay-demo-title">
+                  Douceur by Avi
+                </h2>
+                <p class="pay-demo-price">
+                  {euro(payToday)} <span>today</span>
+                </p>
+                <p class="copy">
+                  Then {euro(course.monthly)} a month{course.monthlyStarts === 'later' && `, the first time on ${day(monthOn)}`}. Stop whenever you like.
+                </p>
+              </div>
+              <div>
+                <h3 class="sub">What a member does on the real page</h3>
+                <ol class="pay-demo-steps">
+                  <li>Their email address is filled in already.</li>
+                  <li>They pick how to pay, from the ways switched on in Stripe (a card, iDEAL), and pay {euro(payToday)}.</li>
+                  <li>Stripe brings them back here. The dashboard opens, the welcome waits in the inbox, and the email "You are in" goes out.</li>
+                </ol>
+                <p class="actions">
+                  <button class="btn" type="button" data-pay-demo-go>
+                    Pay {euro(payToday)} (demo)
+                  </button>
+                  <button class="btn line" type="button" data-pay-demo-back>
+                    Go back without paying
+                  </button>
+                </p>
+              </div>
+            </div>
+          </dialog>
+        )
+      }
 
       <section class="dash-panel" id="account" data-panel aria-labelledby="p-account">
         <h1 class="big" id="p-account">Settings</h1>

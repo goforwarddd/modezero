@@ -1107,6 +1107,8 @@ $$('[data-dash]').forEach((dash) => {
   // (?view=paid) and the demo's own "Get access" all go through here.
   const view = (paid: boolean, land = 'home') => {
     dash.classList.toggle('has-access', paid);
+    if (!paid) $$('[data-demo-paid]', dash).forEach((note) => (note.hidden = true));
+    if (paid) $$('[data-demo-unpaid]', dash).forEach((note) => (note.hidden = true));
     $$<HTMLAnchorElement>('.view-switch [data-view]', dash).forEach((a) =>
       (a.dataset.view === 'paid') === paid ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'),
     );
@@ -1135,8 +1137,16 @@ $$('[data-dash]').forEach((dash) => {
   const toStripe = (selector: string, address: string) =>
     $$<HTMLButtonElement>(selector, dash).forEach((b) =>
       b.addEventListener('click', async () => {
-        // the demo: no payment, just the look of the dashboard after one
-        if (demo) return view(selector === '[data-buy]', 'lessons');
+        // the demo: no payment. "Get access" walks the road a member takes: a moment, then the
+        // stand-in for Stripe's payment page, then back in the dashboard (below: payDemo)
+        if (demo) {
+          if (selector !== '[data-buy]' || !payDemo) return view(selector === '[data-buy]', 'lessons');
+          tell('One moment');
+          return setTimeout(() => {
+            tell('');
+            payDemo.showModal();
+          }, 500);
+        }
         b.disabled = true;
         tell('One moment');
         try {
@@ -1150,6 +1160,21 @@ $$('[data-dash]').forEach((dash) => {
         b.disabled = false;
       }),
     );
+  // the demo's stand-in for the payment page: pay, or go back without paying
+  const payDemo = $<HTMLDialogElement>('[data-pay-demo]', dash);
+  const paidNote = $('[data-demo-paid]', dash);
+  const unpaidNote = $('[data-demo-unpaid]', dash);
+  $('[data-pay-demo-go]', dash)?.addEventListener('click', () => {
+    payDemo?.close();
+    if (unpaidNote) unpaidNote.hidden = true;
+    if (paidNote) paidNote.hidden = false;
+    // a member lands on their dashboard, open
+    view(true, 'home');
+  });
+  $('[data-pay-demo-back]', dash)?.addEventListener('click', () => {
+    payDemo?.close();
+    if (unpaidNote) unpaidNote.hidden = false;
+  });
   toStripe('[data-buy]', '/api/pay/start/');
   toStripe('[data-portal]', '/api/pay/portal/');
   // stopping the membership (after a question), or carrying on after all: the page comes back with the new state
