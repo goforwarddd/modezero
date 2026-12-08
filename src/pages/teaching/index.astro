@@ -69,14 +69,6 @@ const bookingNote = takeNote(Astro.cookies, 'booking') || (Astro.url.searchParam
       <div class="text">
         <h2 class="mid" id="book-title">Book us</h2>
         <p class="copy lead">For a workshop, a festival, weekly classes or a private class. Tell us what you have in mind and we will answer by email.</p>
-        <div class="book-portrait lead">
-          <Img
-            class="portrait fade"
-            mediaKey="avi/7578"
-            alt="Avi in a suede jacket and a white T-shirt, hands in his pockets"
-            sizes="(min-width:900px) 26vw, 70vw"
-          />
-        </div>
       </div>
       <BookingForm error={bookingNote} />
     </div>
