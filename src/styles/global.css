@@ -2217,6 +2217,11 @@ button.plain {
   .bill-list > div {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* large enough for a thumb */
+  .bill-list dd .plain {
+    min-width: 44px;
+    padding: 11px 0;
+  }
   .bill-invoices li {
     grid-template-columns: minmax(0, 1fr) auto;
   }
