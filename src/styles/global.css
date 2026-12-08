@@ -3857,23 +3857,15 @@ button.plain {
 /* ── The end of every page ───────────────────────────────────────────────── */
 .foot {
   position: relative;
-  padding-block: clamp(110px, 20vh, 220px) clamp(24px, 4vh, 44px);
+  padding-block: clamp(80px, 13vh, 150px) clamp(24px, 4vh, 44px);
 }
-/* the sign-off: the handwriting, and Mode Zero's own logo in white */
+/* the sign-off: Mode Zero's own logo in white, and the two buttons across from it */
 .foot-top {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 48px 40px;
-}
-.foot-hand {
-  width: min(100%, 640px);
-  color: var(--chalk);
-}
-.foot-hand svg {
-  width: 100%;
-  height: auto;
+  gap: 36px 40px;
 }
 .foot-logo {
   flex: none;
@@ -3884,12 +3876,11 @@ button.plain {
   width: clamp(150px, 17vw, 236px);
   height: auto;
 }
-/* two buttons under the sign-off: tickets and the course */
+/* two buttons: tickets and the course */
 .foot-go {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: clamp(36px, 6vh, 64px);
 }
 /* the three modes once more, large */
 .foot-modes {
