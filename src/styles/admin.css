@@ -836,6 +836,17 @@
 .cf textarea {
   resize: vertical;
 }
+/* a pick list in the course: a box like the fields next to it (elsewhere in the admin it is a line) */
+.adm .cf select {
+  padding: 0.5em 2.2em 0.5em 0.7em;
+  border-bottom: 0;
+  background-color: color-mix(in srgb, #fff 70%, transparent);
+  background-position: right 0.8em center;
+}
+.adm .cf select:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 1px;
+}
 .cf input:focus-visible,
 .cf textarea:focus-visible,
 .cf select:focus-visible {
