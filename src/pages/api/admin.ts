@@ -7,6 +7,7 @@ import { eventTickets, forgetCmCache, savePriceUnit, ticketsOverview } from '~/l
 import { analyticsOverview, forgetAnalytics, isPeriod } from '~/lib/ga';
 import { conversations, markRead, postMessage, saveWelcome, threadOf, unreadFrom } from '~/lib/inbox';
 import { allMembers, cleanEmail, memberById } from '~/lib/members';
+import { saveModules } from '~/lib/lessons';
 import { payOut, salesOverview, syncSales } from '~/lib/pay';
 import { addDays, today } from '~/lib/time';
 
@@ -18,6 +19,7 @@ const PART: Record<string, Part> = {
   night: 'agenda',
   nights: 'agenda',
   note: 'agenda',
+  'lessons-save': 'lessons',
   'email-save': 'emails',
   'email-test': 'emails',
   'email-view': 'emails',
@@ -65,7 +67,15 @@ export const POST: APIRoute = async ({ request }) => {
   const part = PART[action];
   if (!body || !part) return json({ ok: false, message: 'That is not something the admin can do.' }, 400);
   if (!may(crew.role, part)) return json({ ok: false, message: 'Your role does not cover this.' }, 403);
-  // the demo shows everything and keeps nothing
+  // The demo shows everything and keeps nothing. One part of it is real: the events in Tickets are
+  // read from CM.com (they are public anyway), without how many tickets were sold of each.
+  if (crew.demo && (action === 'tickets' || action === 'tickets-refresh')) return json({ ok: true, message: '', tickets: await ticketsOverview(request) });
+  if (crew.demo && action === 'tickets-event') {
+    const id = line(body.id, 80);
+    if (!/^[\w-]{1,80}$/.test(id)) return json({ ok: false, message: 'That is not an event.' }, 400);
+    const types = (await eventTickets(request, id)).map(({ left: _left, capacity: _capacity, ...type }) => ({ ...type, unlimited: false }));
+    return json({ ok: true, message: '', types });
+  }
   if (crew.demo) return json({ ok: true, demo: true, message: 'This is the demo, so nothing is saved.' });
 
   const me = crew.member.email;
@@ -89,6 +99,12 @@ export const POST: APIRoute = async ({ request }) => {
         const words = text(body.note, 300).split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 5).join('\n');
         const done = await noteNight(request, body.date, words);
         return json(done ? { ok: true, message: 'Saved.' } : { ok: false, message: 'That night is not on the agenda.' }, done ? 200 : 400);
+      }
+
+      // the course: its modules and lessons, as arranged in the Lessons part
+      case 'lessons-save': {
+        const saved = await saveModules(request, body.modules);
+        return saved.ok ? json({ ok: true, message: 'Saved. Members see it within half a minute.', modules: saved.modules }) : json({ ok: false, message: saved.message }, 400);
       }
 
       case 'email-save': {

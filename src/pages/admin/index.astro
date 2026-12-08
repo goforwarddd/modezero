@@ -24,6 +24,8 @@ import { nextAfterworkz } from '~/lib/afterworkz';
 import { pickedNights, type Night } from '~/lib/agenda';
 import { emailLog, emailSetup, senderDomain, type LogRow } from '~/lib/emails';
 import { WELCOME, conversations, welcomeSetup } from '~/lib/inbox';
+import { courseModules, stills, written } from '~/lib/lessons';
+import { media, srcset } from '~/lib/media';
 import { allMembers, type Listed } from '~/lib/members';
 import { shortDate, today } from '~/lib/time';
 
@@ -48,6 +50,9 @@ const read = async <T,>(what: string, get: () => Promise<T>, otherwise: T) => {
   }
 };
 const nights: Night[] = !crew ? [] : (sample?.nights ?? (await read('agenda', () => pickedNights(Astro.request, true), [])));
+// the course: its modules and lessons, and the frames a lesson can show
+const courseNow = !can('lessons') ? [] : sample ? written() : await read('lessons', () => courseModules(Astro.request, true), written());
+const frames = stills().map((key) => ({ key, url: srcset(media(key)!).smallest }));
 const members: Listed[] = !can('members') ? [] : (sample?.members ?? (await read('members', () => allMembers(Astro.request), [])));
 const users: CrewUser[] = !can('users') ? [] : (sample?.crew ?? (await read('users', () => crewList(Astro.request), [])));
 const log: Partial<LogRow>[] = !can('emails') ? [] : (sample?.log ?? (await read('email log', () => emailLog(Astro.request), [])));
@@ -68,6 +73,7 @@ if (can('emails')) {
 const tabs = (
   [
     { id: 'agenda', label: 'Agenda', icon: 'M5 6.5h14v13H5zM5 10.6h14M8.6 4v4M15.4 4v4' },
+    { id: 'lessons', label: 'Lessons', icon: 'M8.5 5.8v12.4l9.8-6.2z' },
     { id: 'members', label: 'Members', icon: 'M9.3 11.4c1.9 0 3.3-1.5 3.3-3.4S11.2 4.6 9.3 4.6 6 6.1 6 8s1.4 3.4 3.3 3.4ZM3.2 19.4c.4-3.1 2.8-5 6.1-5s5.7 1.9 6.1 5M15.8 11.2c1.5-.2 2.6-1.5 2.6-3.1 0-1.5-1-2.8-2.4-3.1M17.6 14.7c1.8.6 3 2.2 3.2 4.4' },
     { id: 'inbox', label: 'Inbox', icon: 'M4 6.5h16v11H4zM4 13.5h4.5l1.2 2h4.6l1.2-2H20' },
     { id: 'tickets', label: 'Tickets', icon: 'M4 8.2h16v2.4a1.9 1.9 0 0 0 0 3.8v2.4H4v-2.4a1.9 1.9 0 0 0 0-3.8zM14.5 8.6v7.8' },
@@ -98,6 +104,8 @@ const data = crew && {
   weekday: afterworkz.weekday,
   fallback: nextAfterworkz().date,
   nights: nights.map((n) => ({ date: n.date, note: n.note ?? '' })),
+  course: can('lessons') ? courseNow : undefined,
+  frames: can('lessons') ? frames : undefined,
   origin,
   domain: senderDomain(),
   setups: can('emails') ? setups : undefined,
@@ -113,8 +121,6 @@ const data = crew && {
   welcome,
   // the real numbers are asked for when the tab is opened; the demo carries made-up ones along
   sales: sample && can('sales') ? sample.sales : undefined,
-  tickets: sample && can('tickets') ? sample.tickets : undefined,
-  ticketTypes: sample && can('tickets') ? sample.ticketTypes : undefined,
   analytics: sample && can('analytics') ? sample.analytics : undefined,
   roles: ROLES,
 };
@@ -241,6 +247,24 @@ const data = crew && {
               Nothing picked yet.
             </p>
           </section>
+
+          {can('lessons') && (
+            <section class="dash-panel" id="lessons" data-panel aria-labelledby="p-lessons">
+              <h1 class="big" id="p-lessons">Lessons</h1>
+              <p class="copy wide lead">The course as members see it: the modules, and the lessons in each. Give a lesson its number, its name and a few words, and put everything in the right order.</p>
+              <p class="fine">The films themselves are not added here yet. A lesson without a film says "Video soon" to members.</p>
+              <div class="course-edit" data-course-edit />
+              <p class="adm-actions course-save">
+                <button class="btn line" type="button" data-module-add>
+                  Add a module
+                </button>
+                <button class="btn" type="button" data-course-save>
+                  Save
+                </button>
+                <span class="fine" role="status" data-course-status />
+              </p>
+            </section>
+          )}
 
           {can('members') && (
             <section class="dash-panel" id="members" data-panel aria-labelledby="p-members">

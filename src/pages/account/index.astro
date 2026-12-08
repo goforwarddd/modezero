@@ -25,7 +25,7 @@ import { roleOf } from '~/lib/admin';
 import { comingAfterworkz } from '~/lib/agenda';
 import { nextEvent } from '~/lib/cm';
 import { threadOf, unreadFrom, welcomeSetup, withName, type Message } from '~/lib/inbox';
-import { SAMPLE_STATE, lessonState, progressIn, type LessonState } from '~/lib/lessons';
+import { SAMPLE_STATE, courseModules, lessonState, progressIn, type LessonState } from '~/lib/lessons';
 import { viewerOf } from '~/lib/members';
 import { takeNote } from '~/lib/note';
 import { gaId } from '~/lib/analytics';
@@ -54,7 +54,6 @@ const first = name.split(/\s+/)[0];
 const initials = (name || member.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
 const since = new Date(member.created_at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 const euro = (n: number) => `€${n}`;
-const count = course.inside.reduce((sum, part) => sum + part.lessons.length, 0);
 
 // The inbox: this member's conversation with the crew, oldest first. The sample member finds the
 // welcome as it is set right now, unread, the way someone new does.
@@ -121,7 +120,9 @@ try {
   console.error('lessons', err);
 }
 const mmss = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-const modules = course.inside.map((part) => ({
+// the course as the crew arranged it in the admin (Lessons)
+const inside = (await courseModules(Astro.request)).filter((part) => part.lessons.length > 0);
+const modules = inside.map((part) => ({
   part: part.part,
   lessons: part.lessons.map((lesson) => ({
     ...lesson,
@@ -383,10 +384,10 @@ let n = 0;
         {/* without access: every lesson as a tile with the lights off */}
         <div class="tiles if-locked">
           {
-            course.inside.flatMap((part) =>
+            inside.flatMap((part) =>
               part.lessons.map((lesson) => (
-                <a class="tile has-still" href="#subscription" aria-label={`${lesson.name}, ${part.part}. Locked: unlock it`}>
-                  <Img class="tile-still" mediaKey={lesson.still} alt="" sizes="(min-width:1100px) 360px, (min-width:700px) 46vw, 92vw" />
+                <a class:list={['tile', { 'has-still': lesson.still }]} href="#subscription" aria-label={`${lesson.name}, ${part.part}. Locked: unlock it`}>
+                  {lesson.still && <Img class="tile-still" mediaKey={lesson.still} alt="" sizes="(min-width:1100px) 360px, (min-width:700px) 46vw, 92vw" />}
                   <span class="tile-top">
                     <span>{++n}</span>
                     <span>{part.part}</span>
@@ -441,9 +442,9 @@ let n = 0;
                       data-part={lesson.part}
                     >
                       <div class="les-film">
-                        <Img class="les-still" mediaKey={lesson.still} alt="" sizes="(min-width:700px) 260px, 92vw" />
+                        {lesson.still && <Img class="les-still" mediaKey={lesson.still} alt="" sizes="(min-width:700px) 260px, 92vw" />}
                         <span class="les-soon">Video soon</span>
-                        <span class="les-length">{mmss(lesson.length)}</span>
+                        {lesson.length > 0 && <span class="les-length">{mmss(lesson.length)}</span>}
                       </div>
                       <div class="les-body">
                         {lesson.no && <p class="les-no">Lesson {lesson.no}</p>}

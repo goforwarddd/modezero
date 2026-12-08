@@ -10,6 +10,7 @@
 
 /* one part at a time, like the dashboard */
 .dash.tabs[data-tab='agenda'] #agenda,
+.dash.tabs[data-tab='lessons'] #lessons,
 .dash.tabs[data-tab='members'] #members,
 .dash.tabs[data-tab='inbox'] #inbox,
 .dash.tabs[data-tab='tickets'] #tickets,
@@ -778,6 +779,152 @@
   .nights .look {
     grid-column: 2;
     grid-row: 1;
+  }
+}
+
+/* ── Lessons: the course, module by module ───────────────────────────────── */
+.course-edit {
+  max-width: 980px;
+  margin-top: clamp(18px, 2.6vw, 30px);
+}
+.cm {
+  margin-top: clamp(22px, 3vw, 36px);
+  padding: clamp(14px, 1.8vw, 22px);
+  background: color-mix(in srgb, var(--chalk) 60%, transparent);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.cm:first-child {
+  margin-top: 0;
+}
+.cm-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px;
+}
+.cm-head .cf {
+  flex: 1;
+  max-width: 26em;
+}
+.cm-head input {
+  font-size: 1.2rem;
+}
+/* a field with its name above it */
+.cf {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.cf > span {
+  font-size: 0.82rem;
+  opacity: 0.66;
+}
+.cf input,
+.cf textarea,
+.cf select {
+  width: 100%;
+  min-height: 42px;
+  padding: 0.5em 0.7em;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, #fff 70%, transparent);
+  color: inherit;
+  font: inherit;
+  line-height: 1.4;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 16%, transparent);
+}
+.cf textarea {
+  resize: vertical;
+}
+.cf input:focus-visible,
+.cf textarea:focus-visible,
+.cf select:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 1px;
+}
+.cls {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cl {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) auto;
+  gap: 12px 18px;
+  align-items: start;
+  padding: 16px 0;
+  border-top: 1px solid var(--rule);
+}
+.cl-shot {
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #000;
+}
+.cl-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cl-shot img:not([src]) {
+  visibility: hidden;
+}
+.cl-fields {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.cl-top {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr) 6em;
+  gap: 10px;
+}
+.cl-foot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.cl-moves {
+  display: flex;
+  gap: 2px;
+}
+.cl .cl-moves {
+  flex-direction: column;
+}
+.cl-moves .look[disabled] {
+  opacity: 0.25;
+  cursor: default;
+}
+.cm-add {
+  margin: 4px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+}
+.course-save {
+  margin-top: clamp(18px, 2.4vw, 28px);
+}
+@media (max-width: 640px) {
+  .cl {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  .cl-fields {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .cl .cl-moves {
+    flex-direction: row;
+    justify-self: end;
+  }
+  .cl-top {
+    grid-template-columns: 5em minmax(0, 1fr);
+  }
+  .cl-top .cf:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .cl-foot {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

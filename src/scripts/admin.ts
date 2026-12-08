@@ -67,6 +67,18 @@ interface Welcome {
   from: string;
   body: string;
 }
+interface CourseLesson {
+  id: string;
+  no: string;
+  name: string;
+  still: string;
+  length: number;
+  about: string;
+}
+interface CourseModule {
+  part: string;
+  lessons: CourseLesson[];
+}
 interface Data {
   demo: boolean;
   me: string;
@@ -74,6 +86,8 @@ interface Data {
   weekday: number;
   fallback: string;
   nights: NightRow[];
+  course?: CourseModule[];
+  frames?: { key: string; url: string }[];
   origin: string;
   domain: string;
   setups?: Record<EmailKind, EmailSetup>;
@@ -158,7 +172,8 @@ function start(data: Data) {
   }
 
   async function call(action: string, more: Record<string, unknown> = {}): Promise<Answer> {
-    if (data.demo) return { ok: true, demo: true, message: 'This is the demo, so nothing is saved.' };
+    // the demo saves nothing; reading the events in Tickets from CM.com is the one thing it does ask
+    if (data.demo && !['tickets', 'tickets-event', 'tickets-refresh'].includes(action)) return { ok: true, demo: true, message: 'This is the demo, so nothing is saved.' };
     try {
       const res = await fetch('/api/admin/', {
         method: 'POST',
@@ -173,6 +188,7 @@ function start(data: Data) {
   }
 
   agenda();
+  lessons();
   members();
   inbox();
   emails();
@@ -357,6 +373,164 @@ function start(data: Data) {
   }
 
   /* ── Members: find someone, download the list ───────────────────────────────────────────── */
+  /* ── Lessons: the course, its modules and the lessons in each ─────────────────────────────── */
+  // The whole course is one list in the page. Typing changes that list; moving, adding and
+  // removing draw it again. "Save" sends the list as it stands, and the site checks it once more.
+  function lessons() {
+    const box = $('[data-course-edit]');
+    const status = $('[data-course-status]');
+    if (!box || !data.course) return;
+    const modules: CourseModule[] = data.course.map((m) => ({ part: m.part, lessons: m.lessons.map((l) => ({ ...l })) }));
+    const frames = data.frames ?? [];
+    const UP = 'M12 18.5v-13M6.5 11 12 5.5l5.5 5.5';
+    const DOWN = 'M12 5.5v13M6.5 13l5.5 5.5 5.5-5.5';
+    const changed = () => {
+      if (status) status.textContent = 'Not saved yet';
+    };
+    const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    const seconds = (typed: string) => {
+      const [a, b] = typed.trim().split(':');
+      const n = b === undefined ? Number(a) * 60 : Number(a) * 60 + Number(b);
+      return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
+    };
+    const move = <T,>(list: T[], from: number, by: number) => {
+      const to = from + by;
+      if (to < 0 || to >= list.length) return;
+      list.splice(to, 0, list.splice(from, 1)[0]);
+      changed();
+      paint();
+    };
+    const arrow = (d: string, label: string, off: boolean, go: () => void) => {
+      const b = h('button', { type: 'button', class: 'look', title: label, 'aria-label': label, disabled: off }, icon(d));
+      b.addEventListener('click', go);
+      return b;
+    };
+    const field = <K extends 'input' | 'textarea'>(tag: K, label: string, value: string, props: Record<string, string>, set: (v: string) => void) => {
+      const el = h(tag, props) as HTMLInputElement | HTMLTextAreaElement;
+      el.value = value;
+      el.addEventListener('input', () => {
+        set(el.value);
+        changed();
+      });
+      return h('label', { class: 'cf' }, h('span', {}, label), el);
+    };
+
+    function lessonRow(m: CourseModule, mi: number, l: CourseLesson, li: number) {
+      const shot = h('img', { alt: '', width: '120', height: '90', loading: 'lazy' });
+      const showShot = () => {
+        const url = frames.find((f) => f.key === l.still)?.url;
+        if (url) shot.setAttribute('src', url);
+        else shot.removeAttribute('src');
+      };
+      showShot();
+      const frame = h('select', {}, h('option', { value: '' }, 'No frame yet'), ...frames.map((f) => h('option', { value: f.key, selected: f.key === l.still }, f.key.replace(/^lessons\//, '').replace(/-/g, ' '))));
+      frame.addEventListener('change', () => {
+        l.still = frame.value;
+        showShot();
+        changed();
+      });
+      const where = h('select', {}, ...modules.map((other, oi) => h('option', { value: String(oi), selected: oi === mi }, other.part || `Module ${oi + 1}`)));
+      where.addEventListener('change', () => {
+        m.lessons.splice(li, 1);
+        modules[Number(where.value)].lessons.push(l);
+        changed();
+        paint();
+      });
+      const gone = h('button', { type: 'button', class: 'look', title: 'Remove this lesson', 'aria-label': `Remove the lesson ${l.name || 'without a name'}` }, icon(TRASH));
+      gone.addEventListener('click', () => {
+        if (!confirm(`Remove "${l.name || 'this lesson'}"? What members wrote and marked with it stays kept, in case you add it back.`)) return;
+        m.lessons.splice(li, 1);
+        changed();
+        paint();
+      });
+      return h(
+        'li',
+        { class: 'cl' },
+        h('span', { class: 'cl-shot' }, shot),
+        h(
+          'div',
+          { class: 'cl-fields' },
+          h(
+            'div',
+            { class: 'cl-top' },
+            field('input', 'Number', l.no, { type: 'text', maxlength: '8', placeholder: '2.4', class: 'cf-no' }, (v) => (l.no = v)),
+            field('input', 'Name', l.name, { type: 'text', maxlength: '100', placeholder: 'What the lesson is called' }, (v) => (l.name = v)),
+            field('input', 'Length', l.length ? clock(l.length) : '', { type: 'text', maxlength: '8', placeholder: '4:49', inputmode: 'numeric', class: 'cf-len' }, (v) => (l.length = seconds(v))),
+          ),
+          field('textarea', 'A few words', l.about, { rows: '2', maxlength: '400', placeholder: 'What this lesson is about, in a line or two' }, (v) => (l.about = v)),
+          h('div', { class: 'cl-foot' }, h('label', { class: 'cf' }, h('span', {}, 'Frame'), frame), h('label', { class: 'cf' }, h('span', {}, 'Module'), where)),
+        ),
+        h(
+          'span',
+          { class: 'cl-moves' },
+          arrow(UP, 'Move up', li === 0, () => move(m.lessons, li, -1)),
+          arrow(DOWN, 'Move down', li === m.lessons.length - 1, () => move(m.lessons, li, 1)),
+          gone,
+        ),
+      );
+    }
+
+    function paint() {
+      box!.replaceChildren(
+        ...modules.map((m, mi) => {
+          const add = h('button', { type: 'button', class: 'plain' }, 'Add a lesson');
+          add.addEventListener('click', () => {
+            m.lessons.push({ id: '', no: '', name: '', still: '', length: 0, about: '' });
+            changed();
+            paint();
+            $<HTMLInputElement>(`.cm:nth-child(${mi + 1}) .cl:last-child input[placeholder^="What the lesson"]`, box!)?.focus();
+          });
+          const gone = h('button', { type: 'button', class: 'look', title: 'Remove this module', 'aria-label': `Remove the module ${m.part}`, disabled: m.lessons.length > 0 }, icon(TRASH));
+          gone.addEventListener('click', () => {
+            modules.splice(mi, 1);
+            changed();
+            paint();
+          });
+          return h(
+            'section',
+            { class: 'cm' },
+            h(
+              'header',
+              { class: 'cm-head' },
+              field('input', 'Module', m.part, { type: 'text', maxlength: '60', placeholder: 'Module 1' }, (v) => (m.part = v)),
+              h(
+                'span',
+                { class: 'cl-moves' },
+                arrow(UP, 'Move the module up', mi === 0, () => move(modules, mi, -1)),
+                arrow(DOWN, 'Move the module down', mi === modules.length - 1, () => move(modules, mi, 1)),
+                gone,
+              ),
+            ),
+            h('ol', { class: 'cls' }, ...m.lessons.map((l, li) => lessonRow(m, mi, l, li))),
+            m.lessons.length === 0 && h('p', { class: 'fine' }, 'No lessons in this module yet. An empty module is not shown to members.'),
+            h('p', { class: 'cm-add' }, add),
+          );
+        }),
+      );
+    }
+    paint();
+
+    $('[data-module-add]')?.addEventListener('click', () => {
+      modules.push({ part: `Module ${modules.length + 1}`, lessons: [] });
+      changed();
+      paint();
+      $<HTMLInputElement>('.cm:last-child .cm-head input', box)?.focus();
+    });
+    $<HTMLButtonElement>('[data-course-save]')?.addEventListener('click', async (e) => {
+      const button = e.currentTarget as HTMLButtonElement;
+      button.disabled = true;
+      const answer = (await call('lessons-save', { modules })) as Answer & { modules?: CourseModule[] };
+      button.disabled = false;
+      if (status) status.textContent = answer.ok ? (data.demo ? '' : 'Saved') : answer.message;
+      say(answer.message, !answer.ok);
+      // new lessons got their own key on the way in: take those over, so a second save keeps them
+      if (answer.ok && answer.modules) {
+        modules.splice(0, modules.length, ...answer.modules);
+        paint();
+      }
+    });
+  }
+
   function members() {
     const table = $('[data-members]');
     if (!table) return;
