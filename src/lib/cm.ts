@@ -306,42 +306,81 @@ export function pictureSize(b: Uint8Array): { width: number; height: number } | 
 }
 
 const edgeCache = () => (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
-// what a shop's page said about its picture, kept under a name of our own (never asked over the network)
+// what a look at a shop's page gave, kept under a name of our own (never asked over the network)
 const bannerKey = (shopUrl: string) => `https://cm-banner.invalid/?shop=${encodeURIComponent(shopUrl)}`;
 
-/**
- * The banner of a shop: its page is read once per five minutes for the picture it names, and the
- * first part of that picture for its size. No shop, no picture, or anything that is not a picture: nothing.
- */
-async function shopBanner(shopUrl?: string): Promise<Banner | undefined> {
-  if (!shopUrl || !onCm(shopUrl)) return undefined;
-  const edge = edgeCache();
-  const key = bannerKey(shopUrl);
-  const kept = edge ? await edge.match(new Request(key)).catch(() => undefined) : undefined;
-  if (kept) return ((await kept.json().catch(() => ({}))) as { banner?: Banner }).banner;
+/** What a shop's own page says: is the shop there, and which picture does it show. */
+interface ShopLook {
+  there: boolean;
+  banner?: Banner;
+}
 
-  let banner: Banner | undefined;
+/**
+ * A look at a shop's public page, once per five minutes. CM.com sends a shop that does not exist
+ * (or is not published) on to its "not found" page: that is the only thing read as "not there".
+ * When the page cannot be read at all the answer is undefined: we cannot tell.
+ * With `picture` the page's share picture is fetched for its size (the banner on the invitation).
+ */
+async function lookAtShop(shopUrl: string, picture: boolean): Promise<ShopLook | undefined> {
+  if (!onCm(shopUrl)) return undefined;
+  const edge = edgeCache();
+  const key = `${bannerKey(shopUrl)}${picture ? '&picture=1' : ''}`;
+  const kept = edge ? await edge.match(new Request(key)).catch(() => undefined) : undefined;
+  if (kept) return (await kept.json().catch(() => undefined)) as ShopLook | undefined;
+
+  let look: ShopLook;
   try {
     const page = await fetch(shopUrl, { headers: { accept: 'text/html', 'accept-language': 'en-GB,en;q=0.8' }, signal: AbortSignal.timeout(5000) });
-    // a shop that is not there sends on to CM.com's "not found" page
-    const there = page.ok && onCm(page.url) && !/^\/not-found(\/|$)/.test(new URL(page.url).pathname);
-    const src = there ? sharePicture(new TextDecoder().decode(await firstBytes(page, 200_000)), page.url) : undefined;
-    if (!there) await page.body?.cancel().catch(() => {});
-    if (src) {
-      const head = await fetch(src, { headers: { accept: 'image/*', range: 'bytes=0-262143' }, signal: AbortSignal.timeout(5000) });
-      if (head.ok && PICTURE.test(head.headers.get('content-type') ?? '')) banner = { src, ...pictureSize(await firstBytes(head, 262_144)) };
-      else await head.body?.cancel().catch(() => {});
+    if (!onCm(page.url)) {
+      await page.body?.cancel().catch(() => {});
+      return undefined;
+    }
+    if (/^\/not-found(\/|$)/.test(new URL(page.url).pathname)) {
+      await page.body?.cancel().catch(() => {});
+      look = { there: false };
+    } else if (!page.ok) {
+      await page.body?.cancel().catch(() => {});
+      return undefined;
+    } else {
+      look = { there: true };
+      const src = sharePicture(new TextDecoder().decode(await firstBytes(page, 200_000)), page.url);
+      if (src && picture) {
+        const head = await fetch(src, { headers: { accept: 'image/*', range: 'bytes=0-262143' }, signal: AbortSignal.timeout(5000) });
+        if (head.ok && PICTURE.test(head.headers.get('content-type') ?? '')) look.banner = { src, ...pictureSize(await firstBytes(head, 262_144)) };
+        else await head.body?.cancel().catch(() => {});
+      }
     }
   } catch (err) {
-    console.error('CM.com banner', err);
+    console.error('CM.com shop page', err);
     return undefined;
   }
   if (edge) {
-    const answer = new Response(JSON.stringify({ banner }), { headers: { 'content-type': 'application/json', 'cache-control': `public, s-maxage=${CACHE_SECONDS}` } });
+    const answer = new Response(JSON.stringify(look), { headers: { 'content-type': 'application/json', 'cache-control': `public, s-maxage=${CACHE_SECONDS}` } });
     await edge.put(new Request(key), answer).catch(() => {});
     cachedUrls.add(key);
   }
-  return banner;
+  return look;
+}
+
+/**
+ * Which shop does "Get tickets" open, and what is its banner?
+ * An event can have several sales channels at CM.com, and not every one of them is a shop a visitor
+ * can open. So the channels are tried in order (the ones that are online now first) and the first
+ * whose page is really there wins. Only when CM.com says of every one that it is not there, the
+ * event has no shop link. When we cannot tell, the first one stays, as before.
+ */
+async function pickShop(channels: CmChannel[], now: number, picture: boolean): Promise<{ shopUrl?: string; banner?: Banner }> {
+  const online = (c: CmChannel) => (!c.online_from || Date.parse(c.online_from) <= now) && (!c.online_till || Date.parse(c.online_till) >= now);
+  const withUrl = channels.filter((c) => c.url);
+  const urls = [...new Set([...withUrl.filter(online), ...withUrl].map((c) => c.url!))].slice(0, 3);
+  if (urls.length === 0) return {};
+  // one channel and no banner wanted: nothing to choose, so nothing is asked
+  if (urls.length === 1 && !picture) return { shopUrl: urls[0] };
+  const looks = await Promise.all(urls.map((u) => lookAtShop(u, picture)));
+  const at = looks.findIndex((l) => l?.there);
+  if (at >= 0) return { shopUrl: urls[at], banner: looks[at]?.banner };
+  if (looks.every((l) => l && !l.there)) return {};
+  return { shopUrl: urls[0] };
 }
 
 /** The banner itself, for /api/cm-banner/: fetched from CM.com, checked to be a picture, kept at the edge for an hour. */
@@ -396,22 +435,18 @@ async function loadEvent(e: CmEvent, withTickets: boolean, now: number): Promise
     get<CmList<CmChannel>>(`/events/${encodeURIComponent(e.id)}/channels?sort=created_at&order=desc`).then(list).catch(() => []),
     get<CmList<CmProduct>>(`/events/${encodeURIComponent(e.id)}/products`).then(list).catch(() => []),
   ]);
-  const open = channels.find(
-    (c) => c.url && (!c.online_from || Date.parse(c.online_from) <= now) && (!c.online_till || Date.parse(c.online_till) >= now),
-  );
-  out.shopUrl = (open ?? channels.find((c) => c.url))?.url;
-
   // the list gives names and prices; stock and sale dates come from each ticket's own record.
   // The banner is only looked for where it is shown: on the invitation of the next Invite.
-  const [details, banner] = await Promise.all([
+  const [details, shop] = await Promise.all([
     Promise.all(
       products.slice(0, 8).map((p) =>
         get<CmProduct>(`/events/${encodeURIComponent(e.id)}/products/${encodeURIComponent(p.uuid)}`).catch(() => p),
       ),
     ),
-    out.brand === 'invite' ? shopBanner(out.shopUrl) : undefined,
+    pickShop(channels, now, out.brand === 'invite'),
   ]);
-  out.banner = banner;
+  out.shopUrl = shop.shopUrl;
+  out.banner = shop.banner;
   out.tickets = details
     .filter((p) => p.is_visible !== false)
     .map((p) => ({
