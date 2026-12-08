@@ -38,6 +38,7 @@ const invoice = (customer: Obj, subscription: Obj, amount: number, reason: strin
     created: now(),
     number: `MZ-${String(mock.invoices.size + 1).padStart(4, '0')}`,
     hosted_invoice_url: 'https://invoice.stripe.com/i/mock',
+    invoice_pdf: 'https://pay.stripe.com/invoice/mock/pdf',
     status_transitions: { paid_at: status === 'paid' ? now() : null },
     parent: { type: 'subscription_details', subscription_details: { subscription: subscription.id } },
     livemode: false,
@@ -61,6 +62,7 @@ export function mockPay(sessionId: string) {
     status: trialEnd ? 'trialing' : 'active',
     cancel_at_period_end: false,
     cancel_at: null,
+    default_payment_method: { id: 'pm_mock', object: 'payment_method', type: 'card', card: { brand: 'visa', last4: '4242', exp_month: 8, exp_year: 2028 } },
     trial_end: trialEnd,
     start_date: now(),
     created: now(),
@@ -154,6 +156,15 @@ export function mockStripe(request: Request, method: string, path: string, param
       return found(mock.sessions.get(rid));
     case 'GET subscriptions/:id':
       return found(mock.subscriptions.get(rid));
+    case 'POST subscriptions/:id': {
+      // stopping at the end of the paid month, or carrying on after all
+      const sub = found(mock.subscriptions.get(rid));
+      const stop = String(params.cancel_at_period_end) === 'true';
+      Object.assign(sub, { cancel_at_period_end: stop, cancel_at: stop ? sub.items.data[0].current_period_end : null });
+      return sub;
+    }
+    case 'GET customers/:id':
+      return found(mock.customers.get(rid));
     case 'GET invoices/:id':
       return found(mock.invoices.get(rid));
     case 'GET invoices':

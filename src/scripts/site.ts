@@ -1026,6 +1026,32 @@ $$('[data-dash]').forEach((dash) => {
       thread.scrollTop = line ? line.offsetTop - 12 : thread.scrollHeight;
     });
 
+  // billing: how a member pays ("Visa ending in 4242") is asked of Stripe the first time the
+  // Subscription part is opened, so the dashboard itself never waits for Stripe
+  const methodBox = $('[data-bill-method]', dash);
+  let methodAsked = false;
+  const method = async () => {
+    if (methodAsked || !methodBox || !dash.classList.contains('has-access')) return;
+    methodAsked = true;
+    const fill = (label: string, detail?: string) => {
+      methodBox.textContent = label;
+      if (detail) {
+        const small = document.createElement('small');
+        small.textContent = detail;
+        methodBox.append(small);
+      }
+    };
+    // the demo: a sample, without asking anyone
+    if (demo) return fill('Visa ending in 4242', 'Expires 08/28');
+    try {
+      const res = await fetch('/api/pay/method/', { headers: { accept: 'application/json' } });
+      const answer = (await res.json()) as { ok: boolean; label?: string; detail?: string; message?: string };
+      fill(answer.ok && answer.label ? answer.label : 'On file at Stripe', answer.ok ? answer.detail : undefined);
+    } catch {
+      fill('On file at Stripe');
+    }
+  };
+
   // the menu along the bottom of a phone can be wider than the screen (the admin has seven parts):
   // it slides, fades out where it goes on, and brings the part that is open to the middle
   const menu = $('.dash-nav', dash);
@@ -1059,6 +1085,7 @@ $$('[data-dash]').forEach((dash) => {
       seen();
       settle();
     }
+    if (tab === 'subscription') method();
     centre(tab, jump);
     edges();
   };
@@ -1125,6 +1152,36 @@ $$('[data-dash]').forEach((dash) => {
     );
   toStripe('[data-buy]', '/api/pay/start/');
   toStripe('[data-portal]', '/api/pay/portal/');
+  // stopping the membership (after a question), or carrying on after all: the page comes back with the new state
+  const ask = $<HTMLDialogElement>('[data-stop-ask]', dash);
+  $('[data-stop-open]', dash)?.addEventListener('click', () => ask?.showModal());
+  $('[data-stop-close]', dash)?.addEventListener('click', () => ask?.close());
+  $$<HTMLButtonElement>('[data-stop]', dash).forEach((button) =>
+    button.addEventListener('click', async () => {
+      const status = $('[data-stop-status]', dash);
+      const say = (text: string, bad = false) => {
+        if (!status) return;
+        status.textContent = text;
+        status.classList.toggle('bad', bad);
+      };
+      ask?.close();
+      if (demo) return say('This is the demo, so nothing changes.');
+      button.disabled = true;
+      say('One moment');
+      try {
+        const res = await fetch('/api/pay/stop/', { method: 'POST', body: new URLSearchParams({ stop: button.dataset.stop ?? '' }), headers: { accept: 'application/json' } });
+        const answer = (await res.json()) as { ok: boolean; message: string };
+        if (answer.ok) {
+          history.replaceState(null, '', `${location.pathname}#subscription`);
+          return location.reload();
+        }
+        say(answer.message, true);
+      } catch {
+        say('That did not work. Check your connection and try again.', true);
+      }
+      button.disabled = false;
+    }),
+  );
   // back from Stripe: the address goes back to plain
   if (/[?&](paid|pay)=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
 

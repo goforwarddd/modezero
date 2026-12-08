@@ -8,7 +8,9 @@
 //      webhook (/api/stripe-webhook/). Either of the two opens their access.
 //   3. Every month Stripe collects the monthly amount by itself. If that fails or the member
 //      stops, the webhook tells us and the access follows.
-//   4. Changing a card, invoices and stopping happen on Stripe's own page for customers.
+//   4. The dashboard has a billing part: how they pay, the next charge, their invoices as PDF,
+//      and stopping (at the end of the paid month) or carrying on after all. Changing the card
+//      itself happens on Stripe's own page for customers.
 //
 // What we keep: per member their Stripe customer, their subscription and its status
 // (member_access), and one line per payment for the sales page (payments). Never card details.
@@ -361,6 +363,71 @@ export async function portalUrl(request: Request, member: Member): Promise<Answe
   }
   const session = await stripe(request, 'POST', '/v1/billing_portal/sessions', { customer: row.stripe_customer_id, return_url: `${origin}/account/#subscription`, ...(configuration ? { configuration } : {}) });
   return session.url ? { ok: true, message: 'On to your payment page.', url: session.url as string } : { ok: false, status: 502, message: 'That page could not be opened. Please try again.' };
+}
+
+/* ── A member's own billing ──────────────────────────────────────────────────────────────────── */
+/** The member's own row, when it has a subscription in the mode (test or live) the site runs in. */
+async function ownRow(request: Request, member: Member) {
+  if (member.demo || !stripeReady(request) || !stored(request)) return undefined;
+  const row = await byMember(request).one(member.id);
+  return row?.stripe_customer_id && Boolean(row.livemode) === liveMode(request) ? row : undefined;
+}
+
+/** A member's own payments, the newest first. */
+export async function invoicesOf(request: Request, member: Member): Promise<PaymentRow[]> {
+  if (member.demo || !stored(request)) return [];
+  const live = liveMode(request);
+  return (await payments(request).all({ where: ['member_id', member.id], order: 'paid_at', newestFirst: true, limit: 60 })).filter((p) => Boolean(p.livemode) === live);
+}
+
+/** Where one of the member's own invoices can be downloaded as a PDF. Never someone else's. */
+export async function invoicePdf(request: Request, member: Member, id: string): Promise<string | undefined> {
+  if (member.demo || !stored(request) || !/^in_[A-Za-z0-9_]+$/.test(id)) return undefined;
+  const row = await payments(request).one(id);
+  if (!row || row.member_id !== member.id) return undefined;
+  const inv = await stripe(request, 'GET', `/v1/invoices/${id}`);
+  return (inv.invoice_pdf as string | undefined) || (inv.hosted_invoice_url as string | undefined) || row.url || undefined;
+}
+
+const BRANDS: Record<string, string> = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express', maestro: 'Maestro', discover: 'Discover', diners: 'Diners Club', jcb: 'JCB', unionpay: 'UnionPay', cartes_bancaires: 'Cartes Bancaires' };
+const KINDS: Record<string, string> = { ideal: 'iDEAL', bancontact: 'Bancontact', paypal: 'PayPal', link: 'Link', sofort: 'Sofort', klarna: 'Klarna', revolut_pay: 'Revolut Pay' };
+
+/** How the member pays, in words: "Visa ending in 4242" and "Expires 08/28". Read from Stripe; we keep no card details. */
+export async function paymentMethodOf(request: Request, member: Member): Promise<{ label: string; detail?: string } | undefined> {
+  const row = await ownRow(request, member);
+  if (!row) return undefined;
+  let pm: Obj | undefined;
+  if (row.stripe_subscription_id) {
+    const sub = await stripe(request, 'GET', `/v1/subscriptions/${row.stripe_subscription_id}`, { expand: ['default_payment_method'] });
+    if (sub.default_payment_method && typeof sub.default_payment_method === 'object') pm = sub.default_payment_method;
+  }
+  if (!pm) {
+    const customer = await stripe(request, 'GET', `/v1/customers/${row.stripe_customer_id}`, { expand: ['invoice_settings.default_payment_method'] });
+    const kept = customer.invoice_settings?.default_payment_method;
+    if (kept && typeof kept === 'object') pm = kept;
+  }
+  if (!pm) return undefined;
+  if (pm.type === 'card' && pm.card) {
+    const brand = BRANDS[pm.card.brand] ?? 'Card';
+    const expires = pm.card.exp_month && pm.card.exp_year ? `Expires ${String(pm.card.exp_month).padStart(2, '0')}/${String(pm.card.exp_year).slice(-2)}` : undefined;
+    return { label: `${brand} ending in ${pm.card.last4}`, detail: expires };
+  }
+  if (pm.type === 'sepa_debit' && pm.sepa_debit) return { label: `Bank account ending in ${pm.sepa_debit.last4}`, detail: 'Collected by direct debit' };
+  const kind = String(pm.type ?? '');
+  return { label: KINDS[kind] ?? (kind ? kind.charAt(0).toUpperCase() + kind.slice(1).replace(/_/g, ' ') : 'On file at Stripe') };
+}
+
+/**
+ * Stop, or carry on after all. Stopping never cuts anything off: the access runs until the end of
+ * the month that is paid for, and nothing more is collected. Until that day it can be undone.
+ */
+export async function setStopping(request: Request, member: Member, stop: boolean): Promise<Answer> {
+  if (member.demo) return { ok: false, status: 400, message: 'This is the demo, so nothing changes.' };
+  const row = await ownRow(request, member);
+  if (!row?.stripe_subscription_id || !OPEN.includes(row.status ?? '')) return { ok: false, status: 400, message: 'There is no running membership on this account.' };
+  await stripe(request, 'POST', `/v1/subscriptions/${row.stripe_subscription_id}`, { cancel_at_period_end: stop });
+  await syncSubscription(request, row.stripe_subscription_id, { memberId: member.id });
+  return { ok: true, message: stop ? 'Your membership stops at the end of the month you paid for.' : 'Your membership carries on.' };
 }
 
 /* ── The sales page in the admin ─────────────────────────────────────────────────────────────── */

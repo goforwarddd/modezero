@@ -9,7 +9,9 @@
 //                  day, the time in each message and a line to write on at the bottom. A welcome
 //                  waits there after the first sign-in (its words are set in the admin); writing
 //                  back to Avi comes with access
-//   Subscription   the one thing for sale: an amount to start, then an amount every month
+//   Subscription   the one thing for sale: an amount to start, then an amount every month. With
+//                  access it is the billing part: how you pay, the next charge, your invoices as
+//                  PDF, and stopping (or carrying on after all)
 //   Settings       name, picture, log out (in the menu it sits at the bottom, with Log out)
 //
 // The "Go in" button on the login page shows this page as a sample member (see src/lib/members.ts).
@@ -27,7 +29,7 @@ import { SAMPLE_STATE, lessonState, progressIn, type LessonState } from '~/lib/l
 import { viewerOf } from '~/lib/members';
 import { takeNote } from '~/lib/note';
 import { gaId } from '~/lib/analytics';
-import { accessOf, confirmCheckout } from '~/lib/pay';
+import { accessOf, confirmCheckout, euros, invoicesOf } from '~/lib/pay';
 import { addDays, localParts, longDate, shortDate, today } from '~/lib/time';
 
 export const prerender = false;
@@ -143,6 +145,26 @@ const openLine =
     : access.state === 'late'
       ? 'The last monthly payment did not go through. Check your payment method to keep your access.'
       : 'Every new lesson lands here as Avi films it.';
+
+// Billing, for a member with access: their own payments (from our own table, no waiting for
+// Stripe) and what the lines say. How they pay is asked of Stripe when the part is opened
+// (/api/pay/method/). The demo shows a sample.
+let invoices: { id: string; date: string; what: string; amount: string; number: string }[] = [];
+try {
+  invoices = member.demo
+    ? [{ id: '', date: shortDate(addDays(now, -2)), what: 'The start', amount: euro(course.once), number: 'MZ-0001' }]
+    : (await invoicesOf(Astro.request, member)).map((p) => ({
+        id: p.id,
+        date: shortDate(p.paid_at),
+        what: p.kind === 'start' ? 'The start' : p.kind === 'refund' ? 'Given back' : 'Monthly',
+        amount: euros(p.amount),
+        number: p.number ?? '',
+      }));
+} catch (err) {
+  console.error('invoices', err);
+}
+const stopping = access.state === 'stopping';
+const nextCharge = member.demo ? addDays(now, 28) : access.next;
 
 const tabs = [
   { id: 'home', label: 'Dashboard', icon: 'M4.5 4.5h6.5v6.5H4.5zM13 4.5h6.5v6.5H13zM4.5 13h6.5v6.5H4.5zM13 13h6.5v6.5H13z' },
@@ -537,18 +559,107 @@ let n = 0;
       <section class="dash-panel" id="subscription" data-panel aria-labelledby="p-sub">
         <div class="if-open">
           <h1 class="big">Your access is on</h1>
-          <p class="copy lead">
-            {access.state === 'stopping' && `You stopped. Your access runs until ${day(access.until)}, and nothing more is collected.`}
-            {access.state === 'late' && 'The last monthly payment did not go through. We try again in a few days. Check your payment method to keep your access.'}
-            {access.state === 'on' && `All ${count} lessons, every new one and your line to Avi. The next ${euro(course.monthly)} is collected on ${day(access.next)}.`}
-            {access.state === 'none' && `All ${count} lessons, every new one and your line to Avi. ${euro(course.monthly)} is collected every month.`}
-          </p>
-          <p class="actions">
-            <button class="btn" type="button" data-portal>
-              Payment, invoices and stopping
-            </button>
-          </p>
-          <p class="fine">That opens a page of Stripe, our payment service. You can change your card there, find every invoice, and stop whenever you want.</p>
+          <p class="copy lead">All lessons, every new one and your line to Avi.</p>
+
+          <section class="bill" aria-labelledby="bill-title">
+            <h2 class="sub" id="bill-title">Billing</h2>
+            <dl class="bill-list">
+              <div>
+                <dt>Membership</dt>
+                <dd>{euro(course.monthly)} a month</dd>
+              </div>
+              <div>
+                <dt>{stopping ? 'Ends on' : 'Next charge'}</dt>
+                <dd>
+                  {stopping && `${day(access.until)}. Nothing more is collected.`}
+                  {access.state === 'late' && 'The last monthly payment did not go through. We try again in a few days: check your payment method.'}
+                  {!stopping && access.state !== 'late' && (nextCharge ? `${euro(course.monthly)} on ${day(nextCharge)}` : `${euro(course.monthly)} every month`)}
+                </dd>
+              </div>
+              <div>
+                <dt>Payment method</dt>
+                <dd>
+                  <span data-bill-method>
+                    <span class="quiet">One moment</span>
+                  </span>
+                  <button class="plain" type="button" data-portal>
+                    Change
+                  </button>
+                </dd>
+              </div>
+            </dl>
+            <p class="fine">Changing how you pay happens on a page of Stripe, our payment service. We never see or keep your card details.</p>
+          </section>
+
+          <section class="bill" aria-labelledby="inv-title">
+            <h2 class="sub" id="inv-title">Invoices</h2>
+            {
+              invoices.length > 0 ? (
+                <ul class="bill-invoices">
+                  {invoices.map((inv) => (
+                    <li>
+                      <span>{inv.date}</span>
+                      <span>
+                        {inv.what}
+                        {inv.number && <small>{inv.number}</small>}
+                      </span>
+                      <span class="bill-amount">{inv.amount}</span>
+                      {inv.id ? (
+                        <a href={`/api/pay/invoice/?id=${inv.id}`} target="_blank" rel="noopener" aria-label={`Download the invoice of ${inv.date} as PDF`}>
+                          Download
+                        </a>
+                      ) : (
+                        <span class="quiet">Download</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p class="fine">Your invoices show here after each payment.</p>
+              )
+            }
+          </section>
+
+          <section class="bill" aria-labelledby="stop-title">
+            <h2 class="sub" id="stop-title">{stopping ? 'Your membership is stopping' : 'Stop your membership'}</h2>
+            {
+              stopping ? (
+                <>
+                  <p class="copy">You keep your access until {day(access.until)}, and nothing more is collected. Changed your mind? Until that day you can carry on as before.</p>
+                  <p class="actions">
+                    <button class="btn" type="button" data-stop="0">
+                      Keep my membership
+                    </button>
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p class="copy">You can stop whenever you like. You keep your access until the end of the month you paid for, and nothing more is collected after that.</p>
+                  <p class="actions">
+                    <button class="btn line" type="button" data-stop-open>
+                      Stop membership
+                    </button>
+                  </p>
+                </>
+              )
+            }
+            <p class="form-status" role="status" data-stop-status></p>
+          </section>
+
+          <dialog class="ask" data-stop-ask aria-labelledby="ask-title">
+            <h2 class="sub" id="ask-title">Stop your membership?</h2>
+            <p class="copy">
+              {nextCharge ? `Your access runs until ${day(nextCharge)}.` : 'Your access runs until the end of the month you paid for.'} After that the lessons and the chat with Avi close, and nothing more is collected. Your notes are kept.
+            </p>
+            <p class="actions">
+              <button class="btn" type="button" data-stop="1">
+                Stop membership
+              </button>
+              <button class="btn line" type="button" data-stop-close>
+                Keep it
+              </button>
+            </p>
+          </dialog>
         </div>
         <h1 class="big if-locked" id="p-sub">Learn Douceur from Avi, at home</h1>
         <p class="copy lead if-locked">

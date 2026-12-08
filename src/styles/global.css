@@ -2143,6 +2143,106 @@ button.plain {
   }
 }
 
+/* Billing, in the Subscription part of a member with access: what they pay and when, how they
+   pay, their invoices, and stopping. Rows between thin lines, like the rest of the dashboard. */
+.bill {
+  max-width: 780px;
+  margin-top: clamp(30px, 4.2vw, 52px);
+}
+.bill > .sub {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule);
+}
+.bill-list {
+  margin: 0;
+}
+.bill-list > div {
+  display: grid;
+  grid-template-columns: minmax(0, 11em) minmax(0, 1fr);
+  gap: 2px 20px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.bill-list dt {
+  opacity: 0.66;
+}
+.bill-list dd {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 20px;
+  margin: 0;
+}
+.bill-list dd small {
+  display: block;
+  font-size: 0.9rem;
+  opacity: 0.66;
+}
+.bill-list dd .plain {
+  padding: 2px 0;
+}
+.bill > .fine {
+  margin-top: 0.9em;
+}
+.bill > .copy {
+  max-width: 48ch;
+  margin-top: 0.9em;
+}
+.bill-invoices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bill-invoices li {
+  display: grid;
+  grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr) auto auto;
+  gap: 2px 24px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+  font-variant-numeric: tabular-nums;
+}
+.bill-invoices small {
+  margin-left: 0.7em;
+  font-size: 0.86rem;
+  opacity: 0.6;
+}
+.bill-amount {
+  min-width: 4.5em;
+  text-align: right;
+}
+@media (max-width: 559px) {
+  .bill-list > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bill-invoices li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+/* a question before something that matters: a small sheet in the middle of the screen */
+.ask {
+  width: min(92vw, 470px);
+  padding: clamp(22px, 3vw, 32px);
+  border: 0;
+  background: #f2eee6;
+  color: #1a1612;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.35);
+}
+.ask::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+.ask .copy {
+  max-width: none;
+  margin-top: 0.7em;
+}
+.ask .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 /* How far along: a thin line that fills, with the number next to it. In the colour of the words
    around it, so it is chalk on a dark card and ink in the light. */
 .meter-row {
