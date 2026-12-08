@@ -17,6 +17,9 @@
   // dashboard. Do not list them here empty: what stands here wins over the dashboard.
   "vars": {
     "CM_API_BASE": "https://api.cm.com/ticketing/v1",
+    // "Get tickets" opens CM.com's shop in a window on our own page (CM.com's own embed). Take the line away
+    // and the shop opens in a new tab again.
+    "CM_SHOP_EMBED": "1",
     "CONTACT_TO": "info@modezero.nl",
     "BOOKINGS_TO": "bookings@modezero.nl",
     "CONTACT_FROM": "Mode Zero <website@modezero.nl>",

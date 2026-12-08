@@ -7,10 +7,11 @@ import Mark from '~/components/Mark.astro';
 import Img from '~/components/Img.astro';
 import Frame from '~/components/Frame.astro';
 import Reel from '~/components/Reel.astro';
+import ShopWindow from '~/components/ShopWindow.astro';
 import { site } from '~/data/site';
 import { afterworkz as a } from '~/data/afterworkz';
 import { comingAfterworkz, isOff } from '~/lib/agenda';
-import { nextEvent } from '~/lib/cm';
+import { nextEvent, shopInPage } from '~/lib/cm';
 import { eventLd } from '~/lib/seo';
 import { longDate } from '~/lib/time';
 
@@ -54,7 +55,7 @@ const hours = a.doors ? (a.until ? `from ${a.doors} to ${a.until}` : `from ${a.d
           {
             event?.shopUrl && !event.soldOut && (
               <p class="actions">
-                <a class="btn" href={event.shopUrl} target="_blank" rel="noopener">
+                <a class="btn" href={event.shopUrl} target="_blank" rel="noopener" data-shop={shopInPage(event.shopUrl) ? '' : undefined}>
                   Get tickets
                 </a>
               </p>
@@ -174,4 +175,5 @@ const hours = a.doors ? (a.until ? `from ${a.doors} to ${a.until}` : `from ${a.d
       <Reel rows={[a.nabrasa.best.map((k) => `nabrasa/${k}`)]} label="Afterworkz at Na Brasa" credit={site.photoCredit} />
     </div>
   </section>
+  <ShopWindow />
 </Base>

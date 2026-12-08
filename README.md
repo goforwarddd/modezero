@@ -26,6 +26,8 @@ npm run dev
 
 With `CM_MOCK=1` in `.dev.vars` the Invite page shows one sample edition, so the ticket block can be seen without a CM.com token. That sample never shows on the live site.
 
+The banner on the invitation (Invite page) is the picture uploaded in the design of the edition's shop at CM.com. CM.com's API does not give it, so the site reads the shop's public page for the picture it names for sharing, and serves it from `/api/cm-banner/`. No picture there, no banner on the card. A new picture shows within about five minutes.
+
 With `MEMBERS_MOCK=1` the login works without a database: accounts live in memory and the six digits show on the login page and in the log instead of being emailed. It only works on `127.0.0.1` or `localhost` (`npx wrangler dev --var MEMBERS_MOCK:1` after a build, or `.dev.vars` with `npm run dev`). The admin works the same way then: its nights, settings, crew and email log live in memory, and no email is really sent.
 
 `npm run build` makes the site, `npm run check` checks the types.
@@ -72,7 +74,7 @@ Plain settings are in `wrangler.jsonc`. Secrets go in Cloudflare (Worker → Set
 | --- | --- | --- |
 | `CM_PRODUCT_TOKEN` | secret | CM.com ticketing API. Without it Invite shows "next edition to be announced". |
 | `CM_PRICE_UNIT` | variable | Optional: `euros` or `cents`, how the CM.com account gives prices. The same choice is in the admin under Tickets, and that one goes first. Prices stay hidden until one of the two is set. |
-| `CM_SHOP_EMBED` | variable | `1` opens the shop in a window on the page instead of a new tab. Test with a real shop first. |
+| `CM_SHOP_EMBED` | variable (in `wrangler.jsonc`) | `1` opens CM.com's shop in a window on the page (Invite, Tickets, Afterworkz) instead of a new tab. It is CM.com's own embed: the shop address in a frame. Do one real order through the window before the site goes public. |
 | `CM_WEBHOOK_KEY` | secret | A long random word. Makes the webhook below work. |
 | `RESEND_API_KEY` | secret | Sends the booking and waiting-list emails. |
 | `SUPABASE_URL` | variable | Keeps booking requests and the waiting list in a database, and is needed for member accounts (the login). |

@@ -9,6 +9,9 @@
 //
 // Without a token the site still works: Invite shows "next edition to be announced",
 // or the edition typed into src/data/invite.ts.
+//
+// The banner of an edition is not in this API. It is read from the shop's own public page, which
+// names one picture for when the shop is shared (the picture uploaded in the shop's design).
 
 import { getEnv } from './env';
 import { stored, table } from './store';
@@ -57,6 +60,15 @@ export interface Ticket {
   state: 'on-sale' | 'last' | 'sold-out' | 'not-yet' | 'closed';
 }
 
+/** The picture CM.com shows for an edition's shop. */
+export interface Banner {
+  /** Where CM.com keeps it. A page never loads this address: it asks our own /api/cm-banner/. */
+  src: string;
+  /** Its size in pixels, when the file says so. */
+  width?: number;
+  height?: number;
+}
+
 export interface LiveEvent {
   id: string;
   brand: Brand;
@@ -72,6 +84,8 @@ export interface LiveEvent {
   city?: string;
   country?: string;
   shopUrl?: string;
+  /** Only for the next Invite, and only when its shop has a picture. */
+  banner?: Banner;
   tickets: Ticket[];
   soldOut: boolean;
 }
@@ -176,6 +190,186 @@ function ticketState(p: CmProduct, now: number): Ticket['state'] {
   return 'on-sale';
 }
 
+/* ── The shop's page: is it CM.com's, may it open inside our pages, and which picture does it show ── */
+
+/**
+ * Is this one of CM.com's own addresses? Only those open in a window on our pages (the site's
+ * content policy lets a frame load nothing else) and only those are read for a banner.
+ * On a try-out server the stand-in that plays the API counts too.
+ */
+export function onCm(address?: string): boolean {
+  try {
+    const u = new URL(address ?? '');
+    if (u.protocol === 'https:' && (u.hostname === 'cm.com' || u.hostname.endsWith('.cm.com'))) return true;
+    const base = new URL(getEnv('CM_API_BASE') ?? DEFAULT_BASE);
+    return (base.hostname === '127.0.0.1' || base.hostname === 'localhost') && u.origin === base.origin;
+  } catch {
+    return false;
+  }
+}
+
+/** Does "Get tickets" open the shop in a window on the page? CM_SHOP_EMBED=1, and only for CM.com's own shop. */
+export const shopInPage = (address?: string) => getEnv('CM_SHOP_EMBED') === '1' && onCm(address);
+
+const PICTURE = /^image\/(jpeg|png|webp|avif|gif)\b/i;
+const BANNER_MAX = 8 * 1024 * 1024;
+
+/** At most the first `max` bytes of an answer; the rest is not downloaded. */
+async function firstBytes(res: Response, max: number): Promise<Uint8Array> {
+  const reader = res.body?.getReader();
+  if (!reader) return new Uint8Array();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  while (size < max) {
+    const { done, value } = await reader.read();
+    if (done || !value) break;
+    parts.push(value);
+    size += value.length;
+  }
+  await reader.cancel().catch(() => {});
+  const out = new Uint8Array(Math.min(size, max));
+  let at = 0;
+  for (const part of parts) {
+    const room = out.length - at;
+    if (room <= 0) break;
+    out.set(room < part.length ? part.subarray(0, room) : part, at);
+    at += Math.min(room, part.length);
+  }
+  return out;
+}
+
+const unescape = (t: string) => t.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/gi, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+
+/** The picture a page names for sharing (og:image, or else twitter:image or itemprop image). */
+export function sharePicture(html: string, pageUrl: string): string | undefined {
+  const found: Record<string, string> = {};
+  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const attrs: Record<string, string> = {};
+    for (const m of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)) attrs[m[1].toLowerCase()] = unescape(m[2] ?? m[3] ?? m[4] ?? '');
+    const key = (attrs.property || attrs.name || attrs.itemprop || '').toLowerCase();
+    if (attrs.content?.trim() && !(key in found)) found[key] = attrs.content.trim();
+  }
+  const named = found['og:image'] ?? found['og:image:secure_url'] ?? found['twitter:image'] ?? found.image;
+  if (!named) return undefined;
+  try {
+    const u = new URL(named, pageUrl);
+    return u.protocol === 'https:' || onCm(u.href) ? u.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Width and height from the first bytes of a JPEG, PNG, WebP, GIF or AVIF file. */
+export function pictureSize(b: Uint8Array): { width: number; height: number } | undefined {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const word = (at: number, n = 4) => String.fromCharCode(...b.subarray(at, at + n));
+  const ok = (width: number, height: number) => (width > 0 && height > 0 ? { width, height } : undefined);
+  if (b.length >= 24 && v.getUint32(0) === 0x89504e47) return ok(v.getUint32(16), v.getUint32(20));
+  if (b.length >= 10 && word(0, 3) === 'GIF') return ok(v.getUint16(6, true), v.getUint16(8, true));
+  if (b.length >= 30 && word(0) === 'RIFF' && word(8) === 'WEBP') {
+    const kind = word(12);
+    if (kind === 'VP8X') return ok(1 + (b[24] | (b[25] << 8) | (b[26] << 16)), 1 + (b[27] | (b[28] << 8) | (b[29] << 16)));
+    if (kind === 'VP8 ') return ok(v.getUint16(26, true) & 0x3fff, v.getUint16(28, true) & 0x3fff);
+    if (kind === 'VP8L') {
+      const n = v.getUint32(21, true);
+      return ok((n & 0x3fff) + 1, ((n >>> 14) & 0x3fff) + 1);
+    }
+    return undefined;
+  }
+  if (b.length > 4 && b[0] === 0xff && b[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < b.length) {
+      if (b[i] !== 0xff) {
+        i++;
+        continue;
+      }
+      const mark = b[i + 1];
+      if (mark === 0xff) {
+        i++;
+        continue;
+      }
+      // a "start of frame" block carries the size (all of C0 to CF except the three table blocks)
+      if (mark >= 0xc0 && mark <= 0xcf && mark !== 0xc4 && mark !== 0xc8 && mark !== 0xcc) return ok(v.getUint16(i + 7), v.getUint16(i + 5));
+      if (mark === 0xd8 || mark === 0x01 || (mark >= 0xd0 && mark <= 0xd7)) {
+        i += 2;
+        continue;
+      }
+      i += 2 + v.getUint16(i + 2);
+    }
+    return undefined;
+  }
+  // AVIF: the "ispe" box
+  for (let i = 4; i + 16 <= b.length && i < 4096; i++) {
+    if (b[i] === 0x69 && b[i + 1] === 0x73 && b[i + 2] === 0x70 && b[i + 3] === 0x65) return ok(v.getUint32(i + 8), v.getUint32(i + 12));
+  }
+  return undefined;
+}
+
+const edgeCache = () => (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
+// what a shop's page said about its picture, kept under a name of our own (never asked over the network)
+const bannerKey = (shopUrl: string) => `https://cm-banner.invalid/?shop=${encodeURIComponent(shopUrl)}`;
+
+/**
+ * The banner of a shop: its page is read once per five minutes for the picture it names, and the
+ * first part of that picture for its size. No shop, no picture, or anything that is not a picture: nothing.
+ */
+async function shopBanner(shopUrl?: string): Promise<Banner | undefined> {
+  if (!shopUrl || !onCm(shopUrl)) return undefined;
+  const edge = edgeCache();
+  const key = bannerKey(shopUrl);
+  const kept = edge ? await edge.match(new Request(key)).catch(() => undefined) : undefined;
+  if (kept) return ((await kept.json().catch(() => ({}))) as { banner?: Banner }).banner;
+
+  let banner: Banner | undefined;
+  try {
+    const page = await fetch(shopUrl, { headers: { accept: 'text/html', 'accept-language': 'en-GB,en;q=0.8' }, signal: AbortSignal.timeout(5000) });
+    // a shop that is not there sends on to CM.com's "not found" page
+    const there = page.ok && onCm(page.url) && !/^\/not-found(\/|$)/.test(new URL(page.url).pathname);
+    const src = there ? sharePicture(new TextDecoder().decode(await firstBytes(page, 200_000)), page.url) : undefined;
+    if (!there) await page.body?.cancel().catch(() => {});
+    if (src) {
+      const head = await fetch(src, { headers: { accept: 'image/*', range: 'bytes=0-262143' }, signal: AbortSignal.timeout(5000) });
+      if (head.ok && PICTURE.test(head.headers.get('content-type') ?? '')) banner = { src, ...pictureSize(await firstBytes(head, 262_144)) };
+      else await head.body?.cancel().catch(() => {});
+    }
+  } catch (err) {
+    console.error('CM.com banner', err);
+    return undefined;
+  }
+  if (edge) {
+    const answer = new Response(JSON.stringify({ banner }), { headers: { 'content-type': 'application/json', 'cache-control': `public, s-maxage=${CACHE_SECONDS}` } });
+    await edge.put(new Request(key), answer).catch(() => {});
+    cachedUrls.add(key);
+  }
+  return banner;
+}
+
+/** The banner itself, for /api/cm-banner/: fetched from CM.com, checked to be a picture, kept at the edge for an hour. */
+export async function bannerPicture(banner: Banner): Promise<Response | undefined> {
+  const edge = edgeCache();
+  const key = new Request(banner.src);
+  const kept = edge ? await edge.match(key).catch(() => undefined) : undefined;
+  if (kept) return kept;
+  try {
+    const res = await fetch(banner.src, { headers: { accept: 'image/*' }, signal: AbortSignal.timeout(8000) });
+    const type = res.headers.get('content-type') ?? '';
+    if (!res.ok || !PICTURE.test(type) || Number(res.headers.get('content-length') ?? 0) > BANNER_MAX) {
+      await res.body?.cancel().catch(() => {});
+      return undefined;
+    }
+    const body = await res.arrayBuffer();
+    if (body.byteLength === 0 || body.byteLength > BANNER_MAX) return undefined;
+    const out = new Response(body, {
+      headers: { 'content-type': type.split(';')[0].trim().toLowerCase(), 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff' },
+    });
+    if (edge) await edge.put(key, out.clone()).catch(() => {});
+    return out;
+  } catch (err) {
+    console.error('CM.com banner picture', err);
+    return undefined;
+  }
+}
+
 async function loadEvent(e: CmEvent, withTickets: boolean, now: number): Promise<LiveEvent> {
   const zone = e.timezone?.name || 'Europe/Amsterdam';
   const start = e.start_at ? localParts(e.start_at, zone) : undefined;
@@ -207,12 +401,17 @@ async function loadEvent(e: CmEvent, withTickets: boolean, now: number): Promise
   );
   out.shopUrl = (open ?? channels.find((c) => c.url))?.url;
 
-  // the list gives names and prices; stock and sale dates come from each ticket's own record
-  const details = await Promise.all(
-    products.slice(0, 8).map((p) =>
-      get<CmProduct>(`/events/${encodeURIComponent(e.id)}/products/${encodeURIComponent(p.uuid)}`).catch(() => p),
+  // the list gives names and prices; stock and sale dates come from each ticket's own record.
+  // The banner is only looked for where it is shown: on the invitation of the next Invite.
+  const [details, banner] = await Promise.all([
+    Promise.all(
+      products.slice(0, 8).map((p) =>
+        get<CmProduct>(`/events/${encodeURIComponent(e.id)}/products/${encodeURIComponent(p.uuid)}`).catch(() => p),
+      ),
     ),
-  );
+    out.brand === 'invite' ? shopBanner(out.shopUrl) : undefined,
+  ]);
+  out.banner = banner;
   out.tickets = details
     .filter((p) => p.is_visible !== false)
     .map((p) => ({

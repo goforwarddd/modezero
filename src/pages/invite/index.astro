@@ -5,10 +5,10 @@ import Logo from '~/components/Logo.astro';
 import Img from '~/components/Img.astro';
 import Reel from '~/components/Reel.astro';
 import Invitation from '~/components/Invitation.astro';
+import ShopWindow from '~/components/ShopWindow.astro';
 import { site } from '~/data/site';
 import { invite } from '~/data/invite';
 import { nextEvent } from '~/lib/cm';
-import { getEnv } from '~/lib/env';
 import { eventLd } from '~/lib/seo';
 import { today } from '~/lib/time';
 
@@ -16,8 +16,6 @@ export const prerender = false;
 
 const edition = await nextEvent('invite', Astro.request);
 const typed = invite.next && invite.next.date >= today().iso ? invite.next : null;
-// CM_SHOP_EMBED=1 opens the shop in a window on this page; without it the button opens the shop in a new tab
-const embed = getEnv('CM_SHOP_EMBED') === '1';
 ---
 
 <Base
@@ -48,7 +46,7 @@ const embed = getEnv('CM_SHOP_EMBED') === '1';
           <p class="big">Four nights a year</p>
           <p class="copy lead">Invite is the party. Four nights a year, one room, one long night of kizomba.</p>
         </div>
-        <Invitation event={edition} manual={typed} embed={embed} instagram={site.social.inviteInstagram} />
+        <Invitation event={edition} manual={typed} instagram={site.social.inviteInstagram} />
       </div>
     </div>
   </section>
@@ -64,4 +62,5 @@ const embed = getEnv('CM_SHOP_EMBED') === '1';
       </p>
     </div>
   </section>
+  <ShopWindow />
 </Base>

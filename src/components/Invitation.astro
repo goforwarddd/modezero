@@ -5,19 +5,18 @@
 //
 // The edition comes from CM.com (src/lib/cm.ts). When there is none it uses the edition typed
 // into src/data/invite.ts, and otherwise it says "to be announced".
+// When the edition's shop at CM.com has a banner, it sits on the card between the greeting and the date.
 //
 // The idea of a readable invitation under a cover that lifts, and of a ticket with a perforated
 // stub, comes from two components on 21st.dev (named in the README). The code here is our own.
 import Logo from './Logo.astro';
-import type { LiveEvent, Ticket } from '~/lib/cm';
+import { shopInPage, type LiveEvent, type Ticket } from '~/lib/cm';
 import type { ManualEdition } from '~/data/invite';
 import { longDate } from '~/lib/time';
 
 interface Props {
   event?: LiveEvent;
   manual?: ManualEdition | null;
-  /** Open the CM.com shop in a window on this page instead of a new tab. */
-  embed?: boolean;
   instagram: string;
 }
 
@@ -30,17 +29,21 @@ const time = event?.time ?? manual?.time;
 const hours = time ? (event?.endTime ? `${time} to ${event.endTime}` : `From ${time}`) : undefined;
 const place = [event?.venue ?? manual?.venue, event?.city ?? manual?.city].filter(Boolean).join(', ');
 const shopUrl = event?.shopUrl ?? manual?.ticketUrl;
-// The shop only opens inside this page when it is one of CM.com's own addresses: those are the only
-// ones the site's content policy lets a frame load (src/middleware.ts). Any other opens in a new tab.
-const onCm = (address?: string) => {
-  try {
-    const { protocol, hostname } = new URL(address ?? '');
-    return protocol === 'https:' && (hostname === 'cm.com' || hostname.endsWith('.cm.com'));
-  } catch {
-    return false;
-  }
-};
-const embed = Boolean(Astro.props.embed) && onCm(shopUrl);
+// With CM_SHOP_EMBED=1 the shop opens in a window on this page (ShopWindow.astro); otherwise in a new tab.
+const embed = shopInPage(shopUrl);
+
+// The banner: its own shape when the file says its size, and the card grows to give it room.
+const banner = event?.banner;
+const shape = banner?.width && banner.height ? banner.height / banner.width : 9 / 16;
+// a poster (clearly taller than wide) is shown whole; a wide banner runs from edge to edge
+const poster = shape > 1.1;
+const bannerSrc = banner && event ? `/api/cm-banner/?e=${encodeURIComponent(event.id)}&v=${stamp(banner.src)}` : undefined;
+/** A short mark of the picture's address, so a new banner gets a new address of its own. */
+function stamp(text: string) {
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
 const tickets = event?.tickets ?? [];
 const soldOut = event?.soldOut ?? false;
 
@@ -54,7 +57,12 @@ const STATE: Record<Ticket['state'], string> = {
 };
 ---
 
-<div class="invitation" id="tickets" data-invitation>
+<div
+  class:list={['invitation', { 'has-banner': bannerSrc }]}
+  id="tickets"
+  data-invitation
+  style={bannerSrc ? `--shape: ${Math.min(shape, 1).toFixed(4)}` : undefined}
+>
   <div class="inv-cover">
     <div class="inv-panel inv-face inv-front" aria-hidden="true">
       <Logo name="inviteSymbol" class="inv-symbol" />
@@ -62,6 +70,13 @@ const STATE: Record<Ticket['state'], string> = {
     <div class="inv-panel inv-face inv-back">
       <Logo name="invite" class="inv-word" />
       <p class="inv-you">You are invited</p>
+      {
+        bannerSrc && (
+          <div class:list={['inv-plate', { poster }]} data-banner>
+            <img src={bannerSrc} alt="The banner of this edition" width={banner?.width} height={banner?.height} decoding="async" />
+          </div>
+        )
+      }
       {
         date ? (
           <>
@@ -139,19 +154,3 @@ const STATE: Record<Ticket['state'], string> = {
     }
   </div>
 </div>
-
-{
-  embed && shopUrl && (
-    <dialog class="shop" id="shop" aria-label="Ticket shop">
-      <div class="shop-bar">
-        <a href={shopUrl} target="_blank" rel="noopener">
-          Open the shop in a new tab
-        </a>
-        <button type="button" class="plain" data-close>
-          Close
-        </button>
-      </div>
-      <iframe title="CM.com ticket shop" data-src={shopUrl} allow="payment" />
-    </dialog>
-  )
-}

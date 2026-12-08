@@ -1,0 +1,27 @@
+---
+// CM.com's ticket shop in a window on our own page, so nobody leaves the site to buy a ticket.
+// It is CM.com's own way of embedding: the same shop address, shown in a frame. Every link with
+// data-shop opens here (src/scripts/site.ts); without JavaScript the link opens the shop in a new tab.
+//
+// Only with CM_SHOP_EMBED=1, and only for CM.com's own addresses (shopInPage in src/lib/cm.ts):
+// those are the only ones the site's content policy lets a frame load (src/middleware.ts).
+import { getEnv } from '~/lib/env';
+
+const on = getEnv('CM_SHOP_EMBED') === '1';
+---
+
+{
+  on && (
+    <dialog class="shop" id="shop" aria-label="Ticket shop">
+      <div class="shop-bar">
+        <a href="/tickets/" target="_blank" rel="noopener" data-shop-tab>
+          Open the shop in a new tab
+        </a>
+        <button type="button" class="plain" data-close>
+          Close
+        </button>
+      </div>
+      <iframe title="CM.com ticket shop" allow="payment" />
+    </dialog>
+  )
+}

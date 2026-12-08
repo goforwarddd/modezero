@@ -6,9 +6,10 @@
 // While there is no CM.com key, or nothing is on sale, the page says so and points to the modes.
 import Base from '~/layouts/Base.astro';
 import Mark from '~/components/Mark.astro';
+import ShopWindow from '~/components/ShopWindow.astro';
 import '~/styles/tickets.css';
 import { site } from '~/data/site';
-import { upcomingEvents, type LiveEvent, type Ticket } from '~/lib/cm';
+import { shopInPage, upcomingEvents, type LiveEvent, type Ticket } from '~/lib/cm';
 import { longDate } from '~/lib/time';
 
 export const prerender = false;
@@ -72,13 +73,13 @@ const open = (e: LiveEvent) => Boolean(e.shopUrl) && !e.soldOut && e.tickets.som
                     )}
                     <p class="actions">
                       {open(e) ? (
-                        <a class="btn" href={e.shopUrl} target="_blank" rel="noopener">
+                        <a class="btn" href={e.shopUrl} target="_blank" rel="noopener" data-shop={shopInPage(e.shopUrl) ? '' : undefined}>
                           Get tickets
                         </a>
                       ) : e.soldOut ? (
                         <span class="tix-closed">Sold out</span>
                       ) : e.shopUrl ? (
-                        <a class="btn line" href={e.shopUrl} target="_blank" rel="noopener">
+                        <a class="btn line" href={e.shopUrl} target="_blank" rel="noopener" data-shop={shopInPage(e.shopUrl) ? '' : undefined}>
                           Look at the shop
                         </a>
                       ) : (
@@ -107,4 +108,5 @@ const open = (e: LiveEvent) => Boolean(e.shopUrl) && !e.soldOut && e.tickets.som
       }
     </div>
   </section>
+  <ShopWindow />
 </Base>

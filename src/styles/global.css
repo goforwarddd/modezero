@@ -3397,6 +3397,43 @@ button.plain {
   margin-top: 1.2em;
   font-size: 0.98rem;
 }
+/* The edition's banner, as uploaded at CM.com: a band of picture from edge to edge of the card,
+   in its own shape. The card grows to give it room (--shape is its height over its width).
+   When the card is short all the same, the band gets lower before anything is pushed out. */
+.inv-plate {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  aspect-ratio: 1 / var(--shape, 0.5625);
+  margin: 1.25em calc(var(--pad) * -1) 0;
+  overflow: hidden;
+  background-color: rgba(26, 22, 18, 0.08);
+}
+.inv-plate img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* a poster is taller than wide: shown whole, at the left edge of the text, as tall as there is room */
+.inv-plate.poster {
+  flex: 1 1 0;
+  aspect-ratio: auto;
+  margin-inline: 0;
+  background: none;
+}
+.inv-plate.poster img {
+  object-fit: contain;
+  object-position: left center;
+}
+.inv-plate + .inv-date {
+  padding-top: 0.75em;
+}
+/* (on a phone the card is as wide as the screen allows, at most 350px) */
+.has-banner .inv-inside {
+  min-height: calc(20.5rem + min(350px, 88vw) * var(--shape, 0.5625));
+}
 .inv-date {
   margin-top: auto;
   font-size: clamp(1.7rem, 2.5vw, 2.3rem);
@@ -3459,6 +3496,9 @@ button.plain {
     grid-column: 2;
     min-height: calc(var(--pw) * 1.42);
     background-image: linear-gradient(to right, var(--crease), transparent 13%);
+  }
+  .has-banner .inv-inside {
+    min-height: max(calc(var(--pw) * 1.42), calc(20.5rem + var(--pw) * var(--shape, 0.5625)));
   }
   .inv-cover {
     grid-row: 1;

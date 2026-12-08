@@ -554,19 +554,38 @@ $$('[data-invitation]').forEach((card) => {
   card.addEventListener('click', open);
 });
 
-/* ── Ticket shop in a window on the page (only when the page asks for it) ──────────────────── */
+/* ── Ticket shop in a window on the page (only when the page asks for it) ────────────────────
+   Every link with data-shop opens CM.com's shop of that night in the one window of the page.
+   The shop is only loaded when someone asks for it, and it stays loaded while the page is open,
+   so closing the window does not empty a basket. */
 const shop = $<HTMLDialogElement>('#shop');
 if (shop && typeof shop.showModal === 'function') {
+  const frame = $<HTMLIFrameElement>('iframe', shop);
+  const tab = $<HTMLAnchorElement>('[data-shop-tab]', shop);
   $$<HTMLAnchorElement>('a[data-shop]').forEach((a) =>
     a.addEventListener('click', (e) => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      if (!frame || e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
-      const f = $<HTMLIFrameElement>('iframe', shop);
-      if (f && !f.src && f.dataset.src) f.src = f.dataset.src;
+      if (frame.dataset.shop !== a.href) {
+        frame.dataset.shop = a.href;
+        frame.src = a.href;
+      }
+      if (tab) tab.href = a.href;
       shop.showModal();
     }),
   );
 }
+
+/* ── The banner on the invitation: a picture that does not load leaves no empty frame ──────── */
+$$<HTMLElement>('[data-banner]').forEach((plate) => {
+  const img = $<HTMLImageElement>('img', plate);
+  const gone = () => {
+    plate.closest('.invitation')?.classList.remove('has-banner');
+    plate.remove();
+  };
+  if (!img || (img.complete && img.naturalWidth === 0)) gone();
+  else img.addEventListener('error', gone);
+});
 
 /* ── The legacy playlists ────────────────────────────────────────────────────────────────────
    The covers, titles and tracks are already in the page. SoundCloud's own player is only loaded
