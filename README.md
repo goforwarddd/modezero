@@ -62,6 +62,8 @@ Film clips are plain files in `public/video/` (9:16, short, no sound) with a sti
 
 The Ø in the bar is a drawing, not a picture: `tools/symbol.py` traced it from Mode Zero's own `Mode_Zero-Symbol.png` into `src/data/symbol.json` (what the site draws, with the sixteen strokes that come and go) and `src/assets/mode-zero-symbol.svg` (the same symbol as one plain vector file, in full detail, for use anywhere else). It takes its colour from `--symbol`, set per light in `src/data/lights.ts`.
 
+The icon next to the site's name in a browser tab is that same Ø, chalk on a black tile. `python3 tools/favicon.py` makes the four files from `src/assets/mode-zero-symbol.svg`: `public/favicon.svg`, `favicon-32.png` and `favicon.ico` carry the Ø as one solid shape (at tab size the scribble turns to gray dust), `apple-touch-icon.png` for a phone's home screen carries the scribbled Ø itself. Browsers hold on to a tab icon for a long time, so after a change raise the number behind `?v=` on the three icon links in `src/layouts/Base.astro`.
+
 ## Settings
 
 Plain settings are in `wrangler.jsonc`. Secrets go in Cloudflare (Worker → Settings → Variables and secrets), never in this repo.
