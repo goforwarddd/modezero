@@ -10,7 +10,7 @@
 // The idea of a readable invitation under a cover that lifts, and of a ticket with a perforated
 // stub, comes from two components on 21st.dev (named in the README). The code here is our own.
 import Logo from './Logo.astro';
-import { shopInPage, type LiveEvent, type Ticket } from '~/lib/cm';
+import { bannerUrl, shopInPage, type LiveEvent, type Ticket } from '~/lib/cm';
 import type { ManualEdition } from '~/data/invite';
 import { longDate } from '~/lib/time';
 
@@ -37,13 +37,7 @@ const banner = event?.banner;
 const shape = banner?.width && banner.height ? banner.height / banner.width : 9 / 16;
 // a poster (clearly taller than wide) is shown whole; a wide banner runs from edge to edge
 const poster = shape > 1.1;
-const bannerSrc = banner && event ? `/api/cm-banner/?e=${encodeURIComponent(event.id)}&v=${stamp(banner.src)}` : undefined;
-/** A short mark of the picture's address, so a new banner gets a new address of its own. */
-function stamp(text: string) {
-  let h = 5381;
-  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
-  return h.toString(36);
-}
+const bannerSrc = bannerUrl(event);
 const tickets = event?.tickets ?? [];
 const soldOut = event?.soldOut ?? false;
 

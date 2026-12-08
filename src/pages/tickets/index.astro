@@ -9,7 +9,7 @@ import Mark from '~/components/Mark.astro';
 import ShopWindow from '~/components/ShopWindow.astro';
 import '~/styles/tickets.css';
 import { site } from '~/data/site';
-import { shopInPage, upcomingEvents, type LiveEvent, type Ticket } from '~/lib/cm';
+import { bannerUrl, shopInPage, upcomingEvents, type LiveEvent, type Ticket } from '~/lib/cm';
 import { longDate } from '~/lib/time';
 
 export const prerender = false;
@@ -48,6 +48,11 @@ const open = (e: LiveEvent) => Boolean(e.shopUrl) && !e.soldOut && e.tickets.som
               {events.map((e) => (
                 <li class="tix-night">
                   <div class="tix-when">
+                    {bannerUrl(e) && (
+                      <div class:list={['tix-banner', { poster: (e.banner?.height ?? 0) > (e.banner?.width ?? 1) * 1.1 }]} data-banner>
+                        <img src={bannerUrl(e)} alt={`The banner of ${e.name}`} width={e.banner?.width} height={e.banner?.height} loading="lazy" decoding="async" />
+                      </div>
+                    )}
                     {BRAND[e.brand] && <p class="tix-brand">{BRAND[e.brand]}</p>}
                     <h2 class="mid">{e.date ? longDate(e.date, true) : e.name}</h2>
                     <p class="copy">

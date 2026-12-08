@@ -85,7 +85,7 @@ export interface LiveEvent {
   city?: string;
   country?: string;
   shopUrl?: string;
-  /** Only for the next Invite, and only when its shop has a picture. */
+  /** For an event that comes with its ticket types, when its shop has a picture. */
   banner?: Banner;
   tickets: Ticket[];
   soldOut: boolean;
@@ -346,12 +346,12 @@ interface ShopLook {
  * A look at a shop's public page, once per five minutes. CM.com sends a shop that does not exist
  * (or is not published) on to its "not found" page: that is the only thing read as "not there".
  * When the page cannot be read at all the answer is undefined: we cannot tell.
- * With `picture` the shop's banner is fetched for its size (the banner on the invitation).
+ * The shop's banner is fetched for its size (it shows on the invitation and on the Tickets page).
  */
-async function lookAtShop(shopUrl: string, picture: boolean): Promise<ShopLook | undefined> {
+async function lookAtShop(shopUrl: string): Promise<ShopLook | undefined> {
   if (!onCm(shopUrl)) return undefined;
   const edge = edgeCache();
-  const key = `${bannerKey(shopUrl)}${picture ? '&picture=1' : ''}`;
+  const key = bannerKey(shopUrl);
   const kept = edge ? await edge.match(new Request(key)).catch(() => undefined) : undefined;
   if (kept) return (await kept.json().catch(() => undefined)) as ShopLook | undefined;
 
@@ -373,7 +373,7 @@ async function lookAtShop(shopUrl: string, picture: boolean): Promise<ShopLook |
       // the main banner across the top of the shop; a shop without one: the picture it names for sharing
       const html = new TextDecoder().decode(await firstBytes(page, 300_000));
       const src = headerPicture(html, page.url) ?? sharePicture(html, page.url);
-      if (src && picture) {
+      if (src) {
         const head = await fetch(src, { headers: { accept: 'image/*', range: 'bytes=0-262143' }, signal: AbortSignal.timeout(5000) });
         if (head.ok && PICTURE.test(head.headers.get('content-type') ?? '')) look.banner = { src, ...pictureSize(await firstBytes(head, 262_144)) };
         else await head.body?.cancel().catch(() => {});
@@ -398,18 +398,27 @@ async function lookAtShop(shopUrl: string, picture: boolean): Promise<ShopLook |
  * whose page is really there wins. Only when CM.com says of every one that it is not there, the
  * event has no shop link. When we cannot tell, the first one stays, as before.
  */
-async function pickShop(channels: CmChannel[], now: number, picture: boolean): Promise<{ shopUrl?: string; banner?: Banner }> {
+async function pickShop(channels: CmChannel[], now: number): Promise<{ shopUrl?: string; banner?: Banner }> {
   const online = (c: CmChannel) => (!c.online_from || Date.parse(c.online_from) <= now) && (!c.online_till || Date.parse(c.online_till) >= now);
   const withUrl = channels.filter((c) => c.url);
   const urls = [...new Set([...withUrl.filter(online), ...withUrl].map((c) => c.url!))].slice(0, 3);
   if (urls.length === 0) return {};
-  // one channel and no banner wanted: nothing to choose, so nothing is asked
-  if (urls.length === 1 && !picture) return { shopUrl: urls[0] };
-  const looks = await Promise.all(urls.map((u) => lookAtShop(u, picture)));
+  const looks = await Promise.all(urls.map((u) => lookAtShop(u)));
   const at = looks.findIndex((l) => l?.there);
   if (at >= 0) return { shopUrl: urls[at], banner: looks[at]?.banner };
   if (looks.every((l) => l && !l.there)) return {};
   return { shopUrl: urls[0] };
+}
+
+/**
+ * Where a page finds an event's banner: our own /api/cm-banner/, with a short mark of the picture's
+ * address at CM.com, so a new banner gets a new address of its own.
+ */
+export function bannerUrl(event?: LiveEvent): string | undefined {
+  if (!event?.banner) return undefined;
+  let h = 5381;
+  for (let i = 0; i < event.banner.src.length; i++) h = ((h << 5) + h + event.banner.src.charCodeAt(i)) >>> 0;
+  return `/api/cm-banner/?e=${encodeURIComponent(event.id)}&v=${h.toString(36)}`;
 }
 
 /** The banner itself, for /api/cm-banner/: fetched from CM.com, checked to be a picture, kept at the edge for an hour. */
@@ -464,15 +473,14 @@ async function loadEvent(e: CmEvent, withTickets: boolean, now: number): Promise
     get<CmList<CmChannel>>(`/events/${encodeURIComponent(e.id)}/channels?sort=created_at&order=desc`).then(list).catch(() => []),
     get<CmList<CmProduct>>(`/events/${encodeURIComponent(e.id)}/products`).then(list).catch(() => []),
   ]);
-  // the list gives names and prices; stock and sale dates come from each ticket's own record.
-  // The banner is only looked for where it is shown: on the invitation of the next Invite.
+  // the list gives names and prices; stock and sale dates come from each ticket's own record
   const [details, shop] = await Promise.all([
     Promise.all(
       products.slice(0, 8).map((p) =>
         get<CmProduct>(`/events/${encodeURIComponent(e.id)}/products/${encodeURIComponent(p.uuid)}`).catch(() => p),
       ),
     ),
-    pickShop(channels, now, out.brand === 'invite'),
+    pickShop(channels, now),
   ]);
   out.shopUrl = shop.shopUrl;
   out.banner = shop.banner;

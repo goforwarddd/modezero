@@ -34,6 +34,20 @@
     align-items: start;
   }
 }
+/* The night's banner from its CM.com shop, above the date: whole, in its own shape */
+.tix-banner {
+  margin-bottom: clamp(18px, 2.2vw, 30px);
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.4);
+}
+.tix-banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* a poster (taller than wide) does not fill the column */
+.tix-banner.poster {
+  max-width: min(100%, 340px);
+}
 .tix-brand {
   margin: 0 0 0.5em;
   font-size: 1rem;
