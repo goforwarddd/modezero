@@ -7,12 +7,10 @@
 // While `course.demo` is on, the "Go in" button shows the admin as well: with made-up people, and
 // nothing is read from or written to the database.
 import { AUTOMATIONS, renderEmail, type EmailKind } from '~/data/emails';
-import { afterworkz } from '~/data/afterworkz';
 import { course } from '~/data/teaching';
 import { sendAuto, type LogRow } from './emails';
 import { getEnv } from './env';
 import { cleanEmail, viewerOf, type Answer, type Listed, type Member } from './members';
-import type { Night } from './agenda';
 import type { Sales } from './pay';
 import { stored, table } from './store';
 import { addDays, today } from './time';
@@ -127,8 +125,7 @@ export async function dropCrew(request: Request, by: Crew, value: unknown): Prom
 /* ── The demo: made-up people and emails, so the admin can be shown around ───────────────────── */
 export function sampleAdmin(origin: string) {
   const t = today();
-  const ahead = (afterworkz.weekday - t.weekday + 7) % 7;
-  const nights: Night[] = [0, 1, 2, 4, 5].map((week, i) => ({ date: addDays(t.iso, ahead + week * 7), note: i === 0 ? 'Workshop kizomba before the social\nDJs: two of our own' : i === 1 ? 'No Afterworkz\nPublic holiday' : i === 2 ? 'Na Brasa edition' : null }));
+  // the agenda: nothing made up. The demo shows the real one (it is what the site shows anyway) and cannot change it.
   const at = (days: number, hour: number) => `${addDays(t.iso, -days)}T${String(hour).padStart(2, '0')}:${String((days * 17 + hour * 7) % 60).padStart(2, '0')}:00Z`;
   const people = [
     ['Alex Dancer', 'you@example.com', 4, 0],
@@ -237,5 +234,5 @@ export function sampleAdmin(origin: string) {
   // tickets: nothing made up. The Tickets part reads the real events from CM.com, also in the demo.
   // analytics: made-up visits for each period the tab can show
   const analytics = Object.fromEntries(PERIODS.map((days) => [days, sampleAnalytics(days, t.iso)])) as Record<Period, AnalyticsOverview>;
-  return { nights, members, crew, log, sales, inbox, threads, analytics };
+  return { members, crew, log, sales, inbox, threads, analytics };
 }

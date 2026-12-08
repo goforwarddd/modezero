@@ -49,7 +49,8 @@ const read = async <T,>(what: string, get: () => Promise<T>, otherwise: T) => {
     return otherwise;
   }
 };
-const nights: Night[] = !crew ? [] : (sample?.nights ?? (await read('agenda', () => pickedNights(Astro.request, true), [])));
+// the agenda is the real one, also in the demo: it is what the site shows anyway. The demo can look, not change.
+const nights: Night[] = !crew ? [] : await read('agenda', () => pickedNights(Astro.request, true), []);
 // the course: its modules and lessons, and the frames a lesson can show
 const courseNow = !can('lessons') ? [] : sample ? written() : await read('lessons', () => courseModules(Astro.request, true), written());
 const frames = stills().map((key) => ({ key, url: srcset(media(key)!).smallest }));
@@ -211,6 +212,11 @@ const data = crew && {
             <h1 class="big" id="p-agenda">Agenda</h1>
             <p class="copy wide lead">Pick the nights Afterworkz is on and write what is on: the workshop, the DJs. The site shows the next night on the home page, and the whole programme on the Afterworkz page.</p>
 
+            {crew?.demo && (
+              <p class="dash-demo">
+                This is the real agenda, as the site shows it. The demo saves nothing: <a href="/login/?next=/admin/">log in</a> to change it.
+              </p>
+            )}
             <div class="adm-now">
               <p class="adm-now-label">On the site now</p>
               <p class="when" data-mark>
