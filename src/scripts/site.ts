@@ -1045,8 +1045,13 @@ $$('[data-dash]').forEach((dash) => {
     if (demo) return fill('Visa ending in 4242', 'Expires 08/28');
     try {
       const res = await fetch('/api/pay/method/', { headers: { accept: 'application/json' } });
-      const answer = (await res.json()) as { ok: boolean; label?: string; detail?: string; message?: string };
+      const answer = (await res.json()) as { ok: boolean; label?: string; detail?: string; monthly?: number; message?: string };
       fill(answer.ok && answer.label ? answer.label : 'On file at Stripe', answer.ok ? answer.detail : undefined);
+      // what this member pays every month is what their own subscription says (it can differ from the price for new members)
+      if (answer.ok && answer.monthly) {
+        const euros = answer.monthly / 100;
+        $$('[data-bill-monthly]', dash).forEach((el) => (el.textContent = `€${Number.isInteger(euros) ? euros : euros.toFixed(2)}`));
+      }
     } catch {
       fill('On file at Stripe');
     }

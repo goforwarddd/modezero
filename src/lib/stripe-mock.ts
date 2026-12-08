@@ -67,7 +67,7 @@ export function mockPay(sessionId: string) {
     start_date: now(),
     created: now(),
     metadata: session.subscription_data?.metadata ?? {},
-    items: { data: [{ current_period_end: periodEnd, price: session.line_items.at(-1) }] },
+    items: { data: [{ current_period_end: periodEnd, price: { ...session.line_items.at(-1), unit_amount: mock.prices.find((p) => p.id === session.line_items.at(-1)?.price)?.unit_amount } }] },
     livemode: false,
   };
   mock.subscriptions.set(sub.id, sub);

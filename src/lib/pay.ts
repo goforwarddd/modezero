@@ -16,10 +16,10 @@
 // (member_access), and one line per payment for the sales page (payments). Never card details.
 // The products and prices at Stripe are made by this code from the amounts in the site.
 import { site } from '~/data/site';
-import { course } from '~/data/teaching';
 import { sendAuto } from './emails';
 import { getEnv } from './env';
 import { memberById, type Answer, type Member } from './members';
+import { offerOf } from './offer';
 import { stored, table } from './store';
 import { liveMode, stripe, stripeReady, StripeError, type Obj } from './stripe';
 import { shortDate } from './time';
@@ -97,7 +97,9 @@ let catalog: { key: string; start: string; monthly: string } | undefined;
 
 /** The two prices at Stripe, found by a key that carries the amount; made when they are not there yet. */
 async function prices(request: Request) {
-  const keys = { start: `mz_douceur_start_${course.once * 100}`, monthly: `mz_douceur_monthly_${course.monthly * 100}` };
+  // the amounts as the owner set them in the admin (Subscription); another amount is another price at Stripe
+  const offer = await offerOf(request);
+  const keys = { start: `mz_douceur_start_${offer.once * 100}`, monthly: `mz_douceur_monthly_${offer.monthly * 100}` };
   const cacheKey = `${liveMode(request)}:${keys.start}:${keys.monthly}`;
   if (catalog?.key === cacheKey) return catalog;
   const find = async () => {
@@ -117,8 +119,8 @@ async function prices(request: Request) {
       stripe(request, 'POST', '/v1/prices', { currency: 'eur', unit_amount: amount * 100, product: PRODUCT, lookup_key: key, nickname, tax_behavior: 'inclusive', ...(monthly ? { recurring: { interval: 'month' } } : {}) }, `mz-price-${key}`).catch(
         (err) => console.warn('stripe price', key, err instanceof Error ? err.message : err),
       );
-    if (!found.start) await make(keys.start, course.once, 'To start', false);
-    if (!found.monthly) await make(keys.monthly, course.monthly, 'Every month', true);
+    if (!found.start) await make(keys.start, offer.once, 'To start', false);
+    if (!found.monthly) await make(keys.monthly, offer.monthly, 'Every month', true);
     found = await find();
   }
   if (!found.start || !found.monthly) throw new StripeError('The prices could not be set up at Stripe.');
@@ -152,7 +154,8 @@ export async function startCheckout(request: Request, member: Member): Promise<A
   if ((await accessOf(request, member)).state !== 'none') return { ok: false, status: 400, message: 'You already have access.' };
   const origin = new URL(request.url).origin;
   const [customer, price] = [await customerFor(request, member), await prices(request)];
-  const later = course.monthlyStarts === 'later';
+  const offer = await offerOf(request);
+  const later = offer.monthlyStarts === 'later';
   const first = monthLater();
   const session = await stripe(request, 'POST', '/v1/checkout/sessions', {
     mode: 'subscription',
@@ -171,8 +174,8 @@ export async function startCheckout(request: Request, member: Member): Promise<A
     custom_text: {
       submit: {
         message: later
-          ? `You pay ${euros(course.once * 100)} today. The first ${euros(course.monthly * 100)} follows on ${shortDate(first.toISOString())} and then every month, until you stop.`
-          : `You pay ${euros((course.once + course.monthly) * 100)} today and then ${euros(course.monthly * 100)} every month, until you stop.`,
+          ? `You pay ${euros(offer.once * 100)} today. The first ${euros(offer.monthly * 100)} follows on ${shortDate(first.toISOString())} and then every month, until you stop.`
+          : `You pay ${euros((offer.once + offer.monthly) * 100)} today and then ${euros(offer.monthly * 100)} every month, until you stop.`,
       },
     },
     metadata: { member_id: member.id },
@@ -271,7 +274,7 @@ async function failedInvoice(request: Request, invoiceId: string) {
   if (!row || row.failed_invoice === inv.id || inv.billing_reason === 'subscription_create') return;
   await byMember(request).put({ member_id: row.member_id, failed_invoice: inv.id });
   const member = await memberById(request, row.member_id);
-  if (member) await sendAuto(request, 'failed', member.email, { name: (member.name ?? '').trim().split(/\s+/)[0] || 'there', amount: euros(Number(inv.amount_due ?? course.monthly * 100)) }).catch((err) => console.error('failed email', err));
+  if (member) await sendAuto(request, 'failed', member.email, { name: (member.name ?? '').trim().split(/\s+/)[0] || 'there', amount: euros(Number(inv.amount_due ?? (await offerOf(request)).monthly * 100)) }).catch((err) => console.error('failed email', err));
 }
 
 /**
@@ -393,28 +396,32 @@ const BRANDS: Record<string, string> = { visa: 'Visa', mastercard: 'Mastercard',
 const KINDS: Record<string, string> = { ideal: 'iDEAL', bancontact: 'Bancontact', paypal: 'PayPal', link: 'Link', sofort: 'Sofort', klarna: 'Klarna', revolut_pay: 'Revolut Pay' };
 
 /** How the member pays, in words: "Visa ending in 4242" and "Expires 08/28". Read from Stripe; we keep no card details. */
-export async function paymentMethodOf(request: Request, member: Member): Promise<{ label: string; detail?: string } | undefined> {
+export async function paymentMethodOf(request: Request, member: Member): Promise<{ label: string; detail?: string; monthly?: number } | undefined> {
   const row = await ownRow(request, member);
   if (!row) return undefined;
   let pm: Obj | undefined;
+  // what this member pays every month, in cents: their own subscription knows, also after the price for new members changed
+  let monthly: number | undefined;
   if (row.stripe_subscription_id) {
     const sub = await stripe(request, 'GET', `/v1/subscriptions/${row.stripe_subscription_id}`, { expand: ['default_payment_method'] });
     if (sub.default_payment_method && typeof sub.default_payment_method === 'object') pm = sub.default_payment_method;
+    const amount = sub.items?.data?.[0]?.price?.unit_amount;
+    if (typeof amount === 'number' && amount > 0) monthly = amount;
   }
   if (!pm) {
     const customer = await stripe(request, 'GET', `/v1/customers/${row.stripe_customer_id}`, { expand: ['invoice_settings.default_payment_method'] });
     const kept = customer.invoice_settings?.default_payment_method;
     if (kept && typeof kept === 'object') pm = kept;
   }
-  if (!pm) return undefined;
+  if (!pm) return monthly ? { label: 'On file at Stripe', monthly } : undefined;
   if (pm.type === 'card' && pm.card) {
     const brand = BRANDS[pm.card.brand] ?? 'Card';
     const expires = pm.card.exp_month && pm.card.exp_year ? `Expires ${String(pm.card.exp_month).padStart(2, '0')}/${String(pm.card.exp_year).slice(-2)}` : undefined;
-    return { label: `${brand} ending in ${pm.card.last4}`, detail: expires };
+    return { label: `${brand} ending in ${pm.card.last4}`, detail: expires, monthly };
   }
-  if (pm.type === 'sepa_debit' && pm.sepa_debit) return { label: `Bank account ending in ${pm.sepa_debit.last4}`, detail: 'Collected by direct debit' };
+  if (pm.type === 'sepa_debit' && pm.sepa_debit) return { label: `Bank account ending in ${pm.sepa_debit.last4}`, detail: 'Collected by direct debit', monthly };
   const kind = String(pm.type ?? '');
-  return { label: KINDS[kind] ?? (kind ? kind.charAt(0).toUpperCase() + kind.slice(1).replace(/_/g, ' ') : 'On file at Stripe') };
+  return { label: KINDS[kind] ?? (kind ? kind.charAt(0).toUpperCase() + kind.slice(1).replace(/_/g, ' ') : 'On file at Stripe'), monthly };
 }
 
 /**
@@ -443,6 +450,8 @@ const eur = (list?: Obj[]) => (list ?? []).filter((b) => b.currency === 'eur').r
 
 /** Everything the Sales tab shows: what came in (from our own lines), and what is at Stripe right now (asked there). */
 export async function salesOverview(request: Request) {
+  // what is expected is counted at the monthly amount of today; a member on an older amount is off by the difference
+  const offer = await offerOf(request);
   const live = liveMode(request);
   const connected = stripeReady(request);
   const rows = stored(request) ? (await payments(request).all({ order: 'paid_at', newestFirst: true, limit: 1000 })).filter((r) => Boolean(r.livemode) === live) : [];
@@ -474,9 +483,9 @@ export async function salesOverview(request: Request) {
   const due = members.filter((r) => !r.cancel_at);
   const coming = due
     .filter((r) => r.status !== 'past_due' && r.current_period_end && r.current_period_end >= since(1))
-    .map((r) => ({ at: r.current_period_end as string, email: emailOf(r.member_id), amount: course.monthly * 100 }))
+    .map((r) => ({ at: r.current_period_end as string, email: emailOf(r.member_id), amount: offer.monthly * 100 }))
     .sort((a, b) => (a.at < b.at ? -1 : 1));
-  const retrying = due.filter((r) => r.status === 'past_due').map((r) => ({ email: emailOf(r.member_id), amount: course.monthly * 100 }));
+  const retrying = due.filter((r) => r.status === 'past_due').map((r) => ({ email: emailOf(r.member_id), amount: offer.monthly * 100 }));
   const [balance, payouts, settings] = connected
     ? await Promise.all([
         soft('balance', () => stripe(request, 'GET', '/v1/balance')),
@@ -494,7 +503,7 @@ export async function salesOverview(request: Request) {
     allTime: sum(rows),
     subscribers: members.length,
     stopping: members.filter((r) => r.cancel_at).length,
-    monthly: members.filter((r) => !r.cancel_at).length * course.monthly * 100,
+    monthly: members.filter((r) => !r.cancel_at).length * offer.monthly * 100,
     months,
     coming,
     retrying,

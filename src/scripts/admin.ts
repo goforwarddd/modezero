@@ -87,6 +87,7 @@ interface Data {
   fallback: string;
   nights: NightRow[];
   course?: CourseModule[];
+  offer?: { once: number; monthly: number; monthlyStarts: 'later' | 'now'; showPrices: boolean };
   frames?: { key: string; url: string }[];
   origin: string;
   domain: string;
@@ -189,6 +190,7 @@ function start(data: Data) {
 
   agenda();
   lessons();
+  offer();
   members();
   inbox();
   emails();
@@ -373,6 +375,45 @@ function start(data: Data) {
   }
 
   /* ── Members: find someone, download the list ───────────────────────────────────────────── */
+  /* ── Subscription: what access costs ──────────────────────────────────────────────────────── */
+  function offer() {
+    const form = $<HTMLFormElement>('[data-offer]');
+    if (!form || !data.offer) return;
+    const line = $('[data-offer-line]', form);
+    const status = $('[data-offer-status]', form);
+    const read = () => ({
+      once: Number((form.elements.namedItem('once') as HTMLInputElement).value),
+      monthly: Number((form.elements.namedItem('monthly') as HTMLInputElement).value),
+      monthlyStarts: (form.elements.namedItem('monthlyStarts') as RadioNodeList).value === 'now' ? 'now' : 'later',
+      showPrices: (form.elements.namedItem('showPrices') as HTMLInputElement).checked,
+    });
+    // in words what a new member pays, as they will read it
+    const say2 = () => {
+      const o = read();
+      if (!line) return;
+      const ok = Number.isInteger(o.once) && o.once >= 1 && Number.isInteger(o.monthly) && o.monthly >= 1;
+      line.textContent = !ok
+        ? 'Whole euros, please.'
+        : o.monthlyStarts === 'now'
+          ? `A new member pays €${o.once + o.monthly} on the first day, then €${o.monthly} every month.`
+          : `A new member pays €${o.once} on the first day, then €${o.monthly} every month from a month later.`;
+    };
+    form.addEventListener('input', () => {
+      say2();
+      if (status) status.textContent = 'Not saved yet';
+    });
+    say2();
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const button = $<HTMLButtonElement>('button[type=submit]', form);
+      if (button) button.disabled = true;
+      const answer = await call('offer-save', { offer: read() });
+      if (button) button.disabled = false;
+      if (status) status.textContent = answer.ok ? (data.demo ? '' : 'Saved') : answer.message;
+      say(answer.message, !answer.ok);
+    });
+  }
+
   /* ── Lessons: the course, its modules and the lessons in each ─────────────────────────────── */
   // The whole course is one list in the page. Typing changes that list; moving, adding and
   // removing draw it again. "Save" sends the list as it stands, and the site checks it once more.

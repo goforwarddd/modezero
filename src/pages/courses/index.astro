@@ -10,6 +10,7 @@ import Img from '~/components/Img.astro';
 import { course } from '~/data/teaching';
 import { media, srcset } from '~/lib/media';
 import { seemsSignedIn } from '~/lib/members';
+import { offerOf } from '~/lib/offer';
 
 // rendered per visit: a member who is signed in reads "Go to your lessons"
 export const prerender = false;
@@ -18,6 +19,8 @@ export const prerender = false;
 const LOCK = 'M6.2 10.8h11.6v8.9H6.2zM8.6 10.6V7.9c0-2 1.5-3.5 3.4-3.5s3.4 1.5 3.4 3.5v2.7';
 const price = (p: number) => `€${Number.isInteger(p) ? p : p.toFixed(2)}`;
 const poster = media(course.film.poster);
+// what access costs, and whether this page shows it: set by the owner in the admin (Subscription)
+const offer = await offerOf(Astro.request);
 const member = course.signIn && seemsSignedIn(Astro.request, course.demo);
 // where the frames lead: the lessons for a member, the login page for everyone else
 const door = member ? '/account/' : '/login/';
@@ -39,9 +42,9 @@ const door = member ? '/account/' : '/login/';
             Short lessons, filmed by Avi himself, to follow at your own pace. The first ones are ready and new ones are added as he films them. Stuck on a step? Ask Avi in the chat.
           </p>
           {
-            course.showPrices && (
+            offer.showPrices && (
               <p class="copy wide">
-                {price(course.once)} to start, then {price(course.monthly)} a month.
+                {price(offer.once)} to start, then {price(offer.monthly)} a month.
               </p>
             )
           }
@@ -99,7 +102,7 @@ const door = member ? '/account/' : '/login/';
           course.signIn && !member && (
             <ul class="assure">
               <li>Your email and six digits get you in. No password.</li>
-              {!course.showPrices && <li>Making an account costs nothing. You see the price inside, before you pay.</li>}
+              {!offer.showPrices && <li>Making an account costs nothing. You see the price inside, before you pay.</li>}
               <li>Stop whenever you like, from your dashboard.</li>
             </ul>
           )

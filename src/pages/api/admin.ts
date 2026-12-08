@@ -8,6 +8,7 @@ import { analyticsOverview, forgetAnalytics, isPeriod } from '~/lib/ga';
 import { conversations, markRead, postMessage, saveWelcome, threadOf, unreadFrom } from '~/lib/inbox';
 import { allMembers, cleanEmail, memberById } from '~/lib/members';
 import { saveModules } from '~/lib/lessons';
+import { saveOffer } from '~/lib/offer';
 import { payOut, salesOverview, syncSales } from '~/lib/pay';
 import { addDays, today } from '~/lib/time';
 
@@ -37,6 +38,7 @@ const PART: Record<string, Part> = {
   sales: 'sales',
   'sales-sync': 'sales',
   payout: 'sales',
+  'offer-save': 'offer',
   'user-save': 'users',
   'user-drop': 'users',
 };
@@ -191,6 +193,12 @@ export const POST: APIRoute = async ({ request }) => {
       case 'tickets-refresh': {
         await forgetCmCache();
         return json({ ok: true, message: 'Read again from CM.com.', tickets: await ticketsOverview(request) });
+      }
+
+      // what access costs, for people who pay from now on
+      case 'offer-save': {
+        const saved = await saveOffer(request, (body.offer ?? {}) as Record<string, unknown>);
+        return saved.ok ? json({ ok: true, message: 'Saved. It counts for everyone who pays from now on.', offer: saved.offer }) : json({ ok: false, message: saved.message }, 400);
       }
 
       case 'sales':

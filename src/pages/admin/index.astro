@@ -25,6 +25,7 @@ import { pickedNights, type Night } from '~/lib/agenda';
 import { emailLog, emailSetup, senderDomain, type LogRow } from '~/lib/emails';
 import { WELCOME, conversations, welcomeSetup } from '~/lib/inbox';
 import { courseModules, stills, written } from '~/lib/lessons';
+import { offerOf, writtenOffer } from '~/lib/offer';
 import { media, srcset } from '~/lib/media';
 import { allMembers, type Listed } from '~/lib/members';
 import { shortDate, today } from '~/lib/time';
@@ -54,6 +55,8 @@ const nights: Night[] = !crew ? [] : await read('agenda', () => pickedNights(Ast
 // the course: its modules and lessons, and the frames a lesson can show
 const courseNow = !can('lessons') ? [] : sample ? written() : await read('lessons', () => courseModules(Astro.request, true), written());
 const frames = stills().map((key) => ({ key, url: srcset(media(key)!).smallest }));
+// what access costs: the real setting, also in the demo (a member sees these amounts anyway)
+const offer = !can('offer') ? undefined : await read('offer', () => offerOf(Astro.request, true), writtenOffer());
 const members: Listed[] = !can('members') ? [] : (sample?.members ?? (await read('members', () => allMembers(Astro.request), [])));
 const users: CrewUser[] = !can('users') ? [] : (sample?.crew ?? (await read('users', () => crewList(Astro.request), [])));
 const log: Partial<LogRow>[] = !can('emails') ? [] : (sample?.log ?? (await read('email log', () => emailLog(Astro.request), [])));
@@ -81,6 +84,7 @@ const tabs = (
     { id: 'emails', label: 'Emails', icon: 'M4 6.5h16v11H4zM4.5 7l7.5 6.1L19.5 7' },
     { id: 'analytics', label: 'Analytics', icon: 'M4.5 19.5h15M5.5 15.5l4.2-4.6 3.4 2.6 5.4-6.4' },
     { id: 'sales', label: 'Sales', icon: 'M4.5 19.5h15M7 16.5v-5M12 16.5V5.5M17 16.5V9' },
+    { id: 'offer', label: 'Subscription', icon: 'M12 4.6l2.2 4.7 5.1.7-3.7 3.6.9 5.1-4.5-2.4-4.5 2.4.9-5.1L4.7 10l5.1-.7z' },
     { id: 'users', label: 'Users', long: 'Users and roles', icon: 'M12 4.2l6.6 2.4v5c0 3.9-2.6 6.7-6.6 8.3-4-1.6-6.6-4.4-6.6-8.3v-5zM9.3 12.2l2 2 3.6-3.9' },
   ] as { id: Part; label: string; long?: string; icon: string }[]
 ).filter((tab) => can(tab.id));
@@ -106,6 +110,7 @@ const data = crew && {
   fallback: nextAfterworkz().date,
   nights: nights.map((n) => ({ date: n.date, note: n.note ?? '' })),
   course: can('lessons') ? courseNow : undefined,
+  offer,
   frames: can('lessons') ? frames : undefined,
   origin,
   domain: senderDomain(),
@@ -863,6 +868,54 @@ const data = crew && {
                 </a>
               </p>
               <p class="fine">Payments come in here by themselves: Stripe tells the site the moment one is paid. "Read again from Stripe" is only for when one seems to be missing. It fetches the latest hundred and adds what is not here yet.</p>
+            </section>
+          )}
+
+          {can('offer') && offer && (
+            <section class="dash-panel" id="offer" data-panel aria-labelledby="p-offer">
+              <h1 class="big" id="p-offer">Subscription</h1>
+              <p class="copy wide lead">What access to the course costs: an amount to start, and an amount every month. It is one thing: all lessons, every new one and the chat with Avi.</p>
+              <form class="offer-form" data-offer>
+                <div class="offer-amounts">
+                  <label class="cf">
+                    <span>To start, in euros</span>
+                    <input type="number" name="once" min="1" max="5000" step="1" inputmode="numeric" required value={offer.once} />
+                  </label>
+                  <label class="cf">
+                    <span>Every month, in euros</span>
+                    <input type="number" name="monthly" min="1" max="1000" step="1" inputmode="numeric" required value={offer.monthly} />
+                  </label>
+                </div>
+                <fieldset class="offer-when">
+                  <legend>The first monthly amount</legend>
+                  <label class="radio">
+                    <input type="radio" name="monthlyStarts" value="later" checked={offer.monthlyStarts === 'later'} />
+                    <span>
+                      A month after the start <small>The start amount covers the first month.</small>
+                    </span>
+                  </label>
+                  <label class="radio">
+                    <input type="radio" name="monthlyStarts" value="now" checked={offer.monthlyStarts === 'now'} />
+                    <span>
+                      Together with the start amount <small>Both are paid on the first day.</small>
+                    </span>
+                  </label>
+                </fieldset>
+                <label class="switch">
+                  <input type="checkbox" name="showPrices" checked={offer.showPrices} />
+                  <span>Show these amounts on the public Courses page</span>
+                </label>
+                <p class="offer-line" data-offer-line />
+                <p class="adm-actions">
+                  <button class="btn" type="submit">
+                    Save
+                  </button>
+                  <span class="fine" role="status" data-offer-status />
+                </p>
+              </form>
+              <p class="fine">
+                A change counts for everyone who pays from then on. Members who already pay keep the amount they started with. The site makes the new price at Stripe by itself, the first time someone pays it.
+              </p>
             </section>
           )}
 

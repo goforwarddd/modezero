@@ -29,6 +29,7 @@ import { SAMPLE_STATE, courseModules, lessonState, progressIn, type LessonState 
 import { viewerOf } from '~/lib/members';
 import { takeNote } from '~/lib/note';
 import { gaId } from '~/lib/analytics';
+import { offerOf } from '~/lib/offer';
 import { accessOf, confirmCheckout, euros, invoicesOf } from '~/lib/pay';
 import { addDays, localParts, longDate, shortDate, today } from '~/lib/time';
 
@@ -37,6 +38,8 @@ export const prerender = false;
 if (!course.signIn) return Astro.redirect('/courses/', 302);
 const member = await viewerOf(Astro.request, course.demo);
 if (!member) return Astro.redirect('/login/', 302);
+// what access costs, as the owner set it in the admin (Subscription)
+const offer = await offerOf(Astro.request);
 
 // the crew get a way into the admin from here (the sample member too, to show it around)
 const onCrew = member.demo || Boolean(await roleOf(Astro.request, member.email).catch(() => undefined));
@@ -153,7 +156,7 @@ const openLine =
 let invoices: { id: string; date: string; what: string; amount: string; number: string }[] = [];
 try {
   invoices = member.demo
-    ? [{ id: '', date: shortDate(addDays(now, -2)), what: 'The start', amount: euro(course.once), number: 'MZ-0001' }]
+    ? [{ id: '', date: shortDate(addDays(now, -2)), what: 'The start', amount: euro(offer.once), number: 'MZ-0001' }]
     : (await invoicesOf(Astro.request, member)).map((p) => ({
         id: p.id,
         date: shortDate(p.paid_at),
@@ -166,7 +169,7 @@ try {
 }
 const stopping = access.state === 'stopping';
 // what is paid on the first day: the start amount, with the first month when that is collected at once
-const payToday = course.once + (course.monthlyStarts === 'now' ? course.monthly : 0);
+const payToday = offer.once + (offer.monthlyStarts === 'now' ? offer.monthly : 0);
 // the same day next month: when the first monthly amount is collected after paying today
 const monthOn = (() => {
   const d = new Date(`${now}T12:00:00Z`);
@@ -317,7 +320,7 @@ let n = 0;
             <h2 class="card-name">The Douceur course by Avi</h2>
             <p class="card-big">Unlock all lessons</p>
             <p class="card-line">
-              {euro(course.once)} to start, then {euro(course.monthly)} a month. Every new lesson and the chat with Avi come with it.
+              {euro(offer.once)} to start, then {euro(offer.monthly)} a month. Every new lesson and the chat with Avi come with it.
             </p>
             <span class="btn">Unlock the course</span>
           </a>
@@ -380,7 +383,7 @@ let n = 0;
             <p class="card-line">
               Member since {since}.{' '}
               <span class="if-locked">No access yet.</span>
-              <span class="if-open">{access.state === 'on' && access.next ? `Access on, next ${euro(course.monthly)} on ${day(access.next)}.` : 'Access on.'}</span>
+              <span class="if-open">{access.state === 'on' && access.next ? `Access on, next ${euro(offer.monthly)} on ${day(access.next)}.` : 'Access on.'}</span>
               {!name && ' Add your name and a picture.'}
             </p>
             <span class="card-go">Settings</span>
@@ -394,7 +397,7 @@ let n = 0;
           <span>
             <strong>Unlock all lessons</strong>
             <span>
-              The Douceur course by Avi: {euro(course.once)} to start, then {euro(course.monthly)} a month.
+              The Douceur course by Avi: {euro(offer.once)} to start, then {euro(offer.monthly)} a month.
             </span>
           </span>
           <span class="btn">Unlock the course</span>
@@ -569,7 +572,7 @@ let n = 0;
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d={LOCK} />
               </svg>
-              Writing back to Avi comes with your access, together with all the lessons: {euro(course.once)} to start, then {euro(course.monthly)} a month.
+              Writing back to Avi comes with your access, together with all the lessons: {euro(offer.once)} to start, then {euro(offer.monthly)} a month.
             </p>
             <a class="btn" href="#subscription">Unlock the chat</a>
           </div>
@@ -586,14 +589,22 @@ let n = 0;
             <dl class="bill-list">
               <div>
                 <dt>Membership</dt>
-                <dd>{euro(course.monthly)} a month</dd>
+                <dd>
+                  <span>
+                    <span data-bill-monthly>{euro(offer.monthly)}</span> a month
+                  </span>
+                </dd>
               </div>
               <div>
                 <dt>{stopping ? 'Ends on' : 'Next charge'}</dt>
                 <dd>
                   {stopping && `${day(access.until)}. Nothing more is collected.`}
                   {access.state === 'late' && 'The last monthly payment did not go through. We try again in a few days: check your payment method.'}
-                  {!stopping && access.state !== 'late' && (nextCharge ? `${euro(course.monthly)} on ${day(nextCharge)}` : `${euro(course.monthly)} every month`)}
+                  {!stopping && access.state !== 'late' && (
+                    <span>
+                      <span data-bill-monthly>{euro(offer.monthly)}</span> {nextCharge ? `on ${day(nextCharge)}` : 'every month'}
+                    </span>
+                  )}
                 </dd>
               </div>
               <div>
@@ -690,9 +701,9 @@ let n = 0;
           <div class="plan-what">
             <h2 class="sub">Your access</h2>
             <p class="plan-price">
-              <span>{euro(course.once)}</span> to start
+              <span>{euro(offer.once)}</span> to start
             </p>
-            <p class="plan-then">then {euro(course.monthly)} a month</p>
+            <p class="plan-then">{offer.monthlyStarts === 'now' ? `and ${euro(offer.monthly)} a month, the first one today` : `then ${euro(offer.monthly)} a month`}</p>
             <button class="btn" type="button" data-buy>Get access</button>
           </div>
           <ul>
@@ -725,7 +736,7 @@ let n = 0;
                   {euro(payToday)} <span>today</span>
                 </p>
                 <p class="copy">
-                  Then {euro(course.monthly)} a month{course.monthlyStarts === 'later' && `, the first time on ${day(monthOn)}`}. Stop whenever you like.
+                  Then {euro(offer.monthly)} a month{offer.monthlyStarts === 'later' && `, the first time on ${day(monthOn)}`}. Stop whenever you like.
                 </p>
               </div>
               <div>
