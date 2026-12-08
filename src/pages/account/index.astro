@@ -2,7 +2,9 @@
 // The member's dashboard: a full-screen page of its own, with a menu on the left (on a phone: four
 // icons along the bottom, like an app). Five parts on one page, switched without loading:
 //   Dashboard      a few cards that sum it all up: the course, the inbox, the next nights
-//   Lessons        every lesson as a tile with the lights off: locked until it is paid for
+//   Lessons        the lessons per module: each with its frame, a few words, how far you are and
+//                  a place for your own notes (src/lib/lessons.ts). Without access: tiles with the
+//                  lights off
 //   Inbox          the member's conversation with the crew, as a chat: one window with a line per
 //                  day, the time in each message and a line to write on at the bottom. A welcome
 //                  waits there after the first sign-in (its words are set in the admin); writing
@@ -21,6 +23,7 @@ import { roleOf } from '~/lib/admin';
 import { comingAfterworkz } from '~/lib/agenda';
 import { nextEvent } from '~/lib/cm';
 import { threadOf, unreadFrom, welcomeSetup, withName, type Message } from '~/lib/inbox';
+import { SAMPLE_STATE, lessonState, progressIn, type LessonState } from '~/lib/lessons';
 import { viewerOf } from '~/lib/members';
 import { takeNote } from '~/lib/note';
 import { gaId } from '~/lib/analytics';
@@ -104,9 +107,36 @@ const { night } = await comingAfterworkz(Astro.request);
 const edition = await nextEvent('invite', Astro.request).catch(() => undefined);
 const typed = invite.next && invite.next.date >= today().iso ? invite.next : null;
 const inviteDate = edition?.date ?? typed?.date;
+const inviteOnSale = edition ? !edition.soldOut : Boolean(typed?.ticketUrl);
 const invitePlace = [edition?.venue ?? typed?.venue, edition?.city ?? typed?.city].filter(Boolean).join(', ');
-const nightLine = [night.special?.title, night.special?.venue ?? afterworkz.venue.name].filter(Boolean).join(', ');
-const lessons = course.inside.flatMap((part) => part.lessons.map((lesson) => lesson.name));
+const nightLine = [night.special?.title?.replace(/\s*\n\s*/g, ', '), night.special?.venue ?? afterworkz.venue.name].filter(Boolean).join(', ');
+// The lessons, with how far this member is in each one and their notes. The demo shows a sample.
+let marks: LessonState = { done: {}, at: {}, notes: {} };
+try {
+  if (member.demo) marks = SAMPLE_STATE;
+  else if (access.has) marks = await lessonState(Astro.request, member.id);
+} catch (err) {
+  console.error('lessons', err);
+}
+const mmss = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+const modules = course.inside.map((part) => ({
+  part: part.part,
+  lessons: part.lessons.map((lesson) => ({
+    ...lesson,
+    part: part.part,
+    pct: progressIn(marks, lesson),
+    // what the film itself says, for when "done" is taken back
+    watched: progressIn({ ...marks, done: {} }, lesson),
+    note: marks.notes[lesson.id] ?? '',
+  })),
+}));
+const every = modules.flatMap((m) => m.lessons);
+const coursePct = Math.round(every.reduce((sum, l) => sum + l.pct, 0) / every.length);
+const started = every.some((l) => l.pct > 0);
+// where to go on: the lesson touched last if it is not done yet, otherwise the first one that is not
+const toDo = every.filter((l) => l.pct < 100);
+const nextUp = toDo.find((l) => l.id === marks.last) ?? toDo[0];
+const said = (pct: number) => (pct === 100 ? 'Done' : pct ? `${pct}%` : 'Not started');
 const openLine =
   access.state === 'stopping'
     ? `You stopped. Your access runs until ${day(access.until)}.`
@@ -251,7 +281,7 @@ let n = 0;
           </a>
           <a class="card hero if-open" href="#lessons">
             <h2 class="card-name">The Douceur course by Avi</h2>
-            <p class="card-big">All {count} lessons are yours</p>
+            <p class="card-big">All lessons are yours</p>
             <p class="card-line">{openLine}</p>
             <span class="btn">Go to the lessons</span>
           </a>
@@ -267,13 +297,22 @@ let n = 0;
             <span class="card-go">Open your inbox</span>
           </a>
 
-          <a class="card" href="#lessons">
+          {/* where to go on, and how far along the course you are. The script keeps it in step with the Lessons part. */}
+          <a class="card" href="#lessons" data-next>
             <h2 class="card-name">Lessons</h2>
-            <p class="card-big">{count} lessons ready</p>
-            <ul class="card-list">
-              {lessons.slice(-3).map((lesson) => <li>{lesson}</li>)}
-            </ul>
-            <span class="card-go">See all lessons</span>
+            <p class="card-big" data-next-big>
+              {!nextUp ? 'All lessons done' : `${started ? 'Continue with' : 'Start with'} ${nextUp.no ? `lesson ${nextUp.no}` : nextUp.name}`}
+            </p>
+            <p class="card-line" data-next-line>
+              {!nextUp ? 'New lessons land here as Avi films them.' : nextUp.no ? `${nextUp.part}: ${nextUp.name}` : nextUp.part}
+            </p>
+            <p class="meter-row">
+              <span class="meter" role="progressbar" aria-label="How far you are in the course" aria-valuemin="0" aria-valuemax="100" aria-valuenow={coursePct} data-all-meter>
+                <span style={`width:${coursePct}%`} />
+              </span>
+              <span data-all-pct>{coursePct}%</span>
+            </p>
+            <span class="card-go" data-next-go>{!nextUp ? 'Watch again' : started ? 'Go on' : 'Start'}</span>
           </a>
 
           <a class="card room-aw" href="/afterworkz/">
@@ -283,11 +322,11 @@ let n = 0;
             <span class="card-go">About the night</span>
           </a>
 
-          <a class="card room-inv" href={inviteDate ? '/tickets/' : '/invite/'}>
+          <a class="card room-inv" href={inviteOnSale ? '/tickets/' : '/invite/'}>
             <h2 class="card-name">Next Invite</h2>
             <p class="card-big">{inviteDate ? longDate(inviteDate, true) : 'To be announced'}</p>
             <p class="card-line">{invitePlace || 'The party, four nights a year'}</p>
-            <span class="card-go">{inviteDate ? 'Get tickets' : 'About Invite'}</span>
+            <span class="card-go">{inviteOnSale ? 'Get tickets' : 'About Invite'}</span>
           </a>
 
           <a class="card you" href="#account">
@@ -319,11 +358,12 @@ let n = 0;
           <span class="btn">Unlock the course</span>
         </a>
 
-        <div class="tiles">
+        {/* without access: every lesson as a tile with the lights off */}
+        <div class="tiles if-locked">
           {
             course.inside.flatMap((part) =>
               part.lessons.map((lesson) => (
-                <a class="tile has-still" href="#subscription" aria-label={access.has ? `${lesson.name}, ${part.part}` : `${lesson.name}, ${part.part}. Locked: unlock it`}>
+                <a class="tile has-still" href="#subscription" aria-label={`${lesson.name}, ${part.part}. Locked: unlock it`}>
                   <Img class="tile-still" mediaKey={lesson.still} alt="" sizes="(min-width:1100px) 360px, (min-width:700px) 46vw, 92vw" />
                   <span class="tile-top">
                     <span>{++n}</span>
@@ -331,19 +371,92 @@ let n = 0;
                   </span>
                   <span class="tile-title">{lesson.name}</span>
                   <span class="tile-foot">
-                    <span class="lock if-locked">
+                    <span class="lock">
                       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                         <path d={LOCK} />
                       </svg>
                       Locked
                     </span>
-                    <span class="tile-go if-locked">Unlock</span>
-                    <span class="lock if-open">Yours</span>
-                    <span class="tile-go if-open">Video soon</span>
+                    <span class="tile-go">Unlock</span>
                   </span>
                 </a>
               )),
             )
+          }
+        </div>
+
+        {/* with access: the course per module. Each lesson has its frame, a few words, how far you
+            are and a place for your own notes. */}
+        <div class="les-course if-open" data-course data-last={marks.last}>
+          <p class="meter-row les-all">
+            <span class="meter" role="progressbar" aria-label="How far you are in the course" aria-valuemin="0" aria-valuemax="100" aria-valuenow={coursePct} data-all-meter>
+              <span style={`width:${coursePct}%`} />
+            </span>
+            <span>
+              <span data-all-pct>{coursePct}%</span> of the course done
+            </span>
+          </p>
+          {
+            modules.map((mod, m) => (
+              <section class="les-mod" aria-labelledby={`mod-${m}`} data-module>
+                <header class="les-mod-head">
+                  <h2 class="sub" id={`mod-${m}`}>
+                    {mod.part}
+                  </h2>
+                  <p data-module-count>
+                    {mod.lessons.filter((l) => l.pct === 100).length} of {mod.lessons.length} done
+                  </p>
+                </header>
+                <ol class="les-list">
+                  {mod.lessons.map((lesson) => (
+                    <li
+                      class:list={['les', { done: lesson.pct === 100 }]}
+                      data-lesson={lesson.id}
+                      data-pct={lesson.pct}
+                      data-watched={lesson.watched}
+                      data-no={lesson.no}
+                      data-name={lesson.name}
+                      data-part={lesson.part}
+                    >
+                      <div class="les-film">
+                        <Img class="les-still" mediaKey={lesson.still} alt="" sizes="(min-width:700px) 260px, 92vw" />
+                        <span class="les-soon">Video soon</span>
+                        <span class="les-length">{mmss(lesson.length)}</span>
+                      </div>
+                      <div class="les-body">
+                        {lesson.no && <p class="les-no">Lesson {lesson.no}</p>}
+                        <h3 class="les-name">{lesson.name}</h3>
+                        <p class="les-about">{lesson.about}</p>
+                        <p class="meter-row">
+                          <span class="meter" role="progressbar" aria-label={`How far you are in ${lesson.name}`} aria-valuemin="0" aria-valuemax="100" aria-valuenow={lesson.pct} data-meter>
+                            <span style={`width:${lesson.pct}%`} />
+                          </span>
+                          <span data-said>{said(lesson.pct)}</span>
+                        </p>
+                        <p class="les-acts">
+                          <button class="btn line" type="button" aria-pressed={lesson.pct === 100 ? 'true' : 'false'} data-done>
+                            {lesson.pct === 100 ? 'Done' : 'Mark as done'}
+                          </button>
+                          <span role="status" data-les-status />
+                        </p>
+                        <details class="les-notes" open={Boolean(lesson.note)}>
+                          <summary>Your notes</summary>
+                          <textarea
+                            rows="3"
+                            maxlength="2000"
+                            placeholder="What you want to remember from this lesson. Only you can read it."
+                            aria-label={`Your notes with ${lesson.name}`}
+                            data-note
+                            set:text={lesson.note}
+                          />
+                          <p class="les-saved" role="status" data-note-status />
+                        </details>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ))
           }
         </div>
       </section>

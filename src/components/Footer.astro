@@ -2,8 +2,9 @@
 // The end of every page: back to black. The handwriting as a sign-off next to Mode Zero's own logo
 // in white, two buttons (tickets, the online course), the pages once more as large links (the two
 // nights, teaching and the online course), then how to reach and follow us.
-// The pictures next to Instagram, Facebook, YouTube and SoundCloud are plain pictograms of our own
-// (a camera, people, play, sound), not the marks of those companies; the name stands next to each.
+// Next to Instagram stands Instagram's own glyph, from the file Jurgen supplied (.ig-glyph). The
+// pictures next to Facebook, YouTube and SoundCloud are plain pictograms of our own (people, play,
+// sound), not the marks of those companies; the name stands next to each.
 import Hand from './Hand.astro';
 import ForwardddCredit from './ForwardddCredit.astro';
 import logo from '~/assets/mode-zero-logo-white.png';
@@ -15,7 +16,7 @@ const year = new Date().getFullYear();
 // "Cookies" opens the card about counting visits again, to change the answer (only when there is something to ask)
 const cookies = counted(Astro.url.pathname) && Boolean(gaId());
 const follow = [
-  { name: 'Instagram', href: site.social.instagram, icon: 'camera' },
+  { name: 'Instagram', href: site.social.instagram, icon: 'instagram' },
   { name: 'Facebook', href: site.social.facebook, icon: 'people' },
   { name: 'YouTube', href: site.social.youtube, icon: 'play' },
   { name: 'SoundCloud', href: site.social.soundcloud, icon: 'sound' },
@@ -74,14 +75,9 @@ const mail = [
             follow.map((f) => (
               <li>
                 <a href={f.href} rel="noopener">
+                  {f.icon === 'instagram' && <span class="ig-glyph" aria-hidden="true" />}
+                  {f.icon !== 'instagram' && (
                   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    {f.icon === 'camera' && (
-                      <>
-                        <rect x="3" y="7" width="18" height="13" rx="1.5" />
-                        <path d="M8.5 7l1.3-2.5h4.4L15.5 7" />
-                        <circle cx="12" cy="13.5" r="3.5" />
-                      </>
-                    )}
                     {f.icon === 'people' && (
                       <>
                         <circle cx="9" cy="8.5" r="3" />
@@ -97,6 +93,7 @@ const mail = [
                     )}
                     {f.icon === 'sound' && <path d="M4 14v3M8 10v7M12 7v10M16 10v7M20 12.5v4.5" />}
                   </svg>
+                  )}
                   <span>{f.name}</span>
                 </a>
               </li>

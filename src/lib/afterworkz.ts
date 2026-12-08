@@ -10,13 +10,13 @@ export interface NextNight {
   special?: Special;
 }
 
-/** The coming Afterworkz: today when it is that weekday, skipping weeks marked as cancelled. */
-export function nextAfterworkz(now = new Date()): NextNight {
+/** The coming Afterworkz: today when it is that weekday, skipping weeks marked as cancelled (and the days in `off`). */
+export function nextAfterworkz(now = new Date(), off?: Set<string>): NextNight {
   const t = today(now);
   let date = addDays(t.iso, (afterworkz.weekday - t.weekday + 7) % 7);
   for (let i = 0; i < 8; i++) {
     const special = afterworkz.specials.find((s) => s.date === date);
-    if (!special?.cancelled) {
+    if (!special?.cancelled && !off?.has(date)) {
       const tonight = date === t.iso;
       return { date, label: `${tonight ? 'Tonight, ' : ''}${longDate(date)}`, tonight, special };
     }

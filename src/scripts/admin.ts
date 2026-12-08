@@ -196,6 +196,9 @@ function start(data: Data) {
     const none = $('[data-nights-none]');
 
     const picked = new Map(data.nights.map((n) => [n.date, n.note ?? '']));
+    // the words that mark a night as off (the site reads them the same way: isOff in src/lib/agenda.ts)
+    const OFF = 'No Afterworkz';
+    const isOff = (words?: string) => /^\s*no afterworkz\b/i.test(words ?? '');
     const thisMonth = data.today.slice(0, 7);
     let first = thisMonth;
     let shown = 1;
@@ -228,22 +231,71 @@ function start(data: Data) {
 
       const coming = [...picked.keys()].filter((d) => d >= data.today).sort();
       list!.replaceChildren(
-        ...coming.map((date, i) => {
-          const note = h('input', { type: 'text', maxlength: '80', placeholder: 'A few words for this night, shown under the date', 'aria-label': `A note for ${longDate(date)}`, value: picked.get(date) ?? '' });
-          note.addEventListener('change', async () => {
-            const text = note.value.trim();
+        ...coming.map((date) => {
+          // what is on that night: a few lines, shown on the Afterworkz page as they are typed
+          const words = h('textarea', {
+            rows: '2',
+            maxlength: '300',
+            placeholder: 'What is on: the workshop, the DJs. It shows on the Afterworkz page.',
+            'aria-label': `What is on, ${longDate(date)}`,
+          }) as HTMLTextAreaElement;
+          words.value = picked.get(date) ?? '';
+          const fit = () => {
+            words.style.height = 'auto';
+            words.style.height = `${words.scrollHeight + 2}px`;
+          };
+          // a night that is announced as off: its words start with "No Afterworkz". The switch writes
+          // those two words, and follows them when someone types them.
+          const box = h('input', { type: 'checkbox' }) as HTMLInputElement;
+          box.checked = isOff(words.value);
+          const save = async () => {
+            const text = words.value.trim();
+            box.checked = isOff(text);
+            if (text === (picked.get(date) ?? '')) return;
             picked.set(date, text);
+            marks();
             const answer = await call('note', { date, note: text });
             say(answer.message, !answer.ok);
+          };
+          words.addEventListener('input', fit);
+          words.addEventListener('change', save);
+          box.addEventListener('change', () => {
+            const rest = words.value.replace(/^\s*no afterworkz\b[^\n]*\n?/i, '').trim();
+            words.value = box.checked ? [OFF, rest].filter(Boolean).join('\n') : rest;
+            fit();
+            save();
           });
           const off = h('button', { type: 'button', class: 'look', title: 'Take off the agenda', 'aria-label': `Take ${longDate(date)} off the agenda` }, icon(TRASH));
           off.addEventListener('click', () => toggle(date));
-          return h('li', { class: i === 0 ? 'first' : undefined }, h('strong', {}, longDate(date, date.slice(0, 4) !== data.today.slice(0, 4))), note, off);
+          requestAnimationFrame(fit);
+          return h(
+            'li',
+            { 'data-night': date },
+            h('strong', {}, longDate(date, date.slice(0, 4) !== data.today.slice(0, 4))),
+            words,
+            h('label', { class: 'switch night-off' }, box, h('span', {}, OFF)),
+            off,
+          );
         }),
       );
       if (none) none.hidden = coming.length > 0;
-      const soonest = coming[0];
-      if (now) now.textContent = soonest ? `${soonest === data.today ? 'Tonight, ' : ''}${longDate(soonest)}` : longDate(data.fallback);
+      marks();
+    }
+
+    // Which night the site names now: the first picked night that is on, or else the next usual
+    // weekday by itself (skipping one that is announced as off). That row gets the amber mark;
+    // a night that is off is dimmed.
+    function marks() {
+      const coming = [...picked.keys()].filter((d) => d >= data.today).sort();
+      const soonest = coming.find((d) => !isOff(picked.get(d)));
+      $$<HTMLLIElement>('li[data-night]', list!).forEach((li) => {
+        li.classList.toggle('first', li.dataset.night === soonest);
+        li.classList.toggle('off', isOff(picked.get(li.dataset.night!)));
+      });
+      let usual = data.today;
+      for (let i = 0; i < 70 && (weekday(usual) !== data.weekday || isOff(picked.get(usual))); i++) usual = new Date(Date.parse(`${usual}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
+      const shown = soonest ?? usual;
+      if (now) now.textContent = `${shown === data.today ? 'Tonight, ' : ''}${longDate(shown)}`;
       if (why) why.hidden = Boolean(soonest);
     }
 

@@ -85,7 +85,9 @@ export const POST: APIRoute = async ({ request }) => {
       }
       case 'note': {
         if (!isDay(body.date)) return json({ ok: false, message: 'Pick a day first.' }, 400);
-        const done = await noteNight(request, body.date, line(body.note, 80));
+        // a few lines: the workshop, the DJs. Five lines at most, so the page stays a programme
+        const words = text(body.note, 300).split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 5).join('\n');
+        const done = await noteNight(request, body.date, words);
         return json(done ? { ok: true, message: 'Saved.' } : { ok: false, message: 'That night is not on the agenda.' }, done ? 200 : 400);
       }
 

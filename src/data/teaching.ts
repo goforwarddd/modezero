@@ -23,29 +23,62 @@ export const course = {
   // For showing the site around: an extra "Go in" button on the login page that opens the
   // dashboard without an account. Set it to false before the site goes public.
   demo: true,
-  // The lessons filmed so far, named after the films themselves (8 December 2026: six films).
-  // `still` is a frame from the film, shown on the lesson's tile also while it is locked:
-  // media-src/lessons/<still>.jpg, made by tools/lesson_stills.py.
+  // The lessons filmed so far, per module, named after the films themselves (8 December 2026: six films).
+  //   id      the lesson's own key: a member's progress and notes hang on it, so never change one
+  //   no      the number Avi gave the lesson in his course ("2.4"), where the film has one
+  //   still   a frame from the film, shown with the lesson also while it is locked:
+  //           media-src/lessons/<still>.jpg, made by tools/lesson_stills.py
+  //   length  of the film, in seconds
+  //   about   a few words under the name. First drafts, written from the captions in the films
+  //           themselves. TODO (Avi): his own words.
   inside: [
     {
       part: 'Module 2',
       lessons: [
-        { name: 'Breathing together', still: 'lessons/breathing-together' },
-        { name: 'Recap', still: 'lessons/module-2-recap' },
+        {
+          id: 'breathing-together',
+          no: '2.4',
+          name: 'Breathing together',
+          still: 'lessons/breathing-together',
+          length: 19,
+          about: 'Breathe together before you move together. Think of the embrace as a box: a shape you share, not a struggle.',
+        },
+        { id: 'module-2-recap', no: '', name: 'Recap', still: 'lessons/module-2-recap', length: 63, about: 'Module 2 once more, in one minute.' },
       ],
     },
     {
       part: 'Module 3',
       lessons: [
-        { name: 'Grounding: feet, knees, the floor', still: 'lessons/grounding' },
-        { name: 'The basic counting', still: 'lessons/basic-counting' },
+        {
+          id: 'grounding',
+          no: '3.1',
+          name: 'Grounding: feet, knees, the floor',
+          still: 'lessons/grounding',
+          length: 289,
+          about: 'Where the softness starts: your feet, your knees and the floor. Stay upright and keep your intention forward, also when you step back.',
+        },
+        {
+          id: 'basic-counting',
+          no: '3.4',
+          name: 'The basic counting',
+          still: 'lessons/basic-counting',
+          length: 428,
+          about: 'The basic step on the count, and how sinking the hip stretches a count of four to eight.',
+        },
       ],
     },
     {
       part: 'Dictionary',
       lessons: [
-        { name: 'Box breath', still: 'lessons/box-breath' },
-        { name: 'Reset step', still: 'lessons/reset-step' },
+        { id: 'box-breath', no: '', name: 'Box breath', still: 'lessons/box-breath', length: 139, about: 'A way of breathing that brings calm into the embrace. Keep the breath through your nose.' },
+        {
+          id: 'reset-step',
+          no: '',
+          name: 'Reset step',
+          still: 'lessons/reset-step',
+          length: 162,
+          about: 'A small step to find each other again. Keep it small, about half your foot, and roll through the foot on the last one.',
+        },
       ],
     },
   ],

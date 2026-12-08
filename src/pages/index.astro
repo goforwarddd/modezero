@@ -25,6 +25,8 @@ const { night } = await comingAfterworkz(Astro.request);
 const edition = await nextEvent('invite', Astro.request);
 const typed = invite.next && invite.next.date >= today().iso ? invite.next : null;
 const inviteDate = edition?.date ?? typed?.date;
+// a date typed by hand can be known before its tickets are: the button waits for the tickets
+const inviteOnSale = edition ? !edition.soldOut : Boolean(typed?.ticketUrl);
 // Mode Zero's own statement, word for word
 const sentence =
   'We bring together dance, event management and learning to empower dancers at every stage to grow, develop and experience the pure joy of Kizomba.'.split(
@@ -113,7 +115,7 @@ const sentence =
           <p class="copy">Invite is the party. Four nights a year, one room, one long night of kizomba.</p>
           <p class="links">
             {
-              inviteDate && !edition?.soldOut ? (
+              inviteOnSale ? (
                 <a class="btn" href="/invite/#tickets">
                   Get tickets
                 </a>

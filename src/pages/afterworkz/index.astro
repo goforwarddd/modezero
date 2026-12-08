@@ -9,7 +9,7 @@ import Frame from '~/components/Frame.astro';
 import Reel from '~/components/Reel.astro';
 import { site } from '~/data/site';
 import { afterworkz as a } from '~/data/afterworkz';
-import { comingAfterworkz } from '~/lib/agenda';
+import { comingAfterworkz, isOff } from '~/lib/agenda';
 import { nextEvent } from '~/lib/cm';
 import { eventLd } from '~/lib/seo';
 import { longDate } from '~/lib/time';
@@ -48,7 +48,7 @@ const hours = a.doors ? (a.until ? `from ${a.doors} to ${a.until}` : `from ${a.d
             <span>{night.label}</span>
             <Mark kind="circle" />
           </p>
-          {special?.title && <p class="sub">{special.title}</p>}
+          {special?.title && <p class="sub night-words">{special.title}</p>}
           <p class="copy">The weekday social in Rotterdam. Come straight from work, dance kizomba, and stay for one more song.</p>
           {special?.note && <p class="copy">{special.note}</p>}
           {
@@ -70,6 +70,36 @@ const hours = a.doors ? (a.until ? `from ${a.doors} to ${a.until}` : `from ${a.d
     </div>
   </section>
 
+  {/* The programme: the nights the crew picked in the admin, each with the words they wrote for it
+      (the workshop, the DJs). A night that is announced as off is listed too, with its reason. */}
+  {
+    coming.length > 0 && (
+      <section class="mode tight" aria-labelledby="prog-title">
+        <div class="inner cols">
+          <h2 class="mid" id="prog-title">Coming up</h2>
+          <ol class="programme">
+            {coming.map((n) => {
+              const [weekday, day, month] = longDate(n.date).split(' ');
+              return (
+                <li class:list={{ off: isOff(n.note) }}>
+                  <time datetime={n.date}>
+                    <span class="prog-day">{day}</span>
+                    <span class="prog-month">
+                      {weekday}
+                      <br />
+                      {month}
+                    </span>
+                  </time>
+                  <p class="prog-words">{n.note || 'Afterworkz, the weekday social'}</p>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </section>
+    )
+  }
+
   <section class="mode tight" aria-labelledby="night-title">
     <div class="inner cols">
       <h2 class="mid" id="night-title">The night</h2>
@@ -77,23 +107,6 @@ const hours = a.doors ? (a.until ? `from ${a.doors} to ${a.until}` : `from ${a.d
         <dl class="facts">
           <dt>When</dt>
           <dd>Every Tuesday{hours && `, ${hours}`}</dd>
-          {
-            coming.length > 1 && (
-              <>
-                <dt>Coming up</dt>
-                <dd>
-                  <ul class="plain-list">
-                    {coming.map((n) => (
-                      <li>
-                        {longDate(n.date)}
-                        {n.note && <span class="quiet">, {n.note}</span>}
-                      </li>
-                    ))}
-                  </ul>
-                </dd>
-              </>
-            )
-          }
           <dt>Where</dt>
           <dd>
             {

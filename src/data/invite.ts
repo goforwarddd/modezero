@@ -13,7 +13,8 @@ export interface ManualEdition {
 }
 
 export const invite = {
-  next: null as ManualEdition | null,
+  // 20 February 2027 (Jurgen, 8 December 2026). Venue and time are not known yet.
+  next: { date: '2027-02-20' } as ManualEdition | null,
   // The best photos across all editions, in the four rows that drift past by themselves
   // (keys under media-src/invite/). Each row has one photo of the whole room among the couples.
   best: [

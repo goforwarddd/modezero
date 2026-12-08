@@ -9,13 +9,24 @@ import { longDate, today } from './time';
 export interface Night extends Record<string, unknown> {
   /** YYYY-MM-DD */
   date: string;
-  /** A few words for that night, for example a special edition. Shown under the date. */
+  /**
+   * What is on that night, a few lines: the workshop, the DJs, a special edition. Shown on the
+   * Afterworkz page. A night that is announced as not happening starts with "No Afterworkz"
+   * (see isOff), with the reason on the next line.
+   */
   note?: string | null;
   added_by?: string | null;
   created_at?: string;
 }
 
 const nights = (request: Request) => table<Night>(request, 'afterworkz_dates', 'date');
+
+/**
+ * A night the crew announce as not happening (a holiday, a football night): its words start with
+ * "No Afterworkz". It stays on the agenda so the page can say so, and the site skips it when it
+ * names the next night. The admin has a switch that writes those two words.
+ */
+export const isOff = (note?: string | null) => /^\s*no afterworkz\b/i.test(note ?? '');
 
 /** A real calendar day, written as YYYY-MM-DD. */
 export const isDay = (v: unknown): v is string =>
@@ -42,7 +53,7 @@ export async function setNight(request: Request, date: string, on: boolean, by: 
   kept = undefined;
 }
 
-/** A few words for a night that is on the agenda. Returns false when that night is not picked. */
+/** The words for a night that is on the agenda. Returns false when that night is not picked. */
 export async function noteNight(request: Request, date: string, note: string) {
   if (!(await nights(request).one(date))) return false;
   await nights(request).put({ date, note: note || null });
@@ -58,9 +69,11 @@ export async function comingAfterworkz(request: Request, now = new Date()): Prom
   } catch (err) {
     console.error('agenda', err);
   }
-  const first = rows[0];
-  if (!first) return { night: nextAfterworkz(now), coming: [] };
+  // the programme on the page lists the nights that are off too; the next night is the first one that is on
+  const coming = rows.slice(0, 6);
+  const first = rows.find((r) => !isOff(r.note));
+  if (!first) return { night: nextAfterworkz(now, new Set(rows.filter((r) => isOff(r.note)).map((r) => r.date))), coming };
   const tonight = first.date === today(now).iso;
   const special = first.note ? { date: first.date, title: first.note } : afterworkz.specials.find((s) => s.date === first.date);
-  return { night: { date: first.date, label: `${tonight ? 'Tonight, ' : ''}${longDate(first.date)}`, tonight, special }, coming: rows.slice(0, 6) };
+  return { night: { date: first.date, label: `${tonight ? 'Tonight, ' : ''}${longDate(first.date)}`, tonight, special }, coming };
 }

@@ -128,7 +128,7 @@ export async function dropCrew(request: Request, by: Crew, value: unknown): Prom
 export function sampleAdmin(origin: string) {
   const t = today();
   const ahead = (afterworkz.weekday - t.weekday + 7) % 7;
-  const nights: Night[] = [0, 1, 2, 4, 5].map((week, i) => ({ date: addDays(t.iso, ahead + week * 7), note: i === 2 ? 'Na Brasa edition' : null }));
+  const nights: Night[] = [0, 1, 2, 4, 5].map((week, i) => ({ date: addDays(t.iso, ahead + week * 7), note: i === 0 ? 'Workshop kizomba before the social\nDJs: two of our own' : i === 1 ? 'No Afterworkz\nPublic holiday' : i === 2 ? 'Na Brasa edition' : null }));
   const at = (days: number, hour: number) => `${addDays(t.iso, -days)}T${String(hour).padStart(2, '0')}:${String((days * 17 + hour * 7) % 60).padStart(2, '0')}:00Z`;
   const people = [
     ['Alex Dancer', 'you@example.com', 4, 0],

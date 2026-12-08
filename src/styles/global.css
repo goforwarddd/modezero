@@ -576,21 +576,76 @@ html:has(.menu[open]) {
 .links a:not(.btn) {
   padding: 6px 0;
 }
-/* a link to one of our Instagram pages: a small camera, then the name people look us up by */
+/* Instagram's glyph, from the file Jurgen supplied. It is used as a mask: the shape comes from the
+   file, the colour from the text around it, so it is chalk in the dark and ink in the light. */
+.ig-glyph {
+  flex: none;
+  display: inline-block;
+  width: 1.3em;
+  height: 1.3em;
+  background: currentColor;
+  -webkit-mask: url('../assets/instagram-glyph.png') center / contain no-repeat;
+  mask: url('../assets/instagram-glyph.png') center / contain no-repeat;
+}
+/* The words the crew wrote for a night: each line they typed is a line here. */
+.night-words {
+  white-space: pre-line;
+}
+/* The programme on the Afterworkz page: the day large, then its words. A night that is off is
+   listed too, dimmed, with its reason. */
+.programme {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+.programme li {
+  display: grid;
+  grid-template-columns: minmax(0, 11.5em) minmax(0, 1fr);
+  gap: 6px 24px;
+  align-items: center;
+  padding: clamp(14px, 1.8vw, 22px) 0;
+  border-bottom: 1px solid var(--rule);
+}
+.programme time {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.prog-day {
+  min-width: 1.25em;
+  font-size: clamp(2.6rem, 4.6vw, 3.9rem);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.prog-month {
+  font-size: 0.95rem;
+  line-height: 1.25;
+  opacity: 0.7;
+}
+.prog-words {
+  margin: 0;
+  font-size: clamp(1.0625rem, 1.35vw, 1.28rem);
+  line-height: 1.4;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.programme li.off time,
+.programme li.off .prog-words {
+  opacity: 0.55;
+}
+@media (max-width: 559px) {
+  .programme li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* a link to one of our Instagram pages: the glyph, then the name people look us up by */
 .insta {
   display: inline-flex;
   align-items: center;
   gap: 0.5em;
-}
-.insta svg {
-  flex: none;
-  width: 1.4em;
-  height: 1.4em;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .actions {
   margin-top: 1.6em;
@@ -2088,6 +2143,194 @@ button.plain {
   }
 }
 
+/* How far along: a thin line that fills, with the number next to it. In the colour of the words
+   around it, so it is chalk on a dark card and ink in the light. */
+.meter-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.meter {
+  flex: 1;
+  display: block;
+  height: 5px;
+  overflow: hidden;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.meter > span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transition: width 0.5s var(--ease);
+}
+.card .meter-row {
+  width: 100%;
+  margin-top: 0.9em;
+}
+
+/* The lessons, for a member with access: the course per module. Each lesson is a row: a frame from
+   its film, then its number, name, a few words, how far you are, and a place for your own notes. */
+.les-course {
+  max-width: 1000px;
+  margin-top: clamp(16px, 2.4vw, 28px);
+}
+.les-all {
+  max-width: 560px;
+}
+.les-mod {
+  margin-top: clamp(32px, 4.6vw, 60px);
+}
+.les-mod-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule);
+}
+.les-mod-head p {
+  margin: 0;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.66;
+}
+.les-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.les {
+  display: grid;
+  gap: 14px clamp(20px, 3vw, 36px);
+  padding: clamp(16px, 2.2vw, 26px) 0;
+  border-bottom: 1px solid var(--rule);
+}
+@media (min-width: 700px) {
+  .les {
+    grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.les-film {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #000;
+  color: var(--chalk);
+}
+.les-still {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.les-film::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0) 55%, rgb(0 0 0 / 0.66));
+}
+.les-soon,
+.les-length {
+  position: absolute;
+  z-index: 1;
+  bottom: 10px;
+  font-size: 0.86rem;
+}
+.les-soon {
+  left: 12px;
+}
+.les-length {
+  right: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.les-no {
+  margin: 0 0 2px;
+  font-size: 0.92rem;
+  opacity: 0.66;
+}
+.les-name {
+  margin: 0;
+  font-size: clamp(1.25rem, 1.9vw, 1.6rem);
+  font-weight: 400;
+  line-height: 1.2;
+}
+.les-about {
+  max-width: 48ch;
+  margin: 0.5em 0 0;
+  line-height: 1.45;
+}
+.les-body .meter-row {
+  max-width: 440px;
+  margin-top: 1.1em;
+}
+.les-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0.9em 0 0;
+}
+.les-acts .btn {
+  padding: 0.55em 1.1em;
+  font-size: 0.95rem;
+}
+/* marked as done: the button is filled */
+.les.done .les-acts .btn {
+  background: var(--fg);
+  color: var(--on-fg);
+  box-shadow: none;
+}
+.les-acts [role='status'] {
+  font-size: 0.88rem;
+  opacity: 0.7;
+}
+.les-notes {
+  max-width: 580px;
+  margin-top: 0.7em;
+}
+.les-notes summary {
+  display: inline-block;
+  padding: 8px 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  list-style: none;
+}
+.les-notes summary::-webkit-details-marker {
+  display: none;
+}
+.les-notes textarea {
+  display: block;
+  width: 100%;
+  min-height: 5.6em;
+  margin-top: 4px;
+  padding: 0.6em 0.8em;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, #fff 62%, transparent);
+  color: inherit;
+  font: inherit;
+  /* never under 16px: a phone zooms in on smaller type in a field */
+  font-size: max(1rem, 16px);
+  line-height: 1.45;
+  resize: vertical;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 16%, transparent);
+}
+.les-notes textarea:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 1px;
+}
+.les-saved {
+  min-height: 1.3em;
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  opacity: 0.7;
+}
+
 /* The inbox: a chat. One window: who you are talking to at the top, the conversation in the middle
    (theirs on the left, yours on the right, a line for each day, the time in the corner of each
    message) and the line to write on at the bottom. The crew see the same conversation in the admin,
@@ -2580,59 +2823,9 @@ button.plain {
   }
 }
 
-/* ── The courses ─────────────────────────────────────────────────────────── */
-.courses .inner {
-  padding-top: clamp(104px, 14vh, 160px);
-  padding-bottom: 0;
-}
+/* ── The login page's one button, while signing in is switched off ───────── */
 .login-go {
   margin-top: 1.6em;
-}
-/* the list comes right after the opening, with room under it so it is read in full light before the page goes dark */
-.mode.course-list {
-  padding-block: clamp(32px, 5vw, 64px) clamp(160px, 42vh, 380px);
-}
-.modules {
-  display: grid;
-  gap: clamp(28px, 4vw, 56px);
-  margin-top: clamp(24px, 3vw, 44px);
-}
-@media (min-width: 900px) {
-  .modules {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-.module .sub {
-  margin-bottom: 0.5em;
-}
-.lessons {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-bottom: 1px solid var(--rule);
-}
-.lessons li {
-  display: grid;
-  grid-template-columns: 2ch minmax(0, 1fr) auto;
-  gap: 0 1em;
-  align-items: baseline;
-  padding: 0.7em 0;
-  border-top: 1px solid var(--rule);
-}
-.l-n,
-.l-state {
-  opacity: 0.62;
-  font-variant-numeric: tabular-nums;
-}
-.l-n {
-  text-align: right;
-}
-.l-state {
-  font-size: 0.92rem;
-  white-space: nowrap;
-}
-.course-list .fine {
-  margin-top: 2em;
 }
 
 /* ── Ten years ───────────────────────────────────────────────────────────── */
@@ -3538,6 +3731,16 @@ button.plain {
   transition: opacity 0.2s;
 }
 .foot .foot-social a:hover svg {
+  opacity: 1;
+}
+.foot-social .ig-glyph {
+  width: 22px;
+  height: 22px;
+  margin: 1px;
+  opacity: 0.8;
+  transition: opacity 0.2s;
+}
+.foot .foot-social a:hover .ig-glyph {
   opacity: 1;
 }
 .foot-base {

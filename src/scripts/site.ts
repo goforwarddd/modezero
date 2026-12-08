@@ -1128,6 +1128,105 @@ $$('[data-dash]').forEach((dash) => {
   // back from Stripe: the address goes back to plain
   if (/[?&](paid|pay)=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
 
+  // The lessons: mark one as done, keep your own notes with it, and see how far along you are.
+  // Every lesson carries its number from 0 to 100 (data-pct); the lines, the counts per module, the
+  // line for the whole course and the card on the dashboard are all painted from those numbers.
+  const courseBox = $('[data-course]', dash);
+  if (courseBox) {
+    const lessons = $$<HTMLElement>('[data-lesson]', courseBox);
+    let touched = courseBox.dataset.last ?? '';
+    const keep = async (fields: Record<string, string>): Promise<{ ok: boolean; message: string }> => {
+      if (demo) return { ok: true, message: 'This is the demo, so nothing is kept.' };
+      try {
+        const res = await fetch('/api/lessons/', { method: 'POST', body: new URLSearchParams(fields), headers: { accept: 'application/json' } });
+        return (await res.json()) as { ok: boolean; message: string };
+      } catch {
+        return { ok: false, message: 'That was not saved. Check your connection and try again.' };
+      }
+    };
+    const pct = (row: HTMLElement) => Number(row.dataset.pct ?? 0);
+    const fill = (meter: Element | null, n: number) => {
+      if (!meter) return;
+      meter.setAttribute('aria-valuenow', String(n));
+      (meter.firstElementChild as HTMLElement).style.width = `${n}%`;
+    };
+    const paint = () => {
+      lessons.forEach((row) => {
+        const n = pct(row);
+        row.classList.toggle('done', n === 100);
+        fill($('[data-meter]', row), n);
+        const said = $('[data-said]', row);
+        if (said) said.textContent = n === 100 ? 'Done' : n ? `${n}%` : 'Not started';
+        const button = $('[data-done]', row);
+        if (button) {
+          button.textContent = n === 100 ? 'Done' : 'Mark as done';
+          button.setAttribute('aria-pressed', String(n === 100));
+        }
+      });
+      $$('[data-module]', courseBox).forEach((mod) => {
+        const rows = $$<HTMLElement>('[data-lesson]', mod);
+        const count = $('[data-module-count]', mod);
+        if (count) count.textContent = `${rows.filter((r) => pct(r) === 100).length} of ${rows.length} done`;
+      });
+      const all = Math.round(lessons.reduce((sum, r) => sum + pct(r), 0) / lessons.length);
+      $$('[data-all-meter]', dash).forEach((meter) => fill(meter, all));
+      $$('[data-all-pct]', dash).forEach((el) => (el.textContent = `${all}%`));
+      // the card on the dashboard: the lesson touched last if it is not done yet, otherwise the first one that is not
+      const toDo = lessons.filter((r) => pct(r) < 100);
+      const next = toDo.find((r) => r.dataset.lesson === touched) ?? toDo[0];
+      const started = lessons.some((r) => pct(r) > 0);
+      const big = $('[data-next-big]', dash);
+      const line = $('[data-next-line]', dash);
+      const go = $('[data-next-go]', dash);
+      if (big) big.textContent = !next ? 'All lessons done' : `${started ? 'Continue with' : 'Start with'} ${next.dataset.no ? `lesson ${next.dataset.no}` : next.dataset.name}`;
+      if (line) line.textContent = !next ? 'New lessons land here as Avi films them.' : next.dataset.no ? `${next.dataset.part}: ${next.dataset.name}` : (next.dataset.part ?? '');
+      if (go) go.textContent = !next ? 'Watch again' : started ? 'Go on' : 'Start';
+    };
+    lessons.forEach((row) => {
+      const id = row.dataset.lesson!;
+      const told = $('[data-les-status]', row);
+      $('[data-done]', row)?.addEventListener('click', async () => {
+        const before = row.dataset.pct ?? '0';
+        const done = before !== '100';
+        // taken back: the lesson is as far as its film was watched
+        row.dataset.pct = done ? '100' : (row.dataset.watched ?? '0');
+        touched = id;
+        paint();
+        const answer = await keep({ lesson: id, done: done ? '1' : '0' });
+        if (!answer.ok) {
+          row.dataset.pct = before;
+          paint();
+        }
+        if (told) told.textContent = answer.ok && !demo ? '' : answer.message;
+      });
+
+      // notes: kept a moment after the last key, and when leaving the field or the page
+      const area = $<HTMLTextAreaElement>('[data-note]', row);
+      const status = $('[data-note-status]', row);
+      if (!area) return;
+      let kept = area.value;
+      let timer = 0;
+      const save = async () => {
+        clearTimeout(timer);
+        if (area.value === kept) return;
+        const text = area.value;
+        if (status) status.textContent = 'Saving';
+        const answer = await keep({ lesson: id, note: text });
+        if (answer.ok) kept = text;
+        if (status) status.textContent = answer.ok ? (demo ? answer.message : 'Saved') : answer.message;
+      };
+      area.addEventListener('input', () => {
+        clearTimeout(timer);
+        if (status) status.textContent = '';
+        timer = window.setTimeout(save, 1200);
+      });
+      area.addEventListener('blur', save);
+      addEventListener('pagehide', () => {
+        if (!demo && area.value !== kept) navigator.sendBeacon('/api/lessons/', new URLSearchParams({ lesson: id, note: area.value }));
+      });
+    });
+  }
+
   // writing back in the inbox (for members with access): the message shows at once
   const reply = $<HTMLFormElement>('[data-reply]', dash);
   const area = reply ? (reply.elements.namedItem('body') as HTMLTextAreaElement) : null;
