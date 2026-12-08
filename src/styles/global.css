@@ -261,6 +261,21 @@ a {
 #bar nav a[aria-current] {
   text-decoration: underline;
 }
+/* Four names do not fit next to each other on a phone: there the bar says "Menu", which opens them
+   large on a sheet of their own (below: the menu). */
+#bar nav .menu-open {
+  display: none;
+  margin-left: -6px;
+  padding: 11px 6px;
+}
+@media (max-width: 719px) {
+  #bar nav .word {
+    display: none;
+  }
+  #bar nav .menu-open {
+    display: block;
+  }
+}
 /* tickets: the one button in the bar. On a phone it is a ticket, drawn like the person next to it */
 #bar nav .tix {
   display: flex;
@@ -366,6 +381,124 @@ a {
   opacity: 1;
 }
 
+/* ── The menu on a phone ─────────────────────────────────────────────────── */
+/* A black sheet over the whole screen, like the foot of every page: the Ø in red, the pages by name,
+   large, with one line under each, then tickets and the account. It sets its own colours, so it
+   looks the same whatever light the page behind it is in. */
+.menu {
+  --fg: #f2eee6;
+  --on-fg: #000;
+  --symbol: rgb(253 0 0);
+  --rule: color-mix(in srgb, var(--fg) 28%, transparent);
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: clamp(8px, 1.3vw, 16px) var(--gut) max(clamp(16px, 3.5vh, 26px), env(safe-area-inset-bottom));
+  border: 0;
+  background: #000;
+  color: var(--fg);
+  color-scheme: dark;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.menu[open] {
+  display: flex;
+  flex-direction: column;
+}
+.menu::backdrop {
+  background: #000;
+}
+/* the page behind stays where it is */
+html:has(.menu[open]) {
+  overflow: hidden;
+}
+.menu-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+.menu-top .logo {
+  padding: 4px 0;
+}
+.menu-close {
+  margin-right: -6px;
+  padding: 11px 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: clamp(0.94rem, 1.1vw, 1.05rem);
+  letter-spacing: 0.01em;
+  cursor: pointer;
+}
+.menu-close:hover {
+  text-decoration: underline;
+}
+.menu-pages {
+  display: grid;
+  margin-top: clamp(14px, 4vh, 40px);
+  border-top: 1px solid var(--rule);
+}
+.menu-pages a {
+  display: grid;
+  gap: 0.25em;
+  padding: clamp(10px, 2.5vh, 24px) 0;
+  border-bottom: 1px solid var(--rule);
+  text-decoration: none;
+}
+.menu-page {
+  font-size: clamp(2.1rem, 10.5vw, 3.4rem);
+  font-weight: 300;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+.menu-about {
+  opacity: 0.62;
+}
+/* the page you are on: underlined, as in the bar */
+.menu-pages a[aria-current] .menu-page {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.14em;
+}
+.menu-go {
+  display: flex;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: clamp(16px, 3.5vh, 26px);
+}
+/* the two stay next to each other, also on the narrowest phone */
+.menu-go .btn {
+  flex: 1 1 0;
+  padding-inline: 0.5em;
+  text-align: center;
+}
+/* it opens in one breath: the sheet, then the names from the top down */
+@media (prefers-reduced-motion: no-preference) {
+  .menu[open] {
+    animation: menu-in 0.26s ease both;
+  }
+  .menu[open] .menu-pages a,
+  .menu[open] .menu-go {
+    animation: menu-row 0.5s var(--ease) both;
+    animation-delay: calc(50ms + var(--i, 0) * 45ms);
+  }
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes menu-row {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
 /* ── Type ────────────────────────────────────────────────────────────────── */
 .big {
   font-size: clamp(2.6rem, 7.4vw, 6.25rem);
@@ -442,6 +575,22 @@ a {
 }
 .links a:not(.btn) {
   padding: 6px 0;
+}
+/* a link to one of our Instagram pages: a small camera, then the name people look us up by */
+.insta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.insta svg {
+  flex: none;
+  width: 1.4em;
+  height: 1.4em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .actions {
   margin-top: 1.6em;
@@ -1096,8 +1245,9 @@ button.plain {
 .login-cols .text {
   padding-bottom: clamp(40px, 8vh, 90px);
 }
-/* the line above "Come in": what is behind this door */
-.door-to {
+/* the line above "Come in": what is behind this door. The Courses page opens with the same line. */
+.door-to,
+.course-kind {
   margin-bottom: 0.55em;
 }
 .come-in {
@@ -1618,9 +1768,10 @@ button.plain {
   color: #000;
 }
 
-/* The way in to the course, on the Teaching page. Next to the words a look through the door: three
-   frames from the lessons, the first one large, dim while locked. Reach for them and the lights
-   come on, one after the other. The whole group leads to the login page through the line under it. */
+/* The way in to the course, on the Courses page. Next to the words a look through the door: in the
+   large frame a short film cut from the lessons, lit and moving, and next to it two frames that are
+   dim while locked. Reach for them and the lights come on, one after the other. The whole group
+   leads to the login page through the line under it. */
 .join {
   margin-top: clamp(28px, 5vh, 60px);
 }
@@ -1634,10 +1785,32 @@ button.plain {
 }
 .assure {
   max-width: 30em;
-  margin-top: 2.4em;
+  margin: 0;
   padding: 0;
   list-style: none;
   font-size: clamp(1rem, 1.15vw, 1.08rem);
+}
+/* On a phone: the words and the button, then the frames, then the three lines of comfort. On a wide
+   screen those lines stand under the button, and the frames take the right side from top to bottom. */
+@media (max-width: 899px) {
+  .cols.join {
+    gap: 40px;
+  }
+}
+@media (min-width: 900px) {
+  .cols.join {
+    grid-template-rows: auto 1fr;
+    row-gap: 0;
+  }
+  .join .peek {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .join .assure {
+    grid-column: 1;
+    align-self: start;
+    margin-top: 2.4em;
+  }
 }
 .assure li {
   padding: 0.7em 0;
@@ -1689,7 +1862,18 @@ button.plain {
   font-size: 0.92rem;
   opacity: 0.86;
 }
-/* the mark of a film, in the middle of the large frame */
+/* the film fills the large frame */
+.peek .tile-film {
+  padding: 0;
+}
+.tile-film video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* the mark of a film, in the middle of a large frame that stands still */
 .tile-play {
   position: absolute;
   top: 50%;
@@ -1904,93 +2088,259 @@ button.plain {
   }
 }
 
-/* the inbox: one conversation, the crew on the left and you on the right */
-.inbox-cols {
-  display: grid;
-  gap: 32px clamp(28px, 5vw, 80px);
-}
-.inbox-cols .dash-portrait {
-  display: none;
-}
-@media (min-width: 1100px) {
-  .inbox-cols {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-    align-items: start;
-  }
-  .inbox-cols .dash-portrait {
-    position: sticky;
-    top: clamp(28px, 5.5vw, 84px);
-    display: block;
-    width: min(100%, 340px);
-    margin: 0 0 0 auto;
-  }
-}
-.thread {
-  display: grid;
-  gap: 12px;
-  margin-top: clamp(24px, 3.4vw, 40px);
-}
-.msg {
-  justify-self: start;
-  width: fit-content;
-  max-width: min(100%, 34rem);
-  padding: 14px 18px 16px;
-  background: color-mix(in srgb, var(--fg) 9%, transparent);
-}
-.msg.mine {
-  justify-self: end;
-  background: var(--fg);
-  color: var(--on-fg);
-}
-.msg.fresh {
-  box-shadow: inset 3px 0 0 rgb(224 19 40);
-}
-.msg-who {
+/* The inbox: a chat. One window: who you are talking to at the top, the conversation in the middle
+   (theirs on the left, yours on the right, a line for each day, the time in the corner of each
+   message) and the line to write on at the bottom. The crew see the same conversation in the admin,
+   drawn the same way (src/styles/admin.css). */
+.talk {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 2px 20px;
-  margin: 0 0 0.45em;
-  font-size: 0.88rem;
+  flex-direction: column;
+  max-width: 780px;
+  /* as tall as the screen leaves room for, so the line to write on is always in sight */
+  height: clamp(300px, calc(100vh - 292px), 780px);
+  height: clamp(300px, calc(100dvh - 292px), 780px);
+  margin-top: clamp(16px, 2.4vw, 28px);
+  background: color-mix(in srgb, var(--chalk) 72%, transparent);
+  box-shadow: inset 0 0 0 1px var(--rule);
 }
-.msg-who strong {
+.talk-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--rule);
+}
+/* Mode Zero's own face: the red Ø on black */
+.talk-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #000;
+}
+.talk-face .symbol {
+  height: 28px;
+  color: rgb(253 0 0);
+}
+.talk-head p {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.3;
+}
+.talk-head strong {
   font-weight: 500;
 }
-.msg-who > span {
+.talk-head p span {
+  font-size: 0.88rem;
   opacity: 0.66;
 }
-.msg-who .new {
-  margin-right: 0.7em;
+.talk .thread {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px 14px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.talk .thread:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: -2px;
+}
+/* a message: close to the one before it from the same side, with some air where the speaker changes.
+   The corner next to the speaker is the sharp one. */
+.talk .msg {
+  flex: none;
+  align-self: flex-start;
+  max-width: min(82%, 34rem);
+  margin-top: 3px;
+  padding: 7px 12px 6px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 1px rgb(26 22 18 / 0.1);
+}
+.talk .msg.first {
+  margin-top: 12px;
+  border-top-left-radius: 4px;
+}
+.talk .msg.mine {
+  align-self: flex-end;
+  background: #1a1612;
+  color: #f2eee6;
+}
+.talk .msg.mine.first {
+  border-top-left-radius: 16px;
+  border-top-right-radius: 4px;
+}
+.talk .msg-who {
+  margin: 0 0 1px;
   color: rgb(190 14 32);
+  font-size: 0.82rem;
   font-weight: 500;
 }
-.msg-body {
+/* the words run on, and the time takes the end of the last line when there is room for it */
+.talk .msg-body {
+  display: inline;
   margin: 0;
-  font-size: 1.04rem;
-  line-height: 1.5;
+  font-size: 1rem;
+  line-height: 1.42;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-.reply {
-  margin-top: clamp(20px, 3vw, 32px);
+.talk .msg-at {
+  float: right;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0.52em 0 0 14px;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
 }
-.reply .field {
-  margin-top: 0;
+.talk .msg-at time {
+  opacity: 0.62;
 }
-.reply .actions {
-  margin-top: 1em;
+/* your own message: one tick when it is sent, two when the crew have read it */
+.ticks {
+  width: 17px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.55;
 }
-.reply-locked {
-  margin-top: clamp(24px, 3.4vw, 40px);
-  padding-top: clamp(18px, 2.4vw, 26px);
+.ticks.read {
+  opacity: 1;
+}
+/* a line for each day, and one above what is new */
+.talk-day,
+.talk-new {
+  flex: none;
+  align-self: center;
+  margin: 16px 0 2px;
+  font-size: 0.76rem;
+}
+/* a short conversation stands at the bottom, next to the line to write on */
+.talk .thread > :first-child {
+  margin-top: auto;
+}
+.talk-day span,
+.talk-new span {
+  display: block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+}
+.talk-new span {
+  background: rgb(190 14 32);
+  color: #fff;
+  font-weight: 500;
+}
+.talk .thread .quiet {
+  margin: auto;
+  text-align: center;
+}
+/* the line to write on: it grows with the message */
+.talk-write {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 10px;
+  padding: 10px 12px;
   border-top: 1px solid var(--rule);
 }
-.reply-locked .copy {
-  max-width: 40ch;
-  margin-top: 0.8em;
+.talk-write textarea {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  max-height: 150px;
+  padding: 0.62em 1em;
+  border: 0;
+  border-radius: 22px;
+  background: #fff;
+  color: #1a1612;
+  font: inherit;
+  /* never under 16px: a phone zooms in on smaller type in a field */
+  font-size: max(1rem, 16px);
+  line-height: 1.4;
+  resize: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 14%, transparent);
 }
-.reply-locked .links {
-  margin-top: 1.2em;
+.talk-write textarea::placeholder {
+  color: rgb(26 22 18 / 0.5);
+}
+.talk-write textarea:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 1px;
+}
+.talk-send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fg);
+  color: var(--on-fg);
+  cursor: pointer;
+}
+.talk-send svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.talk-send[disabled] {
+  opacity: 0.5;
+}
+.talk-status {
+  flex: 0 0 100%;
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+.talk-status:not(:empty) {
+  margin-top: 8px;
+  padding-inline: 4px;
+}
+/* without access: reading only, and the way to the chat */
+.talk-locked {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 14px;
+  border-top: 1px solid var(--rule);
+}
+.talk-locked p {
+  display: flex;
+  gap: 10px;
+  max-width: 30em;
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.4;
+}
+.talk-locked svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* a portrait beside a part of the dashboard */
@@ -3077,13 +3427,26 @@ button.plain {
 .foot-modes a:hover .foot-about {
   opacity: 1;
 }
-@media (min-width: 800px) {
+/* four pages: two by two on a tablet, next to each other (and a size smaller) on a wide screen */
+@media (min-width: 560px) and (max-width: 1099px) {
   .foot-modes {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .foot-modes a + a {
+  .foot-modes a:nth-child(even) {
     padding-left: clamp(20px, 2.6vw, 40px);
     border-left: 1px solid var(--rule);
+  }
+}
+@media (min-width: 1100px) {
+  .foot-modes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .foot-modes a + a {
+    padding-left: clamp(20px, 2.2vw, 34px);
+    border-left: 1px solid var(--rule);
+  }
+  .foot-mode {
+    font-size: clamp(2.1rem, 3.2vw, 3.1rem);
   }
 }
 .foot-cols {

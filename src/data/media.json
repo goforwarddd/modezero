@@ -465,39 +465,6 @@
       "480": "/media/covers/405-480.webp"
     }
   },
-  "douceur/pair": {
-    "width": 1920,
-    "height": 1080,
-    "ratio": 1.7778,
-    "color": "rgb(8 8 8)",
-    "src": {
-      "800": "/media/douceur/pair-800.webp",
-      "1280": "/media/douceur/pair-1280.webp",
-      "1920": "/media/douceur/pair-1920.webp"
-    }
-  },
-  "douceur/stool": {
-    "width": 1920,
-    "height": 1080,
-    "ratio": 1.7778,
-    "color": "rgb(136 136 120)",
-    "src": {
-      "800": "/media/douceur/stool-800.webp",
-      "1280": "/media/douceur/stool-1280.webp",
-      "1920": "/media/douceur/stool-1920.webp"
-    }
-  },
-  "douceur/wall": {
-    "width": 2400,
-    "height": 1603,
-    "ratio": 1.4972,
-    "color": "rgb(8 8 8)",
-    "src": {
-      "800": "/media/douceur/wall-800.webp",
-      "1280": "/media/douceur/wall-1280.webp",
-      "2000": "/media/douceur/wall-2000.webp"
-    }
-  },
   "frames/aw-1": {
     "width": 580,
     "height": 1032,
@@ -1316,6 +1283,16 @@
       "640": "/media/nabrasa/050-640.webp",
       "1280": "/media/nabrasa/050-1280.webp",
       "1800": "/media/nabrasa/050-1800.webp"
+    }
+  },
+  "posters/course-promo": {
+    "width": 800,
+    "height": 600,
+    "ratio": 1.3333,
+    "color": "rgb(184 136 88)",
+    "src": {
+      "360": "/media/posters/course-promo-360.webp",
+      "720": "/media/posters/course-promo-720.webp"
     }
   },
   "posters/invite-1": {

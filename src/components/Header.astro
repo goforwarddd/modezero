@@ -1,12 +1,18 @@
 ---
-// The bar on every page: the Ø symbol on the left, the three modes on the right and, last, the
-// way in to a member's own account (the account page sends visitors who are not signed in to /login/).
-// The menu's colour follows the light behind it, and so does the symbol: red in the dark, the
-// mode's colour in a mode, ink on a light ground (src/data/lights.ts, src/scripts/site.ts).
+// The bar on every page: the Ø symbol on the left, the pages on the right and, last, tickets and
+// the way in to a member's own account (the account page sends visitors who are not signed in to
+// /login/). The menu's colour follows the light behind it, and so does the symbol: red in the dark,
+// the mode's colour in a mode, ink on a light ground (src/data/lights.ts, src/scripts/site.ts).
+//
+// Four names do not fit next to each other on a phone. There the bar shows the word "Menu", which
+// opens the names large on a black sheet (the same names, with the same line under each, as at the
+// foot of the page). Without JavaScript "Menu" leads to that foot. The sheet stands outside the bar,
+// so the bar sliding away or changing colour never touches it.
 import Symbol from './Symbol.astro';
 import { site } from '~/data/site';
 
 const here = Astro.url.pathname;
+const on = (href: string) => (here.startsWith(href) ? 'page' : undefined);
 ---
 
 <header id="bar">
@@ -16,12 +22,13 @@ const here = Astro.url.pathname;
   <nav aria-label="Main">
     {
       site.nav.map((item) => (
-        <a href={item.href} aria-current={here.startsWith(item.href) ? 'page' : undefined}>
+        <a class="word" href={item.href} aria-current={on(item.href)}>
           {item.label}
         </a>
       ))
     }
-    <a class="tix" href="/tickets/" aria-current={here.startsWith('/tickets/') ? 'page' : undefined}>
+    <a class="menu-open" href="#contact" data-menu-open>Menu</a>
+    <a class="tix" href="/tickets/" aria-current={on('/tickets/')}>
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path d="M3.5 8h17v2.6a1.9 1.9 0 0 0 0 3.8V17h-17v-2.6a1.9 1.9 0 0 0 0-3.8zM14.6 8.2v8.6" />
       </svg>
@@ -30,8 +37,33 @@ const here = Astro.url.pathname;
     <a class="me" href="/account/" aria-label="Your account: log in or make one" aria-current={here.startsWith('/account/') || here.startsWith('/login/') ? 'page' : undefined}>
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path d="M12.1 12.3c2.3-.1 4-1.9 3.9-4.3-.1-2.3-1.8-4.1-4.1-4-2.3.1-3.900 2-3.800 4.3.1 2.3 1.8 4.1 4 4Z" />
-        <path d="M4.3 20.300c.5-3.400 3.600-5.500 7.7-5.500 4 0 7.200 2 7.800 5.400" />
+        <path d="M4.3 20.300c.5-3.400 3.600-5.500 7.700-5.500 4 0 7.200 2 7.800 5.400" />
       </svg>
     </a>
   </nav>
 </header>
+
+<dialog class="menu" id="menu" aria-label="Menu">
+  <div class="menu-top">
+    <a class="logo" href="/" aria-label="Mode Zero, home">
+      <Symbol echo class="symbol" />
+    </a>
+    <form method="dialog">
+      <button class="menu-close" type="submit">Close</button>
+    </form>
+  </div>
+  <nav class="menu-pages" aria-label="Pages">
+    {
+      site.nav.map((item, i) => (
+        <a href={item.href} aria-current={on(item.href)} style={`--i:${i}`}>
+          <span class="menu-page">{item.label}</span>
+          <span class="menu-about">{item.about}</span>
+        </a>
+      ))
+    }
+  </nav>
+  <p class="menu-go" style={`--i:${site.nav.length}`}>
+    <a class="btn" href="/tickets/">Get tickets</a>
+    <a class="btn line" href="/account/">Your account</a>
+  </p>
+</dialog>

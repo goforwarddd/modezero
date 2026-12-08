@@ -1,27 +1,22 @@
 ---
-// Teaching: Avi, Douceur, booking him, and the way in to his online course.
+// Teaching: Avi, Douceur, and booking us for a class. His online course has a page of its own: /courses/.
 import Base from '~/layouts/Base.astro';
 import Logo from '~/components/Logo.astro';
 import Img from '~/components/Img.astro';
 import BookingForm from '~/components/BookingForm.astro';
 import { site } from '~/data/site';
-import { course } from '~/data/teaching';
 import { takeNote } from '~/lib/note';
 
 // rendered per visit so the booking form can show its answer without JavaScript too
 export const prerender = false;
 
-// the padlock on a lesson, the same one the dashboard draws
-const LOCK = 'M6.2 10.8h11.6v8.9H6.2zM8.6 10.6V7.9c0-2 1.5-3.5 3.4-3.5s3.4 1.5 3.4 3.5v2.7';
-const PLAY = 'M9.6 7.4v9.2l7.4-4.6z';
 // what went wrong with a booking sent without JavaScript: the words come in a short-lived cookie (src/lib/note.ts)
 const bookingNote = takeNote(Astro.cookies, 'booking') || (Astro.url.searchParams.has('error') ? 'That did not work. Please check the form and try again.' : '');
-const price = (p: number) => `€${Number.isInteger(p) ? p : p.toFixed(2)}`;
 ---
 
 <Base
   title="Teaching | Douceur with Avi"
-  description="Avi teaches Douceur, urban kiz and tarraxa at schools and festivals. Book him for a workshop, or learn Douceur at home with his online course."
+  description="Avi teaches Douceur, urban kiz and tarraxa at schools and festivals. Book us for a workshop, a festival, weekly classes or a private class."
   light="dou"
   imageAlt="Douceur, taught by Avi of Mode Zero"
 >
@@ -35,8 +30,8 @@ const price = (p: number) => `€${Number.isInteger(p) ? p : p.toFixed(2)}`;
         <p class="big lead">Douceur means softness</p>
         <p class="copy lead">It is the soft side of kizomba: grounded feet, a calm embrace, breathing together. Avi teaches it.</p>
         <p class="links">
-          <a class="btn" href="#book">Book Avi</a>
-          <a href="#course">The online course</a>
+          <a class="btn" href="#book">Book us</a>
+          <a href="/courses/">The online course</a>
         </p>
       </div>
       <div class="hero-portrait">
@@ -74,7 +69,7 @@ const price = (p: number) => `€${Number.isInteger(p) ? p : p.toFixed(2)}`;
   <section id="book" class="mode" aria-labelledby="book-title">
     <div class="inner cols">
       <div class="text">
-        <h2 class="mid" id="book-title">Book Avi</h2>
+        <h2 class="mid" id="book-title">Book us</h2>
         <p class="copy lead">For a workshop, a festival, weekly classes or a private class. Tell us what you have in mind and we will answer by email.</p>
         <div class="book-portrait lead">
           <Img
@@ -86,73 +81,6 @@ const price = (p: number) => `€${Number.isInteger(p) ? p : p.toFixed(2)}`;
         </div>
       </div>
       <BookingForm error={bookingNote} />
-    </div>
-  </section>
-
-  {/* The way in to the course. One thing to do here: go to the login page, where an email address and
-      six digits make the account. On the left why, on the right a look through the door: a few frames
-      from the lessons, dim while locked. Reach for them and the lights come on. No names and no
-      number of lessons here: more are added all the time. */}
-  <section id="course" class="mode" aria-labelledby="course-title">
-    <div class="inner">
-      <h2 class="big" id="course-title">Learn Douceur from Avi, at home</h2>
-      <div class="cols join">
-        <div class="text">
-          <p class="copy wide">
-            Short lessons, filmed by Avi himself, to follow at your own pace. The first ones are ready and new ones are added as he films them. Stuck on a step? Ask Avi in the chat.
-          </p>
-          {
-            course.showPrices && (
-              <p class="copy wide">
-                {price(course.once)} to start, then {price(course.monthly)} a month.
-              </p>
-            )
-          }
-          <p class="links">
-            <a class="btn" href="/login/">Join the course</a>
-            <a href="/login/">Already a member? Log in</a>
-          </p>
-          <ul class="assure">
-            <li>Your email and six digits get you in. No password.</li>
-            {!course.showPrices && <li>Making an account costs nothing. You see the price inside, before you pay.</li>}
-            <li>Stop whenever you like, from your dashboard.</li>
-          </ul>
-        </div>
-        <div class="peek">
-          <ul class="tiles" aria-label="Stills from the lessons">
-            {
-              course.peek.map((shot, i) => (
-                <li class:list={['tile', 'has-still', { 'tile-lead': i === 0 }]} style={`--i:${i}`}>
-                  <Img
-                    class="tile-still"
-                    mediaKey={shot.still}
-                    alt={shot.alt}
-                    sizes={i === 0 ? '(min-width:1100px) 470px, (min-width:900px) 52vw, 92vw' : '(min-width:1100px) 230px, (min-width:900px) 26vw, 46vw'}
-                  />
-                  {
-                    i === 0 && (
-                      <span class="tile-play" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" focusable="false">
-                          <path d={PLAY} />
-                        </svg>
-                      </span>
-                    )
-                  }
-                  <span class="lock">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                      <path d={LOCK} />
-                    </svg>
-                    {i === 0 && 'Locked'}
-                  </span>
-                </li>
-              ))
-            }
-          </ul>
-          <p class="peek-go">
-            <a href="/login/">The lessons open when you join</a>
-          </p>
-        </div>
-      </div>
     </div>
   </section>
 </Base>

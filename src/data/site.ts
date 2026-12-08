@@ -15,11 +15,18 @@ export const site = {
     facebook: 'https://www.facebook.com/modezerogroup',
     youtube: 'https://www.youtube.com/c/modezero',
   },
-  // Shown in the header and footer, in this order.
+  // The names people look us up by on Instagram, shown next to the link on the home page.
+  handles: {
+    afterworkz: '@afterworkzrotterdam',
+    invite: '@thepartyinvite',
+  },
+  // Shown in the bar, in the menu on a phone and at the foot of every page, in this order.
+  // `about` is the one line under the name where the names stand large (menu and foot).
   nav: [
-    { href: '/afterworkz/', label: 'Afterworkz' },
-    { href: '/invite/', label: 'Invite' },
-    { href: '/teaching/', label: 'Teaching' },
+    { href: '/afterworkz/', label: 'Afterworkz', about: 'Every Tuesday' },
+    { href: '/invite/', label: 'Invite', about: 'Four nights a year' },
+    { href: '/teaching/', label: 'Teaching', about: 'Book us for a class' },
+    { href: '/courses/', label: 'Courses', about: 'Learn Douceur at home' },
   ],
   // Named in the photo files themselves.
   photoCredit: 'RH-Fotografie',

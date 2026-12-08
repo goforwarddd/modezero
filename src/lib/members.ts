@@ -294,6 +294,15 @@ export async function viewerOf(request: Request, demoAllowed: boolean): Promise<
   return demoAllowed && new RegExp(`(?:^|;\\s*)${DEMO_COOKIE}=1`).test(request.headers.get('cookie') ?? '') ? SAMPLE : undefined;
 }
 
+/**
+ * Does this visitor carry a member's cookie? Not checked against the database, so it is for wording
+ * only ("Go to your lessons" in place of "Join the course"): the account page does the real check.
+ */
+export const seemsSignedIn = (request: Request, demoAllowed: boolean): boolean => {
+  const cookie = request.headers.get('cookie') ?? '';
+  return new RegExp(`(?:^|;\\s*)${COOKIE}=[^;]`).test(cookie) || (demoAllowed && new RegExp(`(?:^|;\\s*)${DEMO_COOKIE}=1`).test(cookie));
+};
+
 /** Saves a member's own name and picture. */
 export async function saveProfile(request: Request, member: Member, input: { name?: string; avatar?: string }): Promise<Answer> {
   if (member.demo) return { ok: false, status: 403, message: 'This is the demo. Make your own account to save your details.' };

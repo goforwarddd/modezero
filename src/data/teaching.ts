@@ -1,4 +1,4 @@
-// Teaching: Avi, bookings, and the online course that is being filmed.
+// Teaching: Avi and bookings (/teaching/), and his online course (/courses/, /account/).
 
 export const avi = {
   name: 'Avinash',
@@ -16,8 +16,9 @@ export const avi = {
 export const bookingKinds = ['Workshop', 'Festival', 'Weekly classes', 'Private class', 'Something else'];
 
 export const course = {
-  // Whether people sign in (email, then six digits) before they get to the courses.
-  // When false, the login page is one button that leads straight to /courses/.
+  // Whether people sign in (email, then six digits) to get to the lessons.
+  // When false, nobody can join yet: the Courses page says the course opens soon, and the login
+  // page is one button that leads back to it.
   signIn: true,
   // For showing the site around: an extra "Go in" button on the login page that opens the
   // dashboard without an account. Set it to false before the site goes public.
@@ -48,13 +49,19 @@ export const course = {
       ],
     },
   ],
-  // What the public Teaching page shows of the lessons: a few frames, the first one large (pick one
-  // with room in its middle: the mark of a film stands there). No names
-  // and no number there, because lessons keep being added (Jurgen, 8 December 2026).
+  // What the public Courses page shows of the lessons. No names and no number there, because
+  // lessons keep being added (Jurgen, 8 December 2026).
+  // `film`: ten seconds cut from the lessons, without sound, playing in a loop in the large frame
+  // (public/video/course-promo.mp4 and its first picture, both made by tools/course_promo.py).
+  film: {
+    src: '/video/course-promo.mp4',
+    poster: 'posters/course-promo',
+    alt: 'Film from the lessons: two dancers take hands, step into a close embrace and turn',
+  },
+  // `peek`: two frames next to the film, dim and with a padlock: the lessons themselves.
   peek: [
     { still: 'lessons/breathing-together', alt: 'Two dancers stand side by side and smile' },
     { still: 'lessons/grounding', alt: 'Two dancers in a close embrace' },
-    { still: 'lessons/module-2-recap', alt: 'Two dancers face each other, holding hands' },
   ],
   // What access costs, in euros: one amount to start and then an amount every month. It is one
   // thing, not two: all lessons, every new lesson and the chat with Avi. Paid through Stripe (src/lib/pay.ts).

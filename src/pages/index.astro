@@ -6,6 +6,7 @@ import Logo from '~/components/Logo.astro';
 import Mark from '~/components/Mark.astro';
 import Img from '~/components/Img.astro';
 import Frame from '~/components/Frame.astro';
+import Insta from '~/components/Insta.astro';
 import Playlists from '~/components/Playlists.astro';
 import Archive from '~/components/Archive.astro';
 import Ten from '~/components/Ten.astro';
@@ -74,7 +75,7 @@ const sentence =
           <p class="copy">The weekday social in Rotterdam. Come straight from work, dance kizomba, and stay for one more song.</p>
           <p class="links">
             <a href="/afterworkz/">More about Afterworkz</a>
-            <a href={site.social.afterworkzInstagram} rel="noopener">Afterworkz on Instagram</a>
+            <Insta href={site.social.afterworkzInstagram} handle={site.handles.afterworkz} what="Afterworkz on Instagram" />
           </p>
         </div>
         <div class="frames three">
@@ -120,7 +121,7 @@ const sentence =
                 <a href="/invite/">More about Invite</a>
               )
             }
-            <a href={site.social.inviteInstagram} rel="noopener">Invite on Instagram</a>
+            <Insta href={site.social.inviteInstagram} handle={site.handles.invite} what="Invite on Instagram" />
           </p>
         </div>
         <div class="frames four">
@@ -142,10 +143,10 @@ const sentence =
       <div class="cols end">
         <div class="text">
           <p class="big">Douceur means softness</p>
-          <p class="copy lead">Avi teaches it at schools and festivals, and an online course is on its way.</p>
+          <p class="copy lead">Avi teaches it at schools and festivals, and online, in a course you follow at home.</p>
           <p class="links">
-            <a class="btn" href="/teaching/#course">The course</a>
-            <a href="/teaching/#book">Book Avi</a>
+            <a class="btn" href="/courses/">The online course</a>
+            <a href="/teaching/#book">Book us</a>
           </p>
         </div>
         <div class="hero-portrait">

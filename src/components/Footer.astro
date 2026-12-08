@@ -1,7 +1,7 @@
 ---
 // The end of every page: back to black. The handwriting as a sign-off next to Mode Zero's own logo
-// in white, two buttons (tickets, the course), the three modes once more as large links, then how
-// to reach and follow us.
+// in white, two buttons (tickets, the online course), the pages once more as large links (the two
+// nights, teaching and the online course), then how to reach and follow us.
 // The pictures next to Instagram, Facebook, YouTube and SoundCloud are plain pictograms of our own
 // (a camera, people, play, sound), not the marks of those companies; the name stands next to each.
 import Hand from './Hand.astro';
@@ -26,12 +26,6 @@ const mail = [
   { what: 'Book', to: site.bookings },
   { what: 'Events', to: site.events },
 ];
-// one line under each mode
-const about: Record<string, string> = {
-  '/afterworkz/': 'Every Tuesday',
-  '/invite/': 'Four nights a year',
-  '/teaching/': 'Classes with Avi',
-};
 ---
 
 <footer class="foot" id="contact" data-light="zero">
@@ -45,15 +39,15 @@ const about: Record<string, string> = {
 
     <p class="foot-go">
       <a class="btn" href="/tickets/">Get tickets</a>
-      <a class="btn line" href="/teaching/#course">The course</a>
+      <a class="btn line" href="/courses/">The online course</a>
     </p>
 
-    <nav class="foot-modes" aria-label="The three modes">
+    <nav class="foot-modes" aria-label="Pages">
       {
         site.nav.map((item) => (
           <a href={item.href}>
             <span class="foot-mode">{item.label}</span>
-            <span class="foot-about">{about[item.href]}</span>
+            <span class="foot-about">{item.about}</span>
           </a>
         ))
       }

@@ -20,7 +20,6 @@ const SIZES = {
   afterworkz: [640, 1280, 1800],
   nabrasa: [640, 1280, 1800],
   invite: [640, 1280, 1920],
-  douceur: [800, 1280, 2000],
   avi: [480, 960, 1600],
   archive: [480, 960],
   frames: [360, 580, 810],

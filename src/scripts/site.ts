@@ -273,7 +273,33 @@ if (main && 'ResizeObserver' in window) {
   }).observe(main);
 }
 
+/* ── The menu on a phone: the pages by name on a sheet of their own ───────────────────────── */
+// "Menu" in the bar is a link to the foot of the page, where the same names stand large: that is
+// what it does without this script. With it, the word opens the sheet (src/components/Header.astro).
+const menu = $<HTMLDialogElement>('#menu');
+const menuOpen = $<HTMLAnchorElement>('[data-menu-open]');
+if (menu && menuOpen && typeof menu.showModal === 'function') {
+  menuOpen.setAttribute('role', 'button');
+  menuOpen.setAttribute('aria-haspopup', 'dialog');
+  const open = (e: Event) => {
+    e.preventDefault();
+    if (!menu.open) menu.showModal();
+  };
+  menuOpen.addEventListener('click', open);
+  // a button also answers to the space bar
+  menuOpen.addEventListener('keydown', (e) => e.key === ' ' && open(e));
+  // wide enough for the names in the bar again (a phone turned on its side): the sheet is not needed
+  matchMedia('(min-width: 720px)').addEventListener('change', (m) => m.matches && menu.open && menu.close());
+  // back from another page with the back button: the page returns as it was left, so close the sheet
+  addEventListener('pageshow', (e) => e.persisted && menu.open && menu.close());
+}
+
+// The course used to be a part of the Teaching page. A link from then lands on its own page now.
+if (location.pathname === '/teaching/' && location.hash === '#course') location.replace('/courses/');
+
 /* ── Chalk marks draw when they come into view; film clips play only while visible ─────────── */
+// the clips on the home page, and the short film from the lessons on the Courses page
+const FILMS = '.frame video, .tile-film video';
 if ('IntersectionObserver' in window) {
   const marks = new IntersectionObserver(
     (es) =>
@@ -297,14 +323,14 @@ if ('IntersectionObserver' in window) {
         }),
       { threshold: 0.25 },
     );
-    $$<HTMLVideoElement>('.frame video').forEach((v) => films.observe(v));
+    $$<HTMLVideoElement>(FILMS).forEach((v) => films.observe(v));
   }
 } else {
   $$('[data-mark]').forEach((el) => el.classList.add('on'));
 }
 // with reduced motion the clips do not start by themselves: a tap plays or pauses one
 if (reduce) {
-  $$<HTMLVideoElement>('.frame video').forEach((v) => {
+  $$<HTMLVideoElement>(FILMS).forEach((v) => {
     v.addEventListener('click', () => (v.paused ? v.play().catch(() => {}) : v.pause()));
   });
 }
@@ -991,6 +1017,15 @@ $$('[data-dash]').forEach((dash) => {
     if (!demo) fetch('/api/inbox/', { method: 'POST', body: new URLSearchParams({ read: '1' }), headers: { accept: 'application/json' } }).catch(() => {});
   };
 
+  // the inbox is a chat: it opens at its end, or at the line above what is new
+  const thread = $('[data-thread]', dash);
+  const settle = () =>
+    requestAnimationFrame(() => {
+      if (!thread) return;
+      const line = $('[data-new-line]', thread);
+      thread.scrollTop = line ? line.offsetTop - 12 : thread.scrollHeight;
+    });
+
   // the menu along the bottom of a phone can be wider than the screen (the admin has seven parts):
   // it slides, fades out where it goes on, and brings the part that is open to the middle
   const menu = $('.dash-nav', dash);
@@ -1020,7 +1055,10 @@ $$('[data-dash]').forEach((dash) => {
     dash.dataset.tab = tab;
     links.forEach((a) => (a.dataset.tabLink === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
     if (jump) scrollTo(0, 0);
-    if (tab === 'inbox') seen();
+    if (tab === 'inbox') {
+      seen();
+      settle();
+    }
     centre(tab, jump);
     edges();
   };
@@ -1092,10 +1130,23 @@ $$('[data-dash]').forEach((dash) => {
 
   // writing back in the inbox (for members with access): the message shows at once
   const reply = $<HTMLFormElement>('[data-reply]', dash);
-  const thread = $('[data-thread]', dash);
+  const area = reply ? (reply.elements.namedItem('body') as HTMLTextAreaElement) : null;
+  // the line to write on grows with the message, up to a few lines
+  const grow = () => {
+    if (!area) return;
+    area.style.height = 'auto';
+    area.style.height = `${area.scrollHeight + 2}px`;
+  };
+  area?.addEventListener('input', grow);
+  // Enter sends, Shift and Enter starts a new line. On a phone Enter is a new line: its keyboard has no Shift at hand.
+  area?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing || matchMedia('(pointer: coarse)').matches) return;
+    e.preventDefault();
+    reply?.requestSubmit();
+  });
   reply?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const area = reply.elements.namedItem('body') as HTMLTextAreaElement;
+    if (!area) return;
     const button = $<HTMLButtonElement>('button[type=submit]', reply);
     const status = $('[data-status]', reply);
     const text = area.value.trim();
@@ -1106,6 +1157,7 @@ $$('[data-dash]').forEach((dash) => {
     };
     if (!text) return;
     const add = () => {
+      if (!thread) return;
       const el = (tag: string, cls: string, ...inside: (Node | string)[]) => {
         const node = document.createElement(tag);
         if (cls) node.className = cls;
@@ -1113,12 +1165,29 @@ $$('[data-dash]').forEach((dash) => {
         return node;
       };
       $('[data-thread-empty]', dash)?.remove();
-      const message = el('article', 'msg mine', el('p', 'msg-who', el('strong', '', 'You'), el('span', '', 'Just now')), el('p', 'msg-body', text));
-      thread?.append(message);
+      // the first message of today gets the day above it
+      if (thread.dataset.lastDay !== thread.dataset.today) {
+        thread.append(el('p', 'talk-day', el('span', '', 'Today')));
+        thread.dataset.lastDay = thread.dataset.today;
+      }
+      const follows = thread.lastElementChild?.matches('.msg.mine');
+      // one tick: sent. The second one comes when the crew have read it.
+      const ticks = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      ticks.setAttribute('class', 'ticks');
+      ticks.setAttribute('viewBox', '0 0 18.6 12');
+      ticks.setAttribute('role', 'img');
+      ticks.setAttribute('aria-label', 'Sent');
+      const tick = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      tick.setAttribute('d', 'M1.2 6.6 4.6 10 11.6 2');
+      ticks.append(tick);
+      const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+      const message = el('article', follows ? 'msg mine' : 'msg mine first', el('span', 'sr', 'You: '), el('p', 'msg-body', text), el('p', 'msg-at', el('time', '', time), ticks));
+      thread.append(message);
       const lastLine = $('[data-inbox-last]', dash);
       if (lastLine) lastLine.textContent = `You: ${text.replace(/\s+/g, ' ').slice(0, 84)}`;
       area.value = '';
-      message.scrollIntoView({ block: 'nearest' });
+      grow();
+      thread.scrollTop = thread.scrollHeight;
     };
     if (demo) {
       add();

@@ -3,8 +3,10 @@
 // icons along the bottom, like an app). Five parts on one page, switched without loading:
 //   Dashboard      a few cards that sum it all up: the course, the inbox, the next nights
 //   Lessons        every lesson as a tile with the lights off: locked until it is paid for
-//   Inbox          the member's conversation with the crew. A welcome waits there after the first
-//                  sign-in (its words are set in the admin); writing back to Avi comes with access
+//   Inbox          the member's conversation with the crew, as a chat: one window with a line per
+//                  day, the time in each message and a line to write on at the bottom. A welcome
+//                  waits there after the first sign-in (its words are set in the admin); writing
+//                  back to Avi comes with access
 //   Subscription   the one thing for sale: an amount to start, then an amount every month
 //   Settings       name, picture, log out (in the menu it sits at the bottom, with Log out)
 //
@@ -23,7 +25,7 @@ import { viewerOf } from '~/lib/members';
 import { takeNote } from '~/lib/note';
 import { gaId } from '~/lib/analytics';
 import { accessOf, confirmCheckout } from '~/lib/pay';
-import { localParts, longDate, shortDate, today } from '~/lib/time';
+import { addDays, localParts, longDate, shortDate, today } from '~/lib/time';
 
 export const prerender = false;
 
@@ -65,13 +67,36 @@ thread = thread.map((m) => (m.sender === 'crew' ? { ...m, body: withName(m.body,
 const unread = unreadFrom(thread, 'crew');
 const last = thread.at(-1);
 const cut = (text: string, max = 84) => (text.replace(/\s+/g, ' ').trim().length > max ? `${text.replace(/\s+/g, ' ').trim().slice(0, max).trimEnd()}…` : text.replace(/\s+/g, ' ').trim());
-/** "5 December, 14:32" in Dutch time. */
-const stamp = (iso?: string) => {
-  const at = iso ? localParts(iso) : undefined;
-  if (!at) return '';
-  const d = new Date(`${at.date}T12:00:00Z`);
-  return `${d.getUTCDate()} ${new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long' }).format(d)}, ${at.time}`;
+// The inbox is a chat. Each message knows: the day to write above it (only the first of a day has
+// one), its time, whether the speaker changes there (then the crew's name stands in it and it gets
+// some air above), and whether it is the first one the member has not read yet.
+const now = today().iso;
+const dayName = (date: string) => {
+  if (date === now) return 'Today';
+  if (date === addDays(now, -1)) return 'Yesterday';
+  const d = new Date(`${date}T12:00:00Z`);
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', ...(date.slice(0, 4) === now.slice(0, 4) ? {} : { year: 'numeric' }) }).format(d);
 };
+const whoOf = (m: Message) => (m.sender === 'member' ? 'You' : m.author || 'Mode Zero');
+const isNew = (m?: Message) => Boolean(m && m.sender === 'crew' && !m.read_at);
+const chat = thread.map((m, i) => {
+  const at = m.created_at ? localParts(m.created_at) : undefined;
+  const before = thread[i - 1];
+  const dayBefore = before?.created_at ? localParts(before.created_at)?.date : undefined;
+  const day = at && at.date !== dayBefore ? at.date : '';
+  return {
+    m,
+    day,
+    time: at?.time ?? '',
+    who: whoOf(m),
+    first: Boolean(day) || !before || whoOf(before) !== whoOf(m) || (isNew(m) && !isNew(before)),
+    firstNew: isNew(m) && !thread.slice(0, i).some(isNew),
+  };
+});
+const lastDay = chat.findLast((c) => c.day)?.day ?? '';
+// a message of your own: one tick when it is sent, two when the crew have read it
+const TICK = 'M1.2 6.6 4.6 10 11.6 2';
+const TICK_2 = 'M8.9 8.3 10.4 10 17.4 2';
 
 // What is coming up, for the cards on the dashboard. Each is read on its own: a card that cannot
 // be filled says less, the page still comes.
@@ -324,60 +349,74 @@ let n = 0;
       </section>
 
       <section class="dash-panel" id="inbox" data-panel aria-labelledby="p-inbox">
-        <div class="inbox-cols">
-          <div>
-            <h1 class="big" id="p-inbox">Inbox</h1>
-            <p class="copy lead">Messages from Mode Zero, and your line to Avi.</p>
-            <div class="thread" data-thread>
-              {
-                thread.map((m) => (
-                  <article class:list={['msg', m.sender === 'member' ? 'mine' : 'theirs', { fresh: m.sender === 'crew' && !m.read_at }]}>
-                    <p class="msg-who">
-                      <strong>{m.sender === 'member' ? 'You' : m.author || 'Mode Zero'}</strong>
-                      <span>
-                        {m.sender === 'crew' && !m.read_at && <span class="new">New</span>}
-                        {stamp(m.created_at)}
-                      </span>
+        <h1 class="big" id="p-inbox">Inbox</h1>
+        <div class="talk">
+          <header class="talk-head">
+            <span class="talk-face" aria-hidden="true">
+              <Symbol echo class="symbol" />
+            </span>
+            <p>
+              <strong>Mode Zero</strong>
+              <span>Avi and the crew</span>
+            </p>
+          </header>
+          <div class="thread" data-thread data-today={now} data-last-day={lastDay} role="log" aria-label="Your conversation with Mode Zero" tabindex="0">
+            {
+              chat.map((c) => (
+                <>
+                  {c.day && (
+                    <p class="talk-day">
+                      <span>{dayName(c.day)}</span>
                     </p>
-                    <p class="msg-body">{m.body}</p>
+                  )}
+                  {c.firstNew && (
+                    <p class="talk-new" data-new-line>
+                      <span>{unread === 1 ? '1 new message' : `${unread} new messages`}</span>
+                    </p>
+                  )}
+                  <article class:list={['msg', c.m.sender === 'member' ? 'mine' : 'theirs', { first: c.first }]}>
+                    {c.m.sender === 'crew' && c.first && <p class="msg-who">{c.who}</p>}
+                    {c.m.sender === 'member' && <span class="sr">You: </span>}
+                    <p class="msg-body">{c.m.body}</p>
+                    <p class="msg-at">
+                      <time datetime={c.m.created_at}>{c.time}</time>
+                      {c.m.sender === 'member' && (
+                        <svg class:list={['ticks', { read: c.m.read_at }]} viewBox="0 0 18.6 12" role="img" aria-label={c.m.read_at ? 'Read' : 'Sent'}>
+                          <path d={TICK} />
+                          {c.m.read_at && <path d={TICK_2} />}
+                        </svg>
+                      )}
+                    </p>
                   </article>
-                ))
-              }
-              {
-                thread.length === 0 && (
-                  <p class="quiet" data-thread-empty>
-                    Nothing here yet. Messages from Mode Zero land here.
-                  </p>
-                )
-              }
-            </div>
-            <form class="form reply if-open" method="post" action="/api/inbox/" data-reply>
-              <div class="field">
-                <label for="in-body">Write to Avi</label>
-                <textarea id="in-body" name="body" rows="3" maxlength="2000" required />
-              </div>
-              <p class="actions">
-                <button class="btn" type="submit">Send</button>
-              </p>
-              <p class="form-status" role="status" data-status></p>
-            </form>
-            <div class="reply-locked if-locked">
-              <p class="lock">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d={LOCK} />
-                </svg>
-                Locked
-              </p>
-              <p class="copy">
-                Writing back to Avi comes with your access, together with all the lessons: {euro(course.once)} to start, then {euro(course.monthly)} a month.
-              </p>
-              <p class="links">
-                <a class="btn" href="#subscription">Unlock the chat</a>
-              </p>
-            </div>
+                </>
+              ))
+            }
+            {
+              thread.length === 0 && (
+                <p class="quiet" data-thread-empty>
+                  Nothing here yet. Messages from Mode Zero land here.
+                </p>
+              )
+            }
           </div>
-          <div class="dash-portrait">
-            <Img class="portrait fade" mediaKey="avi/7578" alt="Avi in a suede jacket, hands in his pockets" sizes="(min-width:1100px) 26vw, 1px" />
+          <form class="talk-write if-open" method="post" action="/api/inbox/" data-reply>
+            <label class="sr" for="in-body">Write to Avi</label>
+            <textarea id="in-body" name="body" rows="1" maxlength="2000" required placeholder="Write to Avi" enterkeyhint="send" />
+            <button class="talk-send" type="submit" aria-label="Send">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" />
+              </svg>
+            </button>
+            <p class="talk-status" role="status" data-status></p>
+          </form>
+          <div class="talk-locked if-locked">
+            <p>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d={LOCK} />
+              </svg>
+              Writing back to Avi comes with your access, together with all the lessons: {euro(course.once)} to start, then {euro(course.monthly)} a month.
+            </p>
+            <a class="btn" href="#subscription">Unlock the chat</a>
           </div>
         </div>
       </section>

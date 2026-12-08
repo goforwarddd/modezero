@@ -310,6 +310,7 @@
 }
 .chat .msg {
   align-self: flex-start;
+  width: fit-content;
   max-width: min(78%, 560px);
   margin: 0;
   padding: 8px 12px 9px;
@@ -326,11 +327,15 @@
 }
 .chat .msg-who {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 14px;
+  gap: 2px 14px;
   margin: 0 0 2px;
   font-size: 0.78rem;
   opacity: 0.7;
+}
+.chat .msg-who > span {
+  opacity: 0.66;
 }
 .chat .msg-who strong {
   font-weight: 500;

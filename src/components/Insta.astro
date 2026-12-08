@@ -1,0 +1,21 @@
+---
+// A link to one of our Instagram pages: a small camera and the name people look us up by.
+// The camera is a pictogram of our own (the one at the foot of the page), not Instagram's mark.
+// `what` is read out before the name ("Afterworkz on Instagram"), for people who do not see the picture.
+interface Props {
+  href: string;
+  handle: string;
+  what: string;
+}
+
+const { href, handle, what } = Astro.props;
+---
+
+<a class="insta" href={href} rel="noopener">
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <rect x="3" y="7" width="18" height="13" rx="1.5"></rect>
+    <path d="M8.5 7l1.3-2.5h4.4L15.5 7"></path>
+    <circle cx="12" cy="13.5" r="3.5"></circle>
+  </svg>
+  <span><span class="sr">{what}: </span>{handle}</span>
+</a>
