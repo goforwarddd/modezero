@@ -66,7 +66,7 @@ const open = (e: LiveEvent) => Boolean(e.shopUrl) && !e.soldOut && e.tickets.som
                               {t.note && <small>{t.note}</small>}
                             </span>
                             <span class="tix-price">{t.price !== undefined ? euro(t.price) : ''}</span>
-                            <span class:list={['tix-state', { last: t.state === 'last' }]}>{STATE[t.state]}</span>
+                            <span class="tix-state">{t.state === 'on-sale' ? STATE[t.state] : <span class:list={['tk-tag', t.state]}>{STATE[t.state]}</span>}</span>
                           </li>
                         ))}
                       </ul>

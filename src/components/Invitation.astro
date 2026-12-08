@@ -117,7 +117,7 @@ const STATE: Record<Ticket['state'], string> = {
                     {t.name}
                     {t.note && <small>{t.note}</small>}
                   </span>
-                  <span class="type-state">{STATE[t.state]}</span>
+                  <span class="type-state">{STATE[t.state] && <span class:list={['tk-tag', t.state]}>{STATE[t.state]}</span>}</span>
                   {typeof t.price === 'number' && <span class="type-price">{price(t.price)}</span>}
                 </li>
               ))}

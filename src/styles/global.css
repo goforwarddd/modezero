@@ -3553,6 +3553,35 @@ button.plain {
   opacity: 0.5;
   text-decoration: line-through;
 }
+/* What a ticket type's sale is doing, as a small stamp next to its name (the invitation and the
+   Tickets page). Red means hurry or gone: "Last tickets" filled, "Sold out" in outline with the
+   name struck through. "Not on sale yet" and "Sales closed" stay quiet. */
+.tk-tag {
+  --hot: #c91505;
+  --hot-ink: #c91505;
+  display: inline-block;
+  padding: 0.2em 0.55em 0.26em;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.tk-tag.last {
+  border-color: var(--hot);
+  background-color: var(--hot);
+  color: #fff;
+}
+.tk-tag.sold-out {
+  color: var(--hot-ink);
+}
+.tk-tag.not-yet,
+.tk-tag.closed {
+  border-color: var(--rule);
+  font-weight: 400;
+  opacity: 0.8;
+}
 .type-price {
   min-width: 3.2em;
   font-variant-numeric: tabular-nums;
