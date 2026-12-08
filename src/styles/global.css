@@ -1096,6 +1096,10 @@ button.plain {
 .login-cols .text {
   padding-bottom: clamp(40px, 8vh, 90px);
 }
+/* the line above "Come in": what is behind this door */
+.door-to {
+  margin-bottom: 0.55em;
+}
 .come-in {
   position: relative;
   display: inline-block;

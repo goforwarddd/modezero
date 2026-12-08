@@ -30,6 +30,8 @@ const open = membersReady(Astro.request);
   <section class="mode login">
     <div class="inner cols login-cols">
       <div class="text">
+        {/* what this door leads to; the crew come in through the same door for another reason, so not for them */}
+        {!next && <p class="sub door-to">Douceur online courses</p>}
         <h1 class="big come-in" data-mark>
           <span>Come in</span>
           <Mark kind="underline" />
