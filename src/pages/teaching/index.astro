@@ -47,19 +47,19 @@ const bookingNote = takeNote(Astro.cookies, 'booking') || (Astro.url.searchParam
   </section>
 
   <section class="mode tight" aria-labelledby="avi-title">
-    <div class="inner cols center">
-      <div class="portraits one">
-        <Img class="portrait" mediaKey="avi/7611" alt="Avi crouching in a black shirt and yellow sneakers" sizes="(min-width:900px) 30vw, 70vw" />
-      </div>
-      <div class="text">
+    <div class="inner bio">
+      <div class="bio-story">
         <h2 class="mid" id="avi-title">Avi</h2>
-        <p class="copy wide lead">
+        <p class="bio-lead">
           Avinash, Avi for short, started dancing kizomba in early 2015. He was noticed in the Mode Zero classes, joined the team,
           and has been teaching since late 2017.
         </p>
-        <p class="copy wide">
-          Since then he has taught in Russia, Ukraine, Norway, Spain, Sweden and the Netherlands.
-        </p>
+      </div>
+      <div class="bio-where">
+        <h3 id="avi-where">Since then he has taught in</h3>
+        <ul aria-labelledby="avi-where">
+          {['Russia', 'Ukraine', 'Norway', 'Spain', 'Sweden', 'the Netherlands'].map((country) => <li>{country}</li>)}
+        </ul>
       </div>
     </div>
   </section>
