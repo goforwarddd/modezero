@@ -1586,6 +1586,85 @@ button.plain {
   color: #000;
 }
 
+/* The way in to the course, on the Teaching page: the same tiles a member sees, smaller and still
+   locked. They glow faintly; reach for them and the lights come on, one after the other. The whole
+   group leads to the login page through the line under it. */
+.join {
+  margin-top: clamp(28px, 5vh, 60px);
+}
+.join .links {
+  margin-top: 2em;
+}
+/* the one thing to do here, so it is larger than a button elsewhere */
+.join .btn {
+  padding: 1em 1.9em;
+  font-size: clamp(1.12rem, 1.4vw, 1.3rem);
+}
+.assure {
+  max-width: 30em;
+  margin-top: 2.4em;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(1rem, 1.15vw, 1.08rem);
+}
+.assure li {
+  padding: 0.7em 0;
+  border-top: 1px solid var(--rule);
+}
+.assure li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.peek {
+  position: relative;
+}
+.peek .tiles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 1vw, 14px);
+}
+.peek .tile {
+  aspect-ratio: auto;
+  min-height: clamp(128px, 13vw, 172px);
+  padding: clamp(12px, 1.3vw, 18px);
+}
+.peek .tile::before {
+  opacity: 0.3;
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+.peek:hover .tile::before,
+.peek:focus-within .tile::before {
+  opacity: 1;
+}
+.peek .tile-top,
+.peek .lock {
+  font-size: 0.86rem;
+}
+.peek .tile-title {
+  padding-block: 0.5em;
+  font-size: clamp(1.05rem, 1.45vw, 1.3rem);
+}
+.peek-go {
+  margin-top: 1em;
+  font-size: clamp(1rem, 1.2vw, 1.15rem);
+}
+.peek-go a {
+  display: inline-block;
+  padding: 6px 0;
+}
+/* the line under the lessons is the link; it reaches over all of them */
+.peek-go a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+@media (min-width: 1100px) {
+  .peek .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* the dashboard: a few cards that sum it all up. Each card is a small room; the course has its
    light on, Afterworkz and Invite glow in their own colour, and the one about you is daylight. */
 .bento {

@@ -1,5 +1,5 @@
 ---
-// Teaching: Avi, Douceur, booking him, and the online course that is being filmed.
+// Teaching: Avi, Douceur, booking him, and the way in to his online course.
 import Base from '~/layouts/Base.astro';
 import Logo from '~/components/Logo.astro';
 import Img from '~/components/Img.astro';
@@ -11,7 +11,11 @@ import { takeNote } from '~/lib/note';
 // rendered per visit so the booking form can show its answer without JavaScript too
 export const prerender = false;
 
-const joined = Astro.url.searchParams.get('joined') === '1';
+// the lessons filmed so far, in the order a member sees them
+const lessons = course.inside.flatMap((part) => part.lessons.map((name) => ({ part: part.part, name })));
+const count = lessons.length;
+// the padlock on a lesson, the same one the dashboard draws
+const LOCK = 'M6.2 10.8h11.6v8.9H6.2zM8.6 10.6V7.9c0-2 1.5-3.5 3.4-3.5s3.4 1.5 3.4 3.5v2.7';
 // what went wrong with a booking sent without JavaScript: the words come in a short-lived cookie (src/lib/note.ts)
 const bookingNote = takeNote(Astro.cookies, 'booking') || (Astro.url.searchParams.has('error') ? 'That did not work. Please check the form and try again.' : '');
 const price = (p: number) => `€${Number.isInteger(p) ? p : p.toFixed(2)}`;
@@ -19,7 +23,7 @@ const price = (p: number) => `€${Number.isInteger(p) ? p : p.toFixed(2)}`;
 
 <Base
   title="Teaching | Douceur with Avi"
-  description="Avi teaches Douceur, urban kiz and tarraxa at schools and festivals. Book him for a workshop, and hear first when his online Douceur course opens."
+  description="Avi teaches Douceur, urban kiz and tarraxa at schools and festivals. Book him for a workshop, or learn Douceur at home with his online course."
   light="dou"
   imageAlt="Douceur, taught by Avi of Mode Zero"
 >
@@ -87,47 +91,60 @@ const price = (p: number) => `€${Number.isInteger(p) ? p : p.toFixed(2)}`;
     </div>
   </section>
 
+  {/* The way in to the course. One thing to do here: go to the login page, where an email address and
+      six digits make the account. On the left why, on the right what is behind the door: the lessons
+      as a member sees them, still dark. Reach for them and the lights come on. */}
   <section id="course" class="mode" aria-labelledby="course-title">
-    <div class="inner cols">
-      <div class="text">
-        <h2 class="mid" id="course-title">The online course is being filmed</h2>
-        <p class="copy lead">Avi is filming a Douceur course in short lessons, to follow at home at your own pace. The first lessons are done.</p>
-        {
-          course.showPrices && (
-            <p class="copy">
-              {price(course.once)} to start, then {price(course.monthly)} a month: all lessons, every new one, and the chat with Avi.
-            </p>
-          )
-        }
-        <form class="form inline-form lead" method="post" action="/api/notify/" data-form>
-          <div class="field">
-            <label for="nf-email">Your email</label>
-            <input id="nf-email" name="email" type="email" autocomplete="email" required maxlength="200" placeholder="you@example.com" />
-          </div>
-          <div class="field trap" aria-hidden="true">
-            <label for="nf-website">Leave this empty</label>
-            <input id="nf-website" name="website" type="text" tabindex="-1" autocomplete="off" />
-          </div>
-          <button class="btn" type="submit">Tell me when it opens</button>
-          <p class="form-status" role="status" data-status>{joined && 'You are on the list. We will email you when the course opens.'}</p>
-        </form>
-        <p class="fine">We only use your address to tell you the course is open.</p>
-        <p class="links"><a href="/account/">Look at the courses</a></p>
-      </div>
-      <div>
-        <h3 class="sub">Filmed so far</h3>
-        <ul class="list lead">
+    <div class="inner">
+      <h2 class="big" id="course-title">Learn Douceur from Avi, at home</h2>
+      <div class="cols join">
+        <div class="text">
+          <p class="copy wide">
+            Short lessons, filmed by Avi himself, to follow at your own pace. {count} lessons are ready and more are on the way. Stuck on a step? Ask Avi in the chat.
+          </p>
           {
-            course.inside.flatMap((part) =>
-              part.lessons.map((lesson) => (
-                <li>
-                  <span class="part">{part.part}</span>
-                  {lesson}
-                </li>
-              )),
+            course.showPrices && (
+              <p class="copy wide">
+                {price(course.once)} to start, then {price(course.monthly)} a month.
+              </p>
             )
           }
-        </ul>
+          <p class="links">
+            <a class="btn" href="/login/">Join the course</a>
+            <a href="/login/">Already a member? Log in</a>
+          </p>
+          <ul class="assure">
+            <li>Your email and six digits get you in. No password.</li>
+            {!course.showPrices && <li>Making an account costs nothing. You see the price inside, before you pay.</li>}
+            <li>Stop whenever you like, from your dashboard.</li>
+          </ul>
+        </div>
+        <div class="peek">
+          <ul class="tiles" aria-label="The lessons filmed so far">
+            {
+              lessons.map((lesson, i) => (
+                <li class="tile" style={`--i:${i}`}>
+                  <span class="tile-top">
+                    <span>{i + 1}</span>
+                    <span>{lesson.part}</span>
+                  </span>
+                  <span class="tile-title">{lesson.name}</span>
+                  <span class="tile-foot">
+                    <span class="lock">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d={LOCK} />
+                      </svg>
+                      Locked
+                    </span>
+                  </span>
+                </li>
+              ))
+            }
+          </ul>
+          <p class="peek-go">
+            <a href="/login/">All {count} open when you join</a>
+          </p>
+        </div>
       </div>
     </div>
   </section>
