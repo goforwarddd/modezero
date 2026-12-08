@@ -30,6 +30,7 @@ export const site = {
   ],
   // Named in the photo files themselves.
   photoCredit: 'RH-Fotografie',
+  // not shown on the site (Jurgen, 8 December 2026); kept here so it is known who made Avi's portraits
   portraitCredit: 'Michel Klink Fotografie',
 } as const;
 

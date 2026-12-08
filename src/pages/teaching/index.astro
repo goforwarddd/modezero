@@ -4,7 +4,6 @@ import Base from '~/layouts/Base.astro';
 import Logo from '~/components/Logo.astro';
 import Img from '~/components/Img.astro';
 import BookingForm from '~/components/BookingForm.astro';
-import { site } from '~/data/site';
 import { takeNote } from '~/lib/note';
 
 // rendered per visit so the booking form can show its answer without JavaScript too
@@ -61,7 +60,6 @@ const bookingNote = takeNote(Astro.cookies, 'booking') || (Astro.url.searchParam
         <p class="copy wide">
           Since then he has taught in Russia, Ukraine, Norway, Spain, Sweden and the Netherlands.
         </p>
-        <p class="fine">Portraits by {site.portraitCredit}.</p>
       </div>
     </div>
   </section>
