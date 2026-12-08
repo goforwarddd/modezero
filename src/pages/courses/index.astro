@@ -4,7 +4,7 @@
 // goes straight to the lessons). On the left why; on the right a look through the door: ten
 // seconds of film cut from the lessons, playing without sound, and two frames with a padlock.
 // No names and no number of lessons here: more are added all the time.
-// Booking Avi for a class is the Teaching page; the last part of this page points there.
+// Booking Avi for a class is the Teaching page.
 import Base from '~/layouts/Base.astro';
 import Img from '~/components/Img.astro';
 import { course } from '~/data/teaching';
@@ -107,22 +107,6 @@ const door = member ? '/account/' : '/login/';
             </ul>
           )
         }
-      </div>
-    </div>
-  </section>
-
-  <section class="mode tight" aria-labelledby="room-title">
-    <div class="inner cols center">
-      <div class="portraits one">
-        <Img class="portrait" mediaKey="avi/7611" alt="Avi crouching in a black shirt and yellow sneakers" sizes="(min-width:900px) 30vw, 70vw" />
-      </div>
-      <div class="text">
-        <h2 class="mid" id="room-title">Rather have Avi in the room?</h2>
-        <p class="copy wide lead">He teaches Douceur at schools and festivals, in weekly classes and in private ones.</p>
-        <p class="links">
-          <a class="btn" href="/teaching/#book">Book us</a>
-          <a href="/teaching/">About Avi</a>
-        </p>
       </div>
     </div>
   </section>
