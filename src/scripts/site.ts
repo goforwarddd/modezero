@@ -142,7 +142,8 @@ let tops: number[] = [];
 let geo: { el: HTMLElement; mid: number; s: number; ty: number }[] = [];
 let lastKey = '';
 let lastY = scrollY;
-let barSeen = false;
+let barAt: '' | 'ride' | 'away' | 'stuck' = '';
+let barH = 96;
 let ticking = false;
 
 function measure() {
@@ -152,6 +153,7 @@ function measure() {
     zeroTop = r.top + scrollY;
     zeroH = r.height;
   }
+  if (bar) barH = bar.offsetHeight || barH;
   tops = lit.map((m) => m.getBoundingClientRect().top + scrollY);
   geo = drifting.map((el) => {
     const r = el.getBoundingClientRect();
@@ -165,18 +167,32 @@ function frame() {
   const y = scrollY;
   if (y > 8) body.classList.add('scrolled');
 
-  // the bar: nothing behind it at the top of the page and on the way down, where it leaves after
-  // the first stretch; on the way back up it returns on a strip you can see through. A page that
-  // opens somewhere down (a link to a part of it) starts with the strip, to keep the menu readable.
+  // the bar. At the top of a page it is part of the page ('ride'): it has nothing behind it and
+  // leaves with the page, so no wordmark or photo slides under the Ø or the menu. Further down it
+  // is out of the way ('away'). On the way back up it returns on a strip you can see through
+  // ('stuck') and keeps that strip until the page is at its top again. A page that opens
+  // somewhere down (a link to a part of it) starts with the strip, to keep the menu in reach.
   if (bar) {
     const down = y > lastY + 4;
     const up = y < lastY - 4;
-    if (y <= 40) bar.classList.remove('stuck');
-    else if (up || !barSeen) bar.classList.add('stuck');
-    else if (down && y <= 160) bar.classList.remove('stuck');
-    if (down && y > 160) bar.classList.add('away');
-    else if (up || y < 160) bar.classList.remove('away');
-    barSeen = true;
+    let to = barAt;
+    if (y <= 2) to = 'ride';
+    else if (!to) to = y < barH ? 'ride' : 'stuck';
+    else if (to === 'ride') to = y < barH ? 'ride' : 'away';
+    else if (to === 'away') to = up ? 'stuck' : 'away';
+    else if (down) to = 'away';
+    if (to !== barAt) {
+      // gone with the page already: it takes its place above the screen at once, without a slide
+      const quiet = barAt === 'ride' && to === 'away';
+      if (quiet) bar.style.transition = 'none';
+      bar.classList.toggle('stuck', to === 'stuck');
+      bar.classList.toggle('away', to === 'away');
+      if (quiet) {
+        void bar.offsetHeight;
+        bar.style.transition = '';
+      }
+      barAt = to;
+    }
   }
   lastY = y;
 

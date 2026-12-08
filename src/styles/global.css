@@ -170,8 +170,11 @@ a {
 }
 
 /* ── The bar ─────────────────────────────────────────────────────────────── */
+/* At the top of a page the bar is part of the page: it leaves with it, so nothing of the page slides
+   under the Ø or the menu. Once it is out of sight it is kept above the screen (.away), and on the
+   way back up it comes down over the page on a strip (.stuck). src/scripts/site.ts sets the two. */
 #bar {
-  position: fixed;
+  position: absolute;
   z-index: 20;
   inset: 0 0 auto 0;
   display: flex;
@@ -184,6 +187,10 @@ a {
     transform 0.45s var(--ease),
     opacity 0.7s ease,
     background-color 0.35s ease;
+}
+#bar.stuck,
+#bar.away {
+  position: fixed;
 }
 /* back on the way up: a strip in the colour of the room, that lets the page show through */
 #bar.stuck {
