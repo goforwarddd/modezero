@@ -1147,7 +1147,13 @@ $$('[data-dash]').forEach((dash) => {
         view(a.dataset.view === 'paid');
       }),
     );
-    if (new URLSearchParams(location.search).get('view') === 'paid') view(true, names.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home');
+    const asked = new URLSearchParams(location.search);
+    // back from Stripe's test payment page: what a member reads on their return
+    const came = asked.get('pay');
+    if (asked.get('view') === 'paid') view(true, names.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home');
+    else if (came === 'back') view(false);
+    const note = $(came === 'done' ? '[data-demo-paid]' : came === 'back' ? '[data-demo-unpaid]' : '[data-none]', dash);
+    if (note) note.hidden = false;
   }
 
   // buying: the button asks the site for a payment at Stripe and goes to Stripe's page; the same
@@ -1161,9 +1167,11 @@ $$('[data-dash]').forEach((dash) => {
   const toStripe = (selector: string, address: string) =>
     $$<HTMLButtonElement>(selector, dash).forEach((b) =>
       b.addEventListener('click', async () => {
-        // the demo: no payment. "Get access" walks the road a member takes: a moment, then the
-        // stand-in for Stripe's payment page, then back in the dashboard (below: payDemo)
-        if (demo) {
+        // the demo: no payment. "Get access" walks the road a member takes. With Stripe's test key
+        // set that is Stripe's own payment page in test mode (the request below, to the demo's own
+        // address); without it a moment, then our stand-in for that page (below: payDemo)
+        const demoStripe = demo && selector === '[data-buy]' && dash.dataset.demoPay !== undefined;
+        if (demo && !demoStripe) {
           if (selector !== '[data-buy]' || !payDemo) return view(selector === '[data-buy]', 'lessons');
           tell('One moment');
           return setTimeout(() => {
@@ -1174,7 +1182,7 @@ $$('[data-dash]').forEach((dash) => {
         b.disabled = true;
         tell('One moment');
         try {
-          const res = await fetch(address, { method: 'POST', headers: { accept: 'application/json' } });
+          const res = await fetch(demoStripe ? '/api/pay/demo/' : address, { method: 'POST', headers: { accept: 'application/json' } });
           const answer = (await res.json()) as { ok: boolean; message: string; url?: string };
           if (answer.ok && answer.url) return location.assign(answer.url);
           tell(answer.message, true);

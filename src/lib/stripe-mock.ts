@@ -52,6 +52,13 @@ const invoice = (customer: Obj, subscription: Obj, amount: number, reason: strin
 export function mockPay(sessionId: string) {
   const session = mock.sessions.get(sessionId);
   if (!session || session.status === 'complete') return [];
+  if (session.metadata?.demo === '1') {
+    // the demo's payment: no customer, no invoice, nothing to tell the site
+    const sub = { id: id('sub'), object: 'subscription', status: 'trialing', metadata: { demo: '1' }, livemode: false };
+    mock.subscriptions.set(sub.id, sub);
+    Object.assign(session, { status: 'complete', payment_status: 'paid', subscription: sub.id });
+    return [];
+  }
   const customer = mock.customers.get(session.customer)!;
   const trialEnd = session.subscription_data?.trial_end ? Number(session.subscription_data.trial_end) : null;
   const periodEnd = trialEnd ?? now() + 30 * 86400;
@@ -154,6 +161,12 @@ export function mockStripe(request: Request, method: string, path: string, param
     }
     case 'GET checkout/sessions/:id':
       return found(mock.sessions.get(rid));
+    case 'DELETE subscriptions/:id': {
+      // the demo's test subscription, stopped again when the visitor comes back
+      const sub = found(mock.subscriptions.get(rid));
+      Object.assign(sub, { status: 'canceled', canceled_at: now() });
+      return sub;
+    }
     case 'GET subscriptions/:id':
       return found(mock.subscriptions.get(rid));
     case 'POST subscriptions/:id': {

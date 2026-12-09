@@ -45,8 +45,11 @@ export function encode(params: Obj, into = new URLSearchParams(), prefix = ''): 
   return into;
 }
 
-/** One request to Stripe. `once` makes a repeated request (a double click, a retry) count as one. */
-export async function stripe<T = Obj>(request: Request, method: 'GET' | 'POST', path: string, params: Obj = {}, once?: string): Promise<T> {
+/**
+ * One request to Stripe. `once` makes a repeated request (a double click, a retry) count as one.
+ * `as` is another key for this one request: the demo's payment page uses Stripe's test mode.
+ */
+export async function stripe<T = Obj>(request: Request, method: 'GET' | 'POST' | 'DELETE', path: string, params: Obj = {}, once?: string, as?: string): Promise<T> {
   if (stripeMock(request)) {
     try {
       return mockStripe(request, method, path, params) as T;
@@ -55,10 +58,10 @@ export async function stripe<T = Obj>(request: Request, method: 'GET' | 'POST', 
       throw new StripeError(err instanceof Error ? err.message : 'Refused', (err as { status?: number }).status ?? 400);
     }
   }
-  const key = stripeKey();
+  const key = as ?? stripeKey();
   if (!key) throw new StripeError('Stripe is not connected yet.', 503);
   const form = encode(params);
-  const query = method === 'GET' && form.toString() ? `?${form}` : '';
+  const query = method !== 'POST' && form.toString() ? `?${form}` : '';
   const res = await fetch(`${API}${path}${query}`, {
     method,
     headers: {

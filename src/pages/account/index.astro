@@ -30,7 +30,7 @@ import { viewerOf } from '~/lib/members';
 import { takeNote } from '~/lib/note';
 import { gaId } from '~/lib/analytics';
 import { offerOf } from '~/lib/offer';
-import { accessOf, confirmCheckout, euros, invoicesOf } from '~/lib/pay';
+import { accessOf, confirmCheckout, demoPayKey, euros, invoicesOf } from '~/lib/pay';
 import { addDays, localParts, longDate, shortDate, today } from '~/lib/time';
 
 export const prerender = false;
@@ -43,6 +43,8 @@ const offer = await offerOf(Astro.request);
 
 // the crew get a way into the admin from here (the sample member too, to show it around)
 const onCrew = member.demo || Boolean(await roleOf(Astro.request, member.email).catch(() => undefined));
+// the demo's "Get access": Stripe's own payment page in test mode when its test key is set, else our own short stand-in
+const demoStripe = Boolean(member.demo && demoPayKey());
 
 // Has this member paid? Coming back from Stripe's page (?paid=…) we look at their payment there
 // straight away, so they are in without waiting for Stripe's own message to arrive.
@@ -200,6 +202,7 @@ let n = 0;
     data-tab={access.has ? 'home' : 'subscription'}
     data-waiting={unread}
     data-demo={member.demo ? '' : undefined}
+    data-demo-pay={demoStripe ? '' : undefined}
   >
     <aside class="dash-side">
       <a class="dash-logo" href="/" aria-label="Mode Zero, back to the site">
@@ -719,11 +722,11 @@ let n = 0;
         </p>
       </section>
 
-      {/* The demo only: "Get access" leads to this sheet, which stands in for Stripe's payment page,
-          so the whole road can be walked: Subscription, the payment page, back in the dashboard.
-          It says what it is, and it has nothing to fill in. */}
+      {/* The demo only, and only while Stripe's test key is not set (then "Get access" opens Stripe's
+          own payment page in test mode instead): this sheet stands in for that page, so the whole
+          road can be walked. It says what it is, and it has nothing to fill in. */}
       {
-        member.demo && (
+        member.demo && !demoStripe && (
           <dialog class="pay-demo" data-pay-demo aria-labelledby="pay-demo-title">
             <p class="pay-demo-flag">Demo. This stands in for the payment page of Stripe, our payment service. Nothing is charged, and there is nothing to fill in.</p>
             <div class="pay-demo-cols">

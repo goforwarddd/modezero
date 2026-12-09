@@ -138,7 +138,10 @@ export function sampleAdmin(origin: string) {
     ['Lina Haddad', 'lina@example.com', 12, 4],
     ['', 'j.smit@example.com', 15, 15],
   ] as [string, string, number, number][];
-  const members: Listed[] = people.map(([name, email, joined, seen], i) => ({ id: `demo-${i}`, email, name: name || null, created_at: at(joined, 9 + (i % 9)), last_login: at(seen, 10 + (i % 8)) }));
+  // the made-up people only play in the made-up conversations and payments further down
+  const cast: Listed[] = people.map(([name, email, joined, seen], i) => ({ id: `demo-${i}`, email, name: name || null, created_at: at(joined, 9 + (i % 9)), last_login: at(seen, 10 + (i % 8)) }));
+  // Members: nobody made up. One member, as Jurgen asked: Forwarddd's own address, signed up on 7 December 2026.
+  const members: Listed[] = [{ id: 'demo-forwarddd', email: 'info@forwarddd.com', name: null, created_at: '2026-12-07T10:00:00Z', last_login: at(0, 10) }];
   const crew: CrewUser[] = [
     { email: 'you@example.com', name: 'Alex Dancer', role: 'owner', fixed: true },
     { email: 'robin@example.com', name: 'Robin Floor', role: 'admin', added_by: 'you@example.com' },
@@ -230,7 +233,7 @@ export function sampleAdmin(origin: string) {
     'demo-4': [say(4, 'crew', 'Welcome in, {name}.\n\nThis is your inbox. Messages from us land here, and this is also where you write with Avi.', 6, 20, false, 'Mode Zero')],
   };
   const inbox = Object.entries(threads)
-    .map(([member_id, list]) => ({ member_id, name: members.find((m) => m.id === member_id)?.name ?? '', email: members.find((m) => m.id === member_id)?.email ?? '', last: list.at(-1)!, unread: list.filter((m) => m.sender === 'member' && !m.read_at).length, count: list.length }))
+    .map(([member_id, list]) => ({ member_id, name: cast.find((m) => m.id === member_id)?.name ?? '', email: cast.find((m) => m.id === member_id)?.email ?? '', last: list.at(-1)!, unread: list.filter((m) => m.sender === 'member' && !m.read_at).length, count: list.length }))
     .sort((a, b) => (a.last.created_at < b.last.created_at ? 1 : -1));
   // tickets: nothing made up. The Tickets part reads the real events from CM.com, also in the demo.
   // analytics: made-up visits for each period the tab can show

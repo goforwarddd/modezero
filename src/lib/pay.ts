@@ -547,3 +547,76 @@ export async function payOut(request: Request, cents: unknown, once: string): Pr
     throw err;
   }
 }
+
+/* ── The demo: Stripe's own payment page, in Stripe's test mode ──────────────────────────────
+   The "Go in" demo has no member and must never take money. So its "Get access" opens the real
+   payment page of Stripe with a TEST key (Cloudflare secret STRIPE_TEST_KEY, starts with sk_test_):
+   the same page a member gets, the same amounts and words, but only Stripe's test cards work there
+   and nothing is ever charged. Nothing is written in our own tables, no customer is made, and the
+   test subscription is stopped again as soon as the visitor comes back.
+   Without that key the dashboard shows its own short stand-in instead (src/pages/account). */
+export const demoPayKey = () => {
+  const key = getEnv('STRIPE_TEST_KEY') ?? '';
+  // never a live key here: this door is open to anyone
+  return /^(sk|rk)_test_/.test(key) ? key : undefined;
+};
+
+// the button is open to anyone: no more than twenty payment pages per ten minutes (per running copy of the site)
+let demoStarts: number[] = [];
+
+export async function startDemoCheckout(request: Request): Promise<Answer & { url?: string }> {
+  const key = demoPayKey();
+  if (!key) return { ok: false, status: 503, message: 'The payment page is not connected for the demo.' };
+  const now = Date.now();
+  demoStarts = demoStarts.filter((t) => now - t < 10 * 60_000);
+  if (demoStarts.length >= 20) return { ok: false, status: 429, message: 'The demo opened the payment page many times just now. Try again in a few minutes.' };
+  demoStarts.push(now);
+
+  const origin = new URL(request.url).origin;
+  const offer = await offerOf(request);
+  const later = offer.monthlyStarts === 'later';
+  const first = monthLater();
+  // what is sold, written out in the request itself: the test account needs no products of its own
+  const what = { name: 'Douceur by Avi', description: 'All lessons, every new lesson and the chat with Avi.' };
+  const session = await stripe(
+    request,
+    'POST',
+    '/v1/checkout/sessions',
+    {
+      mode: 'subscription',
+      line_items: [
+        { price_data: { currency: 'eur', unit_amount: offer.once * 100, tax_behavior: 'inclusive', product_data: what }, quantity: 1 },
+        { price_data: { currency: 'eur', unit_amount: offer.monthly * 100, tax_behavior: 'inclusive', recurring: { interval: 'month' }, product_data: what }, quantity: 1 },
+      ],
+      subscription_data: {
+        description: 'Douceur by Avi',
+        metadata: { demo: '1' },
+        ...(later ? { trial_end: Math.floor(first.getTime() / 1000) } : {}),
+      },
+      custom_text: {
+        submit: {
+          message: later
+            ? `You pay ${euros(offer.once * 100)} today. The first ${euros(offer.monthly * 100)} follows on ${shortDate(first.toISOString())} and then every month, until you stop.`
+            : `You pay ${euros((offer.once + offer.monthly) * 100)} today and then ${euros(offer.monthly * 100)} every month, until you stop.`,
+        },
+      },
+      metadata: { demo: '1' },
+      success_url: `${origin}/api/pay/demo/?done={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/account/?view=new&pay=back#subscription`,
+    },
+    undefined,
+    key,
+  );
+  return session.url ? { ok: true, message: 'On to the payment page.', url: session.url as string } : { ok: false, status: 502, message: 'The payment page could not be opened. Please try again.' };
+}
+
+/** Back from the demo's payment page: the test subscription it made is stopped again. Says whether it was paid. */
+export async function endDemoCheckout(request: Request, sessionId: string): Promise<boolean> {
+  const key = demoPayKey();
+  if (!key || !/^cs_test_[A-Za-z0-9]+$/.test(sessionId)) return false;
+  const session = await stripe(request, 'GET', `/v1/checkout/sessions/${sessionId}`, {}, undefined, key);
+  if (session?.metadata?.demo !== '1') return false;
+  const subscription = idOf(session.subscription);
+  if (subscription) await stripe(request, 'DELETE', `/v1/subscriptions/${subscription}`, {}, undefined, key).catch((err) => console.warn('demo subscription', err instanceof Error ? err.message : err));
+  return session.status === 'complete';
+}

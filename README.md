@@ -81,6 +81,7 @@ Plain settings are in `wrangler.jsonc`. Secrets go in Cloudflare (Worker → Set
 | `SUPABASE_SECRET_KEY` | secret | Optional, goes with `SUPABASE_URL`. |
 | `STRIPE_SECRET_KEY` | secret | Stripe's secret key. Opens paying for the course and the Sales tab in the admin. A test key (`sk_test_…`) takes test cards only. |
 | `STRIPE_WEBHOOK_SECRET` | secret | The signing secret of the webhook in Stripe (`whsec_…`), see "Stripe" below. |
+| `STRIPE_TEST_KEY` | secret | Only for the demo ("Go in"): a Stripe secret key from test mode (`sk_test_…`). With it the demo's "Get access" opens Stripe's own payment page in test mode: the same page a member gets, where only Stripe's test cards work and nothing is charged. A live key is refused here. Without it the demo shows its own short stand-in for that page. |
 | `OWNER_EMAIL` | variable | Who is always an owner in `/admin/` (in `wrangler.jsonc`; several addresses with a comma between them). |
 
 ### CM.com
