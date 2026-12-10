@@ -133,9 +133,10 @@ const hours = a.doors ? (a.until ? `from ${a.doors} to ${a.until}` : `from ${a.d
             )
           }
           <dt>Dance</dt>
-          <dd>Kizomba, social dancing all night</dd>
+          <dd>Urban Kiz, Kizomba, Tarraxo, Douceur</dd>
         </dl>
-        {!venue && <p class="fine">Check Afterworkz on Instagram for this week's place and time.</p>}
+        {/* stays also with the address filled in: some Tuesdays there is no Afterworkz */}
+        <p class="fine">Check Afterworkz on Instagram for this week's place and time.</p>
         <p class="links">
           <a href={site.social.afterworkzInstagram} rel="noopener">Afterworkz on Instagram</a>
           <a href={site.social.afterworkzFacebook} rel="noopener">Afterworkz on Facebook</a>
@@ -146,33 +147,28 @@ const hours = a.doors ? (a.until ? `from ${a.doors} to ${a.until}` : `from ${a.d
 
   <section class="mode tight" aria-labelledby="photos-title">
     <h2 class="sr" id="photos-title">Photos</h2>
-    <Reel rows={a.best.map((row) => row.map((key) => `afterworkz/${key}`))} label="Afterworkz" credit={site.photoCredit} />
-    <div class="inner">
-      <p class="fine">
-        In a photo and rather not? Write to <a href={`mailto:${site.email}`}>{site.email}</a> and we take it down.
-      </p>
-    </div>
+    <Reel rows={a.best.map((row) => row.map((key) => `afterworkz/${key}`))} label="Afterworkz" />
   </section>
 
-  <section id="na-brasa" class="mode flush" data-light="gold" aria-labelledby="nabrasa-title">
+  {/* Afterworkz away from its own floor. No other venue is named here (Reza, 9 December 2026). */}
+  <section id="elsewhere" class="mode flush" data-light="gold" aria-labelledby="elsewhere-title">
     <div class="band low">
       <Img mediaKey="nabrasa/044" alt="The sun setting over the sea behind dune grass" sizes="100vw" data-speed="0.08" />
       <div class="veil"></div>
     </div>
     <div class="inner">
       <div class="cols">
-        <h2 class="big" id="nabrasa-title">Na Brasa</h2>
+        <h2 class="big" id="elsewhere-title">Somewhere else</h2>
         <div>
           <p class="copy wide">
-            In summer Afterworkz sometimes moves to the beach. At Na Brasa the sun goes down on one side and the dancing goes on
-            on the other.
+            Some weeks Afterworkz moves somewhere else. In summer that can be the beach, where the sun goes down on one side and
+            the dancing goes on on the other.
           </p>
-          <p class="fine">Photos from {a.nabrasa.shot}, by {site.photoCredit}.</p>
         </div>
       </div>
     </div>
     <div class="reel-after">
-      <Reel rows={[a.nabrasa.best.map((k) => `nabrasa/${k}`)]} label="Afterworkz at Na Brasa" credit={site.photoCredit} />
+      <Reel rows={[a.nabrasa.best.map((k) => `nabrasa/${k}`)]} label="Afterworkz somewhere else" />
     </div>
   </section>
   <ShopWindow />

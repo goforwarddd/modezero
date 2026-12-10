@@ -3432,7 +3432,7 @@ button.plain {
 }
 /* (on a phone the card is as wide as the screen allows, at most 350px) */
 .has-banner .inv-inside {
-  min-height: calc(20.5rem + min(350px, 88vw) * var(--shape, 0.5625));
+  min-height: calc(24rem + min(350px, 88vw) * var(--shape, 0.5625));
 }
 .inv-date {
   margin-top: auto;
@@ -3498,7 +3498,7 @@ button.plain {
     background-image: linear-gradient(to right, var(--crease), transparent 13%);
   }
   .has-banner .inv-inside {
-    min-height: max(calc(var(--pw) * 1.42), calc(20.5rem + var(--pw) * var(--shape, 0.5625)));
+    min-height: max(calc(var(--pw) * 1.42), calc(24rem + var(--pw) * var(--shape, 0.5625)));
   }
   .inv-cover {
     grid-row: 1;

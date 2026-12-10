@@ -52,15 +52,9 @@ const typed = invite.next && invite.next.date >= today().iso ? invite.next : nul
   </section>
 
   <section class="mode tight" aria-labelledby="past-title">
-    <div class="inner">
-      <h2 class="mid" id="past-title">Past editions</h2>
-    </div>
-    <Reel rows={invite.best.map((row) => row.map((key) => `invite/${key}`))} label="Invite" credit={site.photoCredit} />
-    <div class="inner">
-      <p class="fine">
-        In a photo and rather not? Write to <a href={`mailto:${site.email}`}>{site.email}</a> and we take it down.
-      </p>
-    </div>
+    {/* no heading in sight: the photos speak for themselves (Reza, 9 December 2026). A screen reader still hears one. */}
+    <h2 class="sr" id="past-title">Photos of earlier editions</h2>
+    <Reel rows={invite.best.map((row) => row.map((key) => `invite/${key}`))} label="Invite" />
   </section>
   <ShopWindow />
 </Base>

@@ -587,6 +587,29 @@ $$<HTMLElement>('[data-banner]').forEach((plate) => {
   else img.addEventListener('error', gone);
 });
 
+/* ── The banner on the invitation is shown whole ─────────────────────────────────────────────
+   The card's two halves are equally tall, and the half with the banner takes its height from the
+   half with the tickets. The styles reserve room by a guess; how much the date and the place
+   under the banner really take differs per edition. So the room is measured: when the banner is
+   lower than its own shape, the card grows by what it is short. */
+$$<HTMLElement>('.invitation.has-banner').forEach((card) => {
+  const inside = $<HTMLElement>('.inv-inside', card);
+  const fit = () => {
+    const plate = $<HTMLElement>('.inv-plate', card);
+    if (!inside) return;
+    inside.style.minHeight = '';
+    // a poster is fitted whole by itself; a wide banner must not lose its top and bottom
+    if (!plate || plate.classList.contains('poster')) return;
+    const shape = parseFloat(getComputedStyle(card).getPropertyValue('--shape')) || 0.5625;
+    const short = plate.clientWidth * shape - plate.clientHeight;
+    if (short > 1) inside.style.minHeight = `${Math.ceil(inside.offsetHeight + short)}px`;
+  };
+  fit();
+  addEventListener('resize', fit);
+  addEventListener('load', fit);
+  document.fonts?.ready.then(fit);
+});
+
 /* ── The legacy playlists ────────────────────────────────────────────────────────────────────
    The covers, titles and tracks are already in the page. SoundCloud's own player is only loaded
    when someone presses play or picks a track; it stays out of sight and is driven from here.
