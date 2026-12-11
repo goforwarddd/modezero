@@ -25,6 +25,8 @@ export interface Member {
 
 const COOKIE = 'mz_member';
 const DEMO_COOKIE = 'mz_demo';
+/** The demo's cookie, for parts of the site that show examples to someone looking around (the shop). */
+export const DEMO_COOKIE_NAME = DEMO_COOKIE;
 const CODE_MINUTES = 10;
 const TRIES = 5; // guesses per code
 const CODES_PER_QUARTER = 4; // codes per address per 15 minutes

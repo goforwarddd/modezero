@@ -1,0 +1,60 @@
+---
+// The shop: what Mode Zero has to wear. The products are added in the admin (/admin/shop/); while
+// there are none, the page says the shop opens soon (and the menu does not show it).
+import Base from '~/layouts/Base.astro';
+import '~/styles/shop.css';
+import Bag from '~/components/Bag.astro';
+import { money, shopProducts } from '~/lib/shop';
+
+export const prerender = false;
+
+const products = await shopProducts(Astro.request);
+const examples = products.some((p) => p.sample);
+---
+
+<Base title="Shop | Mode Zero" description="Mode Zero to wear: Afterworkz, Invite and Douceur on shirts and sweaters." light="zero" noindex={!products.length || examples}>
+  <section class="mode shop-page" aria-labelledby="shop-title">
+    <div class="inner">
+      <header class="shop-head">
+        <h1 class="big" id="shop-title">Shop</h1>
+        <p class="copy">{products.length ? 'Mode Zero to wear.' : 'The shop opens soon.'}</p>
+      </header>
+      {examples && <p class="shop-note">These are example products, to show the shop around. They cannot be bought.</p>}
+
+      {
+        products.length > 0 && (
+          <ul class="shop-grid">
+            {products.map((p, i) => (
+              <li>
+                <a class="shop-card" href={`/shop/${p.slug}/`}>
+                  <span class:list={['shop-pic', { two: p.pictures.length > 1 }]}>
+                    {p.pictures[0] && <img src={p.pictures[0]} alt="" loading={i < 3 ? 'eager' : 'lazy'} decoding="async" />}
+                    {p.pictures[1] && <img class="next" src={p.pictures[1]} alt="" loading="lazy" decoding="async" />}
+                    {p.status === 'soon' && <span class="shop-tag">Coming soon</span>}
+                  </span>
+                  <span class="shop-line">
+                    <span class="shop-name">{p.name}</span>
+                    <span class="shop-price">{money(p.price)}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+      {
+        !products.length && (
+          <p class="links">
+            <a class="btn" href="/tickets/">Get tickets</a>
+            <a href="/afterworkz/">Afterworkz, every Tuesday</a>
+          </p>
+        )
+      }
+    </div>
+  </section>
+  <Bag />
+</Base>
+
+<script>
+  import '~/scripts/shop.ts';
+</script>

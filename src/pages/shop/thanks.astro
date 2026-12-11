@@ -1,0 +1,55 @@
+---
+// Where Stripe sends a buyer back after paying: the order as the shop has it.
+import Base from '~/layouts/Base.astro';
+import '~/styles/shop.css';
+import { addressLines, money, orderOf } from '~/lib/shop';
+
+export const prerender = false;
+
+const order = await orderOf(Astro.request, Astro.url.searchParams.get('s') ?? '').catch(() => undefined);
+const paid = order && order.status !== 'open';
+const where = paid ? [order.name, ...addressLines(order.address)].filter(Boolean) : [];
+---
+
+<Base title="Thank you | Mode Zero shop" description="Your order in Mode Zero's shop." light="zero" noindex>
+  <section class="mode shop-thanks" aria-labelledby="thanks-title" data-bag-clear={paid ? '' : undefined}>
+    <div class="inner">
+      {
+        paid ? (
+          <>
+            <h1 class="big" id="thanks-title">Thank you</h1>
+            <p class="copy lead">Your order is in and paid.{order.email ? ` The receipt goes to ${order.email}.` : ''}</p>
+            <ul class="thanks-lines">
+              {order.items.map((l) => (
+                <li>
+                  <span>
+                    {l.qty} × {l.name}
+                    {l.size ? `, size ${l.size}` : ''}
+                  </span>
+                  <span>{money(l.qty * l.price)}</span>
+                </li>
+              ))}
+              <li class="sum">
+                <span>Paid</span>
+                <span>{money(order.total)}</span>
+              </li>
+            </ul>
+            {where.length > 0 && <p class="copy thanks-to">It goes to {where.join(', ')}.</p>}
+          </>
+        ) : (
+          <>
+            <h1 class="big" id="thanks-title">Not paid yet</h1>
+            <p class="copy lead">We have no paid order for this page. If you did pay, the payment may still be on its way: look again in a minute, or write to info@modezero.nl.</p>
+          </>
+        )
+      }
+      <p class="links">
+        <a class="btn" href="/shop/">Back to the shop</a>
+      </p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import '~/scripts/shop.ts';
+</script>

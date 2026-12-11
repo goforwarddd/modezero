@@ -15,6 +15,7 @@
 // What we keep: per member their Stripe customer, their subscription and its status
 // (member_access), and one line per payment for the sales page (payments). Never card details.
 // The products and prices at Stripe are made by this code from the amounts in the site.
+import { orderPaid } from './shop';
 import { site } from '~/data/site';
 import { sendAuto } from './emails';
 import { getEnv } from './env';
@@ -286,6 +287,11 @@ export async function handleStripeEvent(request: Request, event: Obj) {
   switch (event?.type) {
     case 'checkout.session.completed':
     case 'checkout.session.async_payment_succeeded': {
+      // a bag from the shop, not the course
+      if (object.metadata?.shop === '1') {
+        await orderPaid(request, event.type === 'checkout.session.async_payment_succeeded' ? { ...object, payment_status: 'paid' } : object);
+        break;
+      }
       const subscription = idOf(object.subscription);
       const paid = object.payment_status === 'paid' || event.type === 'checkout.session.async_payment_succeeded';
       if (subscription) await syncSubscription(request, subscription, { memberId: object.client_reference_id, paid });

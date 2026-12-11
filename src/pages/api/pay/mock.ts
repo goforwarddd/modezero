@@ -23,6 +23,17 @@ export const GET: APIRoute = async ({ request }) => {
   if (session) {
     const found = mock.sessions.get(session);
     if (!found) return new Response('No such session', { status: 404 });
+    if (q.get('do') === 'pay' && found.metadata?.shop === '1') {
+      // a bag from the shop: paid, with an address as Stripe would have asked for it
+      const lines = Object.values((found.line_items ?? {}) as Record<string, any>);
+      Object.assign(found, {
+        status: 'complete',
+        payment_status: 'paid',
+        amount_total: lines.reduce((sum: number, l: any) => sum + Number(l.quantity) * Number(l.price_data?.unit_amount ?? 0), 0),
+        customer_details: { email: 'buyer@example.com', name: 'Sam Example', address: { line1: 'Voorbeeldstraat 1', postal_code: '3011 AA', city: 'Rotterdam', country: 'NL' } },
+      });
+      return Response.redirect(String(found.success_url).replace('{CHECKOUT_SESSION_ID}', session), 303);
+    }
     if (q.get('do') === 'pay') {
       await tell(mockPay(session));
       return Response.redirect(String(found.success_url).replace('{CHECKOUT_SESSION_ID}', session), 303);

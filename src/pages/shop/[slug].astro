@@ -1,0 +1,93 @@
+---
+// One product of the shop: its pictures large, one under the other, and next to them what it is,
+// what it costs, the size to pick and the button that puts it in the bag.
+import Base from '~/layouts/Base.astro';
+import '~/styles/shop.css';
+import Bag from '~/components/Bag.astro';
+import { shop } from '~/data/shop';
+import { money, productBySlug } from '~/lib/shop';
+
+export const prerender = false;
+
+const product = await productBySlug(Astro.request, Astro.params.slug ?? '');
+if (!product) return Astro.rewrite('/404');
+const p = product;
+const forSale = p.status === 'on' && !p.sample;
+const details = p.details.split('\n').filter(Boolean);
+const origin = Astro.url.origin;
+const ld = forSale
+  ? {
+      '@type': 'Product',
+      name: p.name,
+      description: p.description || undefined,
+      image: p.pictures.map((src) => origin + src),
+      brand: { '@type': 'Brand', name: 'Mode Zero' },
+      offers: { '@type': 'Offer', price: (p.price / 100).toFixed(2), priceCurrency: 'EUR', availability: 'https://schema.org/InStock', url: `${origin}/shop/${p.slug}/` },
+    }
+  : undefined;
+---
+
+<Base title={`${p.name} | Mode Zero shop`} description={p.description || `${p.name}, from Mode Zero's shop.`} light="zero" image={p.sample ? undefined : p.pictures[0]} schema={[ld]} noindex={Boolean(p.sample)}>
+  <section class="mode product" aria-labelledby="product-title">
+    <div class="inner">
+      <p class="product-back"><a href="/shop/">All of the shop</a></p>
+      <div class="product-cols">
+        <div class="product-pics" data-product-pics>
+          {p.pictures.map((src, i) => <img src={src} alt={i === 0 ? p.name : `${p.name}, picture ${i + 1}`} loading={i === 0 ? 'eager' : 'lazy'} decoding="async" />)}
+        </div>
+
+        <div class="product-info">
+          <h1 class="mid" id="product-title">{p.name}</h1>
+          <p class="product-price">{money(p.price)}</p>
+          {p.description && <p class="copy">{p.description}</p>}
+
+          {
+            p.status === 'on' ? (
+              <form class="product-form" data-product={JSON.stringify({ id: p.id, slug: p.slug, name: p.name, price: p.price, picture: p.pictures[0] ?? '', most: shop.most })}>
+                {p.sizes.length > 0 && (
+                  <fieldset class="product-sizes">
+                    <legend>Size</legend>
+                    <div class="size-row">
+                      {p.sizes.map((size) => (
+                        <label>
+                          <input type="radio" name="size" value={size} required />
+                          <span>{size}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+                <div class="product-buy">
+                  <label class="qty">
+                    <span class="sr">How many</span>
+                    <button type="button" data-qty="-1" aria-label="One less">−</button>
+                    <input type="number" name="qty" value="1" min="1" max={shop.most} inputmode="numeric" />
+                    <button type="button" data-qty="1" aria-label="One more">+</button>
+                  </label>
+                  <button class="btn" type="submit" disabled={p.sample}>Add to bag</button>
+                </div>
+                <p class="product-say" data-product-say role="status">{p.sample ? 'An example product: it cannot be bought.' : ''}</p>
+                {shop.delivery && <p class="fine">{shop.delivery}</p>}
+              </form>
+            ) : (
+              <p class="product-soon">Coming soon</p>
+            )
+          }
+
+          {
+            details.length > 0 && (
+              <ul class="product-details">
+                {details.map((d) => <li>{d}</li>)}
+              </ul>
+            )
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+  <Bag />
+</Base>
+
+<script>
+  import '~/scripts/shop.ts';
+</script>

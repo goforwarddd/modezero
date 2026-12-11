@@ -173,6 +173,22 @@ All emails share one look, `emailShell` in `src/data/emails.ts`: black, chalk wh
 
 While `course.demo` is on, the "Go in" button also shows the admin, as a sample owner with made-up people. Nothing is read from or written to the database then.
 
+### The films on Home
+
+The part "On film" on the home page shows one playlist of Mode Zero's YouTube channel. Which one is set in `src/data/films.ts`: the id is the part after `list=` in the playlist's link. The titles and pictures are read from the playlist's public feed by the server (no key needed) and kept for half an hour, so a film added to the playlist shows by itself. The pictures are served from the site's own address (`/api/yt-thumb/`), so a visitor's browser loads nothing from YouTube before they press play; then YouTube's player (youtube-nocookie.com) takes the place of the picture. While YouTube gives no films, the part stays off the page.
+
+### The shop
+
+`/shop/` sells products that are added in the admin, under Shop (`/admin/shop/`, for owners and admins): a name, a price in euros (btw included), pictures, a few sentences, details, sizes, and whether it is hidden, coming soon or for sale. The menu shows "Shop" as soon as one product is on the shop.
+
+- **Pictures** are made smaller in the browser (at most 1600 px) before they are sent, kept in Supabase Storage (the private bucket `shop`) and served from the site's own address (`/api/shop-picture/`).
+- **Paying** goes through Stripe Checkout, one payment per bag. Stripe asks for the address. Names and prices never come from the browser: every line of the bag is looked up in the shop when paying starts. The countries an order can go to, what sending costs and the line about delivery are in `src/data/shop.ts`; sending costs nothing extra until an amount is filled in there.
+- **Orders** show in the admin under Shop, Orders, from the moment they are paid, with what was ordered and where it goes; "Mark as sent" is for the crew's own overview. A paid order also sends an email to `CONTACT_TO`. The site learns that an order was paid from Stripe's webhook (`checkout.session.completed`, the same address as for the course) and from the thank-you page the buyer lands on.
+- **Who makes and sends the pieces** is not connected: no print partner is linked yet. Until one is, someone sends each order by hand (or passes it on).
+- **Examples**: while there are no real products, the demo behind "Go in" shows three example products (`src/data/shop.ts`, drawn by `tools/shop_samples.py`). They cannot be bought. On your own machine `--var SHOP_SAMPLES:1` shows them too.
+
+The tables are in `supabase/migrations/20261211121500_modezero_shop.sql`.
+
 ### Keeping it safe
 
 What the site does by itself, and where to find it:

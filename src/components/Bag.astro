@@ -1,0 +1,27 @@
+---
+// The bag of the shop: a button that follows the page while there is something in it, and a sheet
+// from the side with what was picked, the amounts to change, and the way to Stripe's payment page.
+// The bag itself is kept in the visitor's own browser (src/scripts/shop.ts); names and prices are
+// checked against the shop again when paying starts.
+---
+
+<button class="bag-open" type="button" data-bag-open hidden>
+  Bag <span data-bag-count>0</span>
+</button>
+
+<dialog class="bag" id="bag" aria-labelledby="bag-title">
+  <div class="bag-in">
+    <header class="bag-head">
+      <h2 class="mid" id="bag-title">Your bag</h2>
+      <button class="bag-close" type="button" data-bag-close>Close</button>
+    </header>
+    <ul class="bag-lines" data-bag-lines></ul>
+    <p class="bag-empty" data-bag-empty>There is nothing in your bag yet.</p>
+    <footer class="bag-foot" data-bag-foot hidden>
+      <p class="bag-sum"><span>Total</span> <strong data-bag-total></strong></p>
+      <p class="bag-say" data-bag-say role="status"></p>
+      <button class="btn" type="button" data-bag-pay>Check out</button>
+      <p class="fine">You pay on Stripe's secure page. Your address is asked there.</p>
+    </footer>
+  </div>
+</dialog>

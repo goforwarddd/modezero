@@ -26,6 +26,8 @@ const mail = [
   { what: 'Book', to: site.bookings },
   { what: 'Events', to: site.events },
 ];
+import { menuOf } from '~/lib/nav';
+const nav = await menuOf(Astro.request);
 ---
 
 <footer class="foot" id="contact" data-light="zero">
@@ -42,7 +44,7 @@ const mail = [
 
     <nav class="foot-modes" aria-label="Pages">
       {
-        site.nav.map((item) => (
+        nav.map((item) => (
           <a href={item.href}>
             <span class="foot-mode">{item.label}</span>
             <span class="foot-about">{item.about}</span>

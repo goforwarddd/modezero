@@ -13,6 +13,8 @@ import { site } from '~/data/site';
 
 const here = Astro.url.pathname;
 const on = (href: string) => (here.startsWith(href) ? 'page' : undefined);
+import { menuOf } from '~/lib/nav';
+const nav = await menuOf(Astro.request);
 ---
 
 <header id="bar">
@@ -21,7 +23,7 @@ const on = (href: string) => (here.startsWith(href) ? 'page' : undefined);
   </a>
   <nav aria-label="Main">
     {
-      site.nav.map((item) => (
+      nav.map((item) => (
         <a class="word" href={item.href} aria-current={on(item.href)}>
           {item.label}
         </a>
@@ -54,7 +56,7 @@ const on = (href: string) => (here.startsWith(href) ? 'page' : undefined);
   </div>
   <nav class="menu-pages" aria-label="Pages">
     {
-      site.nav.map((item, i) => (
+      nav.map((item, i) => (
         <a href={item.href} aria-current={on(item.href)} style={`--i:${i}`}>
           <span class="menu-page">{item.label}</span>
           <span class="menu-about">{item.about}</span>
@@ -62,7 +64,7 @@ const on = (href: string) => (here.startsWith(href) ? 'page' : undefined);
       ))
     }
   </nav>
-  <p class="menu-go" style={`--i:${site.nav.length}`}>
+  <p class="menu-go" style={`--i:${nav.length}`}>
     <a class="btn" href="/tickets/">Get tickets</a>
     <a class="btn line" href="/account/">Your account</a>
   </p>

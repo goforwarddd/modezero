@@ -1,0 +1,119 @@
+---
+// The shop in the admin: the products (add one, change it, put it on the shop or take it off, its
+// pictures, price, sizes and words) and the orders that were paid. For owners and admins.
+// Everything on this page is done by src/scripts/shop-admin.ts through /api/shop-admin/.
+// In the demo behind "Go in" it shows the example products and keeps nothing.
+import Base from '~/layouts/Base.astro';
+import '~/styles/admin.css';
+import '~/styles/shop.css';
+import { crewOf, may } from '~/lib/admin';
+import { STATUS, allProducts, paidOrders, samples } from '~/lib/shop';
+import { stripeReady } from '~/lib/stripe';
+import { stored } from '~/lib/store';
+
+export const prerender = false;
+
+const { crew, signedIn } = await crewOf(Astro.request);
+if (!crew && !signedIn) return Astro.redirect('/login/?next=/admin/shop/', 302);
+if (!crew || !may(crew.role, 'shop')) return Astro.redirect('/admin/', 302);
+
+const read = async <T,>(what: string, get: () => Promise<T>, otherwise: T) => {
+  try {
+    return await get();
+  } catch (err) {
+    console.error('shop admin', what, err);
+    return otherwise;
+  }
+};
+const products = crew.demo ? samples() : await read('products', () => allProducts(Astro.request), []);
+const orders = crew.demo ? [] : await read('orders', () => paidOrders(Astro.request), []);
+const ready = { stored: stored(Astro.request), paying: stripeReady(Astro.request) };
+---
+
+<Base title="Shop | Admin | Mode Zero" description="The shop's products and orders." light="zero" noindex app>
+  <main class="sadm" data-shop-admin>
+    <header class="sadm-top">
+      <h1 class="big">Shop</h1>
+      <p class="links">
+        <a href="/admin/">Back to the admin</a>
+        <a href="/shop/">Look at the shop</a>
+      </p>
+    </header>
+    {crew.demo && <p class="dash-demo">This is a demo of the admin, with example products. Nothing you change here is saved.</p>}
+    {!crew.demo && !ready.stored && <p class="dash-demo">There is no database connected yet, so products cannot be kept.</p>}
+    {!crew.demo && ready.stored && !ready.paying && <p class="dash-demo">Stripe is not connected yet: products show on the shop, paying does not work.</p>}
+    <noscript><p class="dash-demo">The admin needs JavaScript to work.</p></noscript>
+
+    <nav class="sadm-tabs" aria-label="Shop">
+      <a href="#products" data-tab="products" aria-current="true">Products</a>
+      <a href="#orders" data-tab="orders">Orders <span data-order-count></span></a>
+    </nav>
+
+    <section id="products" data-pane="products" aria-label="Products">
+      <div class="sadm-bar">
+        <p class="quiet">A product is only on the shop while it says "For sale" or "Coming soon". The first picture is the one the shop shows.</p>
+        <button class="btn" type="button" data-new>Add a product</button>
+      </div>
+
+      <form class="sadm-edit" data-edit hidden>
+        <h2 class="mid" data-edit-title>New product</h2>
+        <div class="two">
+          <div class="field">
+            <label for="sp-name">Name</label>
+            <input id="sp-name" name="name" type="text" maxlength="80" required placeholder="Afterworkz T-shirt" />
+          </div>
+          <div class="field">
+            <label for="sp-price">Price in euros, btw included</label>
+            <input id="sp-price" name="price" type="text" inputmode="decimal" maxlength="9" required placeholder="30" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Pictures <span class="opt">(up to 8, the first is the one the shop shows)</span></label>
+          <ul class="sadm-pics" data-pics></ul>
+        </div>
+        <div class="field">
+          <label for="sp-description">What it is <span class="opt">(a few sentences)</span></label>
+          <textarea id="sp-description" name="description" rows="3" maxlength="1200"></textarea>
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="sp-details">Details <span class="opt">(one per line: the fabric, the fit, the print)</span></label>
+            <textarea id="sp-details" name="details" rows="4" maxlength="600"></textarea>
+          </div>
+          <div>
+            <div class="field">
+              <label for="sp-sizes">Sizes <span class="opt">(with commas; empty for one size)</span></label>
+              <input id="sp-sizes" name="sizes" type="text" maxlength="120" placeholder="S, M, L, XL" />
+            </div>
+            <div class="field">
+              <label for="sp-status">On the shop</label>
+              <select id="sp-status" name="status">
+                {Object.entries(STATUS).map(([value, label]) => <option value={value}>{label}</option>)}
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="sadm-foot">
+          <button class="btn" type="submit">Save</button>
+          <button class="sadm-link" type="button" data-cancel>Close without saving</button>
+          <p class="sadm-say" data-say role="status"></p>
+        </div>
+      </form>
+
+      <ul class="sadm-list" data-products></ul>
+      <p class="quiet" data-no-products hidden>No products yet. Add the first one.</p>
+    </section>
+
+    <section id="orders" data-pane="orders" aria-label="Orders" hidden>
+      <p class="quiet" style="margin-top:1.6em">Every order that was paid, newest first. Mark it as sent when it is on its way.</p>
+      <ul class="sadm-list" data-orders></ul>
+      <p class="quiet" data-no-orders hidden>No orders yet.</p>
+    </section>
+
+    <script type="application/json" id="shop-data" set:html={JSON.stringify({ products, orders, labels: STATUS, demo: crew.demo }).replace(/</g, '\\u003c')} />
+  </main>
+</Base>
+
+<script>
+  import '~/scripts/shop-admin.ts';
+</script>
