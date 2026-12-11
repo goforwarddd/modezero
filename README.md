@@ -179,7 +179,7 @@ The part "On film" on the home page shows one playlist of Mode Zero's YouTube ch
 
 ### The shop
 
-`/shop/` sells products that are added in the admin, under Shop (`/admin/shop/`, for owners and admins): a name, a price in euros (btw included), pictures, a few sentences, details, sizes, and whether it is hidden, coming soon or for sale. The menu shows "Shop" as soon as one product is on the shop.
+`/shop/` sells products that are added in the admin, under Shop (`/admin/shop/`, for owners and admins): a name, a price in euros (btw included), pictures, a few sentences, details, sizes, and whether it is hidden, coming soon or for sale. "Shop" is always in the menu; while there are no products the page says the shop opens soon.
 
 - **Pictures** are made smaller in the browser (at most 1600 px) before they are sent, kept in Supabase Storage (the private bucket `shop`) and served from the site's own address (`/api/shop-picture/`).
 - **Paying** goes through Stripe Checkout, one payment per bag. Stripe asks for the address. Names and prices never come from the browser: every line of the bag is looked up in the shop when paying starts. The countries an order can go to, what sending costs and the line about delivery are in `src/data/shop.ts`; sending costs nothing extra until an amount is filled in there.
