@@ -38,8 +38,8 @@ function policy(url: URL) {
     `font-src 'self' ${here} data:`,
     "media-src 'self' blob:",
     `connect-src 'self' https://cloudflareinsights.com${ga ? ' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com' : ''}`,
-    // SoundCloud's player, and CM.com's ticket shop when it is shown inside the Invite page
-    "frame-src 'self' https://w.soundcloud.com https://*.cm.com",
+    // SoundCloud's player, CM.com's ticket shop when it is shown inside the Invite page, and YouTube's player for the films on Home
+    "frame-src 'self' https://w.soundcloud.com https://*.cm.com https://www.youtube-nocookie.com",
     "object-src 'none'",
     "base-uri 'self'",
     // forms go to the site itself; without JavaScript the pay buttons pass on to Stripe's pages

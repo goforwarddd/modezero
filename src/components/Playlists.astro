@@ -14,13 +14,18 @@ import Img from './Img.astro';
 import { playlists } from '~/data/playlists';
 import { site } from '~/data/site';
 
+interface Props {
+  /** It comes after another part in the same dark light, so it needs no room for a change of light. */
+  follows?: boolean;
+}
+const { follows = false } = Astro.props;
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;
 const minutes = (p: (typeof playlists)[number]) => Math.round(p.tracks.reduce((sum, t) => sum + t.seconds, 0) / 60);
 // how many tracks show before "View all"
 const FIRST = 5;
 ---
 
-<section id="playlists" class="mode shift" data-light="zero" aria-labelledby="playlists-title">
+<section id="playlists" class:list={['mode', { shift: !follows }]} data-light="zero" aria-labelledby="playlists-title">
   <div class="inner cols">
     <div class="text">
       <h2 class="big" id="playlists-title">Our legacy playlists</h2>

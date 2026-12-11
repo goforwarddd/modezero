@@ -1,0 +1,77 @@
+---
+// Films from Mode Zero's YouTube channel, on the home page: one large screen and the other films
+// of the playlist in a row under it. The titles and pictures are read from the playlist by the
+// server (src/lib/youtube.ts), so everything shows at once and nothing is loaded from YouTube
+// before someone presses play. Then YouTube's player takes the place of the picture, inside the
+// same screen (its address without cookies, youtube-nocookie.com). A film in the row puts itself
+// on the screen and plays. The room is lit by the screen: the picture, blurred, glows behind it.
+// Without JavaScript the play button and the row are plain links to the films on YouTube.
+import type { FilmList } from '~/lib/youtube';
+import { watchUrl } from '~/lib/youtube';
+import { site } from '~/data/site';
+
+interface Props {
+  list: FilmList;
+}
+const { list } = Astro.props;
+const first = list.films[0];
+const thumb = (id: string) => `/api/yt-thumb/?v=${id}`;
+---
+
+<section id="films" class="mode shift" data-light="zero" aria-labelledby="films-title">
+  <div class="inner">
+    <div class="cols">
+      <h2 class="big" id="films-title">On film</h2>
+      <div>
+        <p class="copy wide">Films from our YouTube channel. Press play and they run right here.</p>
+        <p class="links">
+          <a href={site.social.youtube} rel="noopener">Mode Zero on YouTube</a>
+        </p>
+      </div>
+    </div>
+
+    <div class="films" data-films>
+      <div class="film-screen">
+        <img class="film-glow" src={thumb(first.id)} alt="" aria-hidden="true" data-film-glow />
+        <div class="film-frame" data-film-frame>
+          <img class="film-poster" src={thumb(first.id)} alt="" width="1280" height="720" data-film-poster />
+          <div class="film-now">
+            <a class="film-play" href={watchUrl(first.id, list.playlist)} rel="noopener" data-film-play>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l13-7.500z"></path></svg>
+              <span class="sr">Play{' '}<span data-film-say>{first.title}</span></span>
+            </a>
+            <div class="film-words">
+              <p class="mid" data-film-title>{first.title}</p>
+              <p class="film-sub" data-film-sub>{first.sub}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {
+        list.films.length > 1 && (
+          <ol class="film-row" aria-label="More films">
+            {list.films.map((film, i) => (
+              <li>
+                <a
+                  href={watchUrl(film.id, list.playlist)}
+                  rel="noopener"
+                  data-film={film.id}
+                  data-title={film.title}
+                  data-sub={film.sub}
+                  aria-current={i === 0 ? 'true' : undefined}
+                >
+                  <span class="film-thumb">
+                    <img src={thumb(film.id)} alt="" width="1280" height="720" loading="lazy" decoding="async" />
+                  </span>
+                  <span class="film-name">{film.title}</span>
+                  {film.sub && <span class="film-who">{film.sub}</span>}
+                </a>
+              </li>
+            ))}
+          </ol>
+        )
+      }
+    </div>
+  </div>
+</section>

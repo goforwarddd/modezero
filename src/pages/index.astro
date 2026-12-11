@@ -7,6 +7,7 @@ import Mark from '~/components/Mark.astro';
 import Img from '~/components/Img.astro';
 import Frame from '~/components/Frame.astro';
 import Insta from '~/components/Insta.astro';
+import Films from '~/components/Films.astro';
 import Playlists from '~/components/Playlists.astro';
 import Archive from '~/components/Archive.astro';
 import Ten from '~/components/Ten.astro';
@@ -14,6 +15,7 @@ import { site } from '~/data/site';
 import { invite } from '~/data/invite';
 import { comingAfterworkz } from '~/lib/agenda';
 import { nextEvent } from '~/lib/cm';
+import { filmList } from '~/lib/youtube';
 import { eventLd } from '~/lib/seo';
 import { longDate, today } from '~/lib/time';
 
@@ -22,6 +24,8 @@ export const prerender = false;
 
 // the next night the crew picked in /admin/, or the next Tuesday while they picked none
 const { night } = await comingAfterworkz(Astro.request);
+// the films of our YouTube playlist; the part stays off the page while YouTube gives none
+const filmed = await filmList();
 const edition = await nextEvent('invite', Astro.request);
 const typed = invite.next && invite.next.date >= today().iso ? invite.next : null;
 const inviteDate = edition?.date ?? typed?.date;
@@ -164,7 +168,9 @@ const sentence =
     </div>
   </section>
 
-  <Playlists />
+  {filmed && <Films list={filmed} />}
+
+  <Playlists follows={Boolean(filmed)} />
 
   <section id="about" class="mode" aria-labelledby="about-title">
     <div class="inner cols center">

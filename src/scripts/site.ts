@@ -536,6 +536,60 @@ vibes.forEach((vibe) => {
   });
 });
 
+/* ── The films ─────────────────────────────────────────────────────────────────────────────── */
+// The play button puts YouTube's player in the place of the picture; a film in the row puts itself
+// on the screen and plays. Until then nothing is loaded from YouTube (src/components/Films.astro).
+const films = $('[data-films]');
+const filmFrame = films && $('[data-film-frame]', films);
+if (films && filmFrame) {
+  const row = $$<HTMLAnchorElement>('[data-film]', films);
+  const play = $<HTMLAnchorElement>('[data-film-play]', films);
+  let now = row[0]?.dataset.film ?? new URL(play?.href ?? location.href).searchParams.get('v') ?? '';
+  const start = () => {
+    if (!/^[\w-]{11}$/.test(now)) return;
+    let player = $<HTMLIFrameElement>('iframe', filmFrame);
+    if (!player) {
+      player = document.createElement('iframe');
+      player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      player.allowFullscreen = true;
+      player.referrerPolicy = 'strict-origin-when-cross-origin';
+      filmFrame.append(player);
+    }
+    player.title = $('[data-film-title]', films)?.textContent ?? 'Film';
+    player.src = `https://www.youtube-nocookie.com/embed/${now}?autoplay=1&rel=0&playsinline=1`;
+    films.classList.add('is-playing');
+  };
+  const pick = (a: HTMLAnchorElement) => {
+    now = a.dataset.film ?? now;
+    row.forEach((other) => (other === a ? other.setAttribute('aria-current', 'true') : other.removeAttribute('aria-current')));
+    const picture = $<HTMLImageElement>('img', a)?.src;
+    if (picture) $$<HTMLImageElement>('[data-film-poster], [data-film-glow]', films).forEach((img) => (img.src = picture));
+    const title = $('[data-film-title]', films);
+    const sub = $('[data-film-sub]', films);
+    const say = $('[data-film-say]', films);
+    if (title) title.textContent = a.dataset.title ?? '';
+    if (sub) sub.textContent = a.dataset.sub ?? '';
+    if (say) say.textContent = a.dataset.title ?? '';
+    if (play) play.href = a.href;
+  };
+  play?.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    start();
+  });
+  row.forEach((a) =>
+    a.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      pick(a);
+      start();
+      // the screen may be out of view on a phone: bring it back
+      const top = filmFrame.getBoundingClientRect().top;
+      if (top < 0 || top > innerHeight * 0.5) filmFrame.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    }),
+  );
+}
+
 /* ── Photo viewer ──────────────────────────────────────────────────────────────────────────── */
 const lightbox = $<HTMLDialogElement>('#lightbox');
 if (lightbox && typeof lightbox.showModal === 'function') {
