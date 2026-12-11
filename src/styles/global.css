@@ -3219,6 +3219,193 @@ button.plain {
   margin-top: clamp(40px, 7vh, 80px);
 }
 
+/* ── The vibes: nights in other rooms (src/components/Vibe.astro) ─────────── */
+/* As it stands here it is one still screen per night: the wide photo, the words, and a row of
+   photos to scroll sideways by hand. That is what someone gets without the script or with less
+   motion asked for. The script adds "vibes" to <html>, and then each night is a long stretch of
+   page with a stage that stays in view (further down). */
+.vibes-intro {
+  padding-bottom: clamp(48px, 9vh, 110px);
+}
+.vibe {
+  position: relative;
+  --card: clamp(210px, min(44vh, 46vw), 480px);
+  --card: clamp(210px, min(44svh, 46vw), 480px);
+}
+.vibe + .vibe {
+  margin-top: clamp(28px, 5vh, 56px);
+}
+.vibe-stage {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(28px, 5vh, 56px);
+  min-height: min(100vh, 900px);
+  min-height: min(100svh, 900px);
+  overflow: hidden;
+  color: var(--chalk);
+}
+.vibe-back,
+.vibe-veil {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.vibe-back img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* a black and white photo takes the colours of its night */
+.vibe.tint .vibe-back::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, var(--g1), var(--g2));
+  mix-blend-mode: color;
+}
+/* the night's own dark over the photo: most where the words stand and at the foot. With the script
+   it grows a little darker while the row of photos travels past (--p), so the photos stand out. */
+.vibe-veil {
+  background:
+    linear-gradient(to right, color-mix(in srgb, var(--base) 82%, transparent), transparent 64%),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--base) 62%, transparent),
+      color-mix(in srgb, var(--base) 30%, transparent) 42%,
+      color-mix(in srgb, var(--base) 76%, transparent)
+    );
+}
+.vibe.flip .vibe-veil {
+  background:
+    linear-gradient(to left, color-mix(in srgb, var(--base) 82%, transparent), transparent 64%),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--base) 62%, transparent),
+      color-mix(in srgb, var(--base) 30%, transparent) 42%,
+      color-mix(in srgb, var(--base) 76%, transparent)
+    );
+}
+.vibe-veil::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--base);
+  opacity: calc(var(--p, 0) * 0.34);
+}
+.vibe-words {
+  padding: clamp(92px, 15vh, 160px) var(--gut) 0;
+}
+.vibe-words .big {
+  font-size: clamp(2.6rem, 9vw, 8.5rem);
+}
+.vibe-words .copy {
+  margin-top: 0.9em;
+}
+.vibe.flip .vibe-words {
+  text-align: right;
+}
+.vibe.flip .vibe-words .copy {
+  margin-left: auto;
+}
+.vibe-strip {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.5vw, 24px);
+  padding: 18px var(--gut) clamp(40px, 8vh, 84px);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.vibe-strip::-webkit-scrollbar {
+  display: none;
+}
+.vibe-strip a {
+  flex: none;
+  display: block;
+  height: var(--card);
+  aspect-ratio: var(--ratio, 1.74);
+  overflow: hidden;
+  background: #000;
+  scroll-snap-align: center;
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.45);
+}
+.vibe-strip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s var(--ease);
+}
+.vibe-strip a:hover img {
+  transform: scale(1.03);
+}
+/* a narrow screen: the photos stand upright and large, cut around the dancers */
+@media (max-width: 699px) {
+  .vibe {
+    --card: min(46vh, 98vw);
+    --card: min(46svh, 98vw);
+  }
+  .vibe-strip a {
+    aspect-ratio: 5 / 6;
+  }
+}
+
+/* with the script: each night is a long stretch of page. Its stage comes up as a window, opens to
+   the whole screen and stays there while the row of photos travels past; at the end it closes to
+   a window again and leaves. The script sets --w (how far the window is open), --p (how far
+   through the night) and --q (how far the row has travelled), all from 0 to 1. */
+.vibes .vibe {
+  height: 250vh;
+  height: 250svh;
+}
+.vibes .vibe + .vibe {
+  margin-top: 0;
+}
+.vibes .vibe-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  min-height: 0;
+  clip-path: inset(calc((1 - var(--w, 0)) * 9%) calc((1 - var(--w, 0)) * 10%) round calc((1 - var(--w, 0)) * 26px));
+}
+.vibes .vibe-back img {
+  transform: scale(calc(1.03 + var(--p, 0) * 0.13));
+  will-change: transform;
+}
+.vibes .vibe-words {
+  transform: translate3d(calc(var(--p, 0) * -4vw), 0, 0);
+  opacity: calc(var(--w, 0) * 1.6 - 0.6);
+}
+.vibes .vibe.flip .vibe-words {
+  transform: translate3d(calc(var(--p, 0) * 4vw), 0, 0);
+}
+/* the row: from just in view at one side to its last photo at the other */
+.vibes .vibe-strip {
+  width: max-content;
+  padding-inline: 0;
+  overflow: visible;
+  transform: translate3d(calc(64vw * (1 - var(--q, 0)) + (100vw - 100% - var(--gut)) * var(--q, 0)), 0, 0);
+  will-change: transform;
+}
+.vibes .vibe.flip .vibe-strip {
+  transform: translate3d(calc((36vw - 100%) * (1 - var(--q, 0)) + var(--gut) * var(--q, 0)), 0, 0);
+}
+/* the photos lie as put down by hand: each a little turned and a little higher or lower */
+.vibes .vibe-strip a:nth-child(odd) {
+  rotate: -1.3deg;
+  translate: 0 -2.5%;
+}
+.vibes .vibe-strip a:nth-child(even) {
+  rotate: 1.1deg;
+  translate: 0 2.5%;
+}
+.vibes .vibe-strip a:nth-child(3n) {
+  rotate: 0.4deg;
+}
+
 /* ── The photo viewer ─────────────────────────────────────────────────────── */
 .lightbox,
 .shop {

@@ -1,0 +1,68 @@
+---
+// One night of Afterworkz away from its own floor, as a room you scroll through: the page takes
+// that night's light, a wide photo opens from a window to the whole screen and stays there, and
+// a row of photos travels past it sideways while you scroll (src/scripts/site.ts, "The vibes").
+// A click on a photo opens it large, in the viewer of Base.astro.
+// Without the script, or for someone who asked for less motion, it is one still screen with the
+// wide photo, the words, and the row to scroll sideways by hand.
+import Img from '~/components/Img.astro';
+import { media, srcset } from '~/lib/media';
+import type { LightName } from '~/data/lights';
+
+interface Photo {
+  /** A key from the media manifest. */
+  key: string;
+  /** What is seen in the photo. No names. */
+  alt: string;
+  /** Which part stays in view where the photo is cut upright (a phone): CSS object-position. */
+  at?: string;
+}
+interface Props {
+  id: string;
+  light: LightName;
+  title: string;
+  line: string;
+  back: Photo;
+  photos: Photo[];
+  /** The row comes from the left and the words stand right. */
+  flip?: boolean;
+  /** The wide photo is black and white and takes the colours of the night's light. */
+  tint?: boolean;
+}
+
+const { id, light, title, line, back, photos, flip = false, tint = false } = Astro.props;
+const shown = photos.flatMap((photo) => {
+  const entry = media(photo.key);
+  return entry ? [{ photo, entry, set: srcset(entry) }] : [];
+});
+---
+
+<section class:list={['vibe', { flip, tint }]} id={id} data-light={light} data-vibe aria-labelledby={`${id}-title`}>
+  <div class="vibe-stage">
+    <div class="vibe-back"><Img mediaKey={back.key} alt={back.alt} sizes="100vw" style={back.at ? `object-position:${back.at}` : undefined} /></div>
+    <div class="vibe-veil"></div>
+    <div class="vibe-words">
+      <h3 class="big" id={`${id}-title`}>{title}</h3>
+      <p class="copy">{line}</p>
+    </div>
+    <div class="vibe-strip" data-gallery data-vibe-strip>
+      {
+        shown.map(({ photo, entry, set }) => (
+          <a href={set.largest} data-w={entry.width} data-h={entry.height} data-caption="Afterworkz" style={`--ratio:${entry.ratio}`}>
+            <img
+              src={set.src}
+              srcset={set.srcset}
+              sizes="80vh"
+              width={entry.width}
+              height={entry.height}
+              alt={photo.alt}
+              loading="lazy"
+              decoding="async"
+              style={photo.at ? `object-position:${photo.at}` : undefined}
+            />
+          </a>
+        ))
+      }
+    </div>
+  </div>
+</section>

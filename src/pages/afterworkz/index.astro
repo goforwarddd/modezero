@@ -7,6 +7,7 @@ import Mark from '~/components/Mark.astro';
 import Img from '~/components/Img.astro';
 import Frame from '~/components/Frame.astro';
 import Reel from '~/components/Reel.astro';
+import Vibe from '~/components/Vibe.astro';
 import ShopWindow from '~/components/ShopWindow.astro';
 import { site } from '~/data/site';
 import { afterworkz as a } from '~/data/afterworkz';
@@ -151,25 +152,36 @@ const hours = a.doors ? (a.until ? `from ${a.doors} to ${a.until}` : `from ${a.d
   </section>
 
   {/* Afterworkz away from its own floor. No other venue is named here (Reza, 9 December 2026). */}
-  <section id="elsewhere" class="mode flush" data-light="gold" aria-labelledby="elsewhere-title">
+  <section id="elsewhere" class="mode tight vibes-intro" aria-labelledby="elsewhere-title">
+    <div class="inner">
+      <div class="cols">
+        <h2 class="big" id="elsewhere-title">Somewhere else</h2>
+        <div>
+          <p class="copy wide">Some weeks Afterworkz moves somewhere else. Every room gives the night its own light.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {a.vibes.map((vibe) => <Vibe {...vibe} />)}
+
+  <section id="sea" class="mode flush" data-light="gold" aria-labelledby="sea-title">
     <div class="band low">
       <Img mediaKey="nabrasa/044" alt="The sun setting over the sea behind dune grass" sizes="100vw" data-speed="0.08" />
       <div class="veil"></div>
     </div>
     <div class="inner">
       <div class="cols">
-        <h2 class="big" id="elsewhere-title">Somewhere else</h2>
+        <h3 class="big" id="sea-title">By the sea</h3>
         <div>
-          <p class="copy wide">
-            Some weeks Afterworkz moves somewhere else. In summer that can be the beach, where the sun goes down on one side and
-            the dancing goes on on the other.
-          </p>
+          <p class="copy wide">In summer it can be the beach, where the sun goes down on one side and the dancing goes on on the other.</p>
         </div>
       </div>
     </div>
     <div class="reel-after">
-      <Reel rows={[a.nabrasa.best.map((k) => `nabrasa/${k}`)]} label="Afterworkz somewhere else" />
+      <Reel rows={[a.nabrasa.best.map((k) => `nabrasa/${k}`)]} label="Afterworkz by the sea" />
     </div>
   </section>
+
   <ShopWindow />
 </Base>

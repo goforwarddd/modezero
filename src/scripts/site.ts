@@ -131,6 +131,11 @@ const drifting = reduce ? [] : $$('[data-speed]');
 // stand still and scroll by hand): set up further down, under "The reels"
 const reels = reduce || typeof Element.prototype.animate !== 'function' ? [] : $$('[data-reel]');
 
+// the nights in other rooms (src/components/Vibe.astro): with "vibes" on <html> each is a long
+// stretch of page with a stage that stays in view. Not for someone who asked for less motion.
+const vibes = reduce ? [] : $$('[data-vibe]');
+if (vibes.length) root.classList.add('vibes');
+
 const pageLightName = ((body.dataset.pageLight as LightName) in LIGHTS ? body.dataset.pageLight : 'zero') as LightName;
 const pageLight = LIGHTS[pageLightName];
 const mix = (A: Light, B: Light, t: number) => A.map((c, i) => c.map((v, j) => lerp(v, B[i][j], t))) as Light;
@@ -140,6 +145,10 @@ let zeroTop = 0;
 let zeroH = 1;
 let tops: number[] = [];
 let geo: { el: HTMLElement; mid: number; s: number; ty: number }[] = [];
+let rooms: { el: HTMLElement; top: number; h: number; key: string }[] = [];
+// a night whose photos were asked for already: they wait at the side of the screen, where the
+// browser does not fetch them by itself until they are close
+const fetched = new WeakSet<HTMLElement>();
 let lastKey = '';
 let lastY = scrollY;
 let barAt: '' | 'ride' | 'away' | 'stuck' = '';
@@ -155,6 +164,10 @@ function measure() {
   }
   if (bar) barH = bar.offsetHeight || barH;
   tops = lit.map((m) => m.getBoundingClientRect().top + scrollY);
+  rooms = vibes.map((el) => {
+    const r = el.getBoundingClientRect();
+    return { el, top: r.top + scrollY, h: r.height, key: '' };
+  });
   geo = drifting.map((el) => {
     const r = el.getBoundingClientRect();
     const ty = geo.find((g) => g.el === el)?.ty ?? 0;
@@ -238,6 +251,26 @@ function frame() {
     root.style.setProperty('--g2', rgb(st[2]));
     root.style.setProperty('--symbol', rgb(ink));
   }
+
+  // the vibes: the window opens while a night comes up, the row of photos travels while it stays,
+  // and the window closes again while it leaves
+  rooms.forEach((g) => {
+    if (!fetched.has(g.el) && y + vh * 2.5 > g.top && y < g.top + g.h + vh) {
+      fetched.add(g.el);
+      $$<HTMLImageElement>('img', g.el).forEach((img) => (img.loading = 'eager'));
+    }
+    const run = Math.max(1, g.h - vh);
+    const p = clamp((y - g.top) / run);
+    const into = clamp((y + vh - g.top) / vh);
+    const out = clamp((y - g.top - run) / vh);
+    const w = Math.min(ease(seg(into, 0.12, 0.98)), 1 - ease(seg(out, 0.02, 0.88)));
+    const key = `${w.toFixed(3)} ${p.toFixed(4)}`;
+    if (key === g.key) return;
+    g.key = key;
+    g.el.style.setProperty('--w', w.toFixed(3));
+    g.el.style.setProperty('--p', p.toFixed(4));
+    g.el.style.setProperty('--q', seg(p, 0.04, 0.96).toFixed(4));
+  });
 
   // frames drift a little against the scroll
   const c = y + vh / 2;
@@ -479,6 +512,27 @@ reels.forEach((reel) => {
     stops.delete('focus');
     rows.forEach(release);
     go();
+  });
+});
+
+/* ── The vibes with the keyboard ───────────────────────────────────────────────────────────── */
+// The row moves with the scroll, so a photo reached with Tab can be out of view: the page then
+// scrolls to the point in the night where that photo stands in the middle of the screen (the
+// first and the last as near to it as the row goes). The sums are those of the row's own travel
+// in src/styles/global.css (".vibes .vibe-strip").
+vibes.forEach((vibe) => {
+  vibe.addEventListener('focusin', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('[data-vibe-strip] a');
+    const strip = a?.parentElement;
+    const g = rooms.find((room) => room.el === vibe);
+    if (!a || !strip || !g || !tabbing) return;
+    const vw = root.clientWidth;
+    const pad = Math.min(72, Math.max(18, innerWidth * 0.05)); // --gut
+    const flip = vibe.classList.contains('flip');
+    const from = flip ? 0.36 * vw - strip.offsetWidth : 0.64 * vw;
+    const to = flip ? pad : vw - strip.offsetWidth - pad;
+    const q = clamp((vw / 2 - a.offsetLeft - a.offsetWidth / 2 - from) / (to - from || 1));
+    scrollTo({ top: g.top + (0.04 + 0.92 * q) * Math.max(1, g.h - vh), behavior: 'instant' as ScrollBehavior });
   });
 });
 

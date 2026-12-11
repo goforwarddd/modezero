@@ -1,4 +1,202 @@
 {
+  "afterworkz/ball-1": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/ball-1-640.webp",
+      "1280": "/media/afterworkz/ball-1-1280.webp",
+      "1800": "/media/afterworkz/ball-1-1800.webp"
+    }
+  },
+  "afterworkz/ball-2": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/ball-2-640.webp",
+      "1280": "/media/afterworkz/ball-2-1280.webp",
+      "1800": "/media/afterworkz/ball-2-1800.webp"
+    }
+  },
+  "afterworkz/ball-3": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/ball-3-640.webp",
+      "1280": "/media/afterworkz/ball-3-1280.webp",
+      "1800": "/media/afterworkz/ball-3-1800.webp"
+    }
+  },
+  "afterworkz/ball-4": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/ball-4-640.webp",
+      "1280": "/media/afterworkz/ball-4-1280.webp",
+      "1800": "/media/afterworkz/ball-4-1800.webp"
+    }
+  },
+  "afterworkz/ball-5": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/ball-5-640.webp",
+      "1280": "/media/afterworkz/ball-5-1280.webp",
+      "1800": "/media/afterworkz/ball-5-1800.webp"
+    }
+  },
+  "afterworkz/ball-back": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(24 24 24)",
+    "src": {
+      "640": "/media/afterworkz/ball-back-640.webp",
+      "1280": "/media/afterworkz/ball-back-1280.webp",
+      "1800": "/media/afterworkz/ball-back-1800.webp"
+    }
+  },
+  "afterworkz/cafe-1": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/cafe-1-640.webp",
+      "1280": "/media/afterworkz/cafe-1-1280.webp",
+      "1800": "/media/afterworkz/cafe-1-1800.webp"
+    }
+  },
+  "afterworkz/cafe-2": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/cafe-2-640.webp",
+      "1280": "/media/afterworkz/cafe-2-1280.webp",
+      "1800": "/media/afterworkz/cafe-2-1800.webp"
+    }
+  },
+  "afterworkz/cafe-3": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/cafe-3-640.webp",
+      "1280": "/media/afterworkz/cafe-3-1280.webp",
+      "1800": "/media/afterworkz/cafe-3-1800.webp"
+    }
+  },
+  "afterworkz/cafe-4": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/cafe-4-640.webp",
+      "1280": "/media/afterworkz/cafe-4-1280.webp",
+      "1800": "/media/afterworkz/cafe-4-1800.webp"
+    }
+  },
+  "afterworkz/cafe-5": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/cafe-5-640.webp",
+      "1280": "/media/afterworkz/cafe-5-1280.webp",
+      "1800": "/media/afterworkz/cafe-5-1800.webp"
+    }
+  },
+  "afterworkz/cafe-back": {
+    "width": 1800,
+    "height": 862,
+    "ratio": 2.0882,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/cafe-back-640.webp",
+      "1280": "/media/afterworkz/cafe-back-1280.webp",
+      "1800": "/media/afterworkz/cafe-back-1800.webp"
+    }
+  },
+  "afterworkz/hal-1": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/hal-1-640.webp",
+      "1280": "/media/afterworkz/hal-1-1280.webp",
+      "1800": "/media/afterworkz/hal-1-1800.webp"
+    }
+  },
+  "afterworkz/hal-2": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/hal-2-640.webp",
+      "1280": "/media/afterworkz/hal-2-1280.webp",
+      "1800": "/media/afterworkz/hal-2-1800.webp"
+    }
+  },
+  "afterworkz/hal-3": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/hal-3-640.webp",
+      "1280": "/media/afterworkz/hal-3-1280.webp",
+      "1800": "/media/afterworkz/hal-3-1800.webp"
+    }
+  },
+  "afterworkz/hal-4": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/hal-4-640.webp",
+      "1280": "/media/afterworkz/hal-4-1280.webp",
+      "1800": "/media/afterworkz/hal-4-1800.webp"
+    }
+  },
+  "afterworkz/hal-5": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(40 40 40)",
+    "src": {
+      "640": "/media/afterworkz/hal-5-640.webp",
+      "1280": "/media/afterworkz/hal-5-1280.webp",
+      "1800": "/media/afterworkz/hal-5-1800.webp"
+    }
+  },
+  "afterworkz/hal-back": {
+    "width": 1800,
+    "height": 1032,
+    "ratio": 1.7442,
+    "color": "rgb(248 216 8)",
+    "src": {
+      "640": "/media/afterworkz/hal-back-640.webp",
+      "1280": "/media/afterworkz/hal-back-1280.webp",
+      "1800": "/media/afterworkz/hal-back-1800.webp"
+    }
+  },
   "afterworkz/oct-001": {
     "width": 1800,
     "height": 1032,

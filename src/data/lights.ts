@@ -1,7 +1,7 @@
 // The light of each mode: a base colour and two glows, sampled from Mode Zero's own photos.
 // "zero" is the room with the lights off. Used by the layout (first paint) and the scroll script.
 
-export type LightName = 'zero' | 'aw' | 'gold' | 'inv' | 'dou';
+export type LightName = 'zero' | 'aw' | 'gold' | 'inv' | 'dou' | 'hal' | 'ball' | 'cafe';
 export type Light = [number[], number[], number[]];
 
 export const LIGHTS: Record<LightName, Light> = {
@@ -14,6 +14,13 @@ export const LIGHTS: Record<LightName, Light> = {
   inv: [[20, 9, 27], [224, 19, 40], [102, 75, 128]],
   // Douceur: plaster and daylight #B8C7D5
   dou: [[205, 198, 187], [184, 199, 213], [238, 231, 219]],
+  // Afterworkz somewhere else, three nights (src/components/Vibe.astro), each sampled from its own photos.
+  // Halloween: magenta #BE2496 and the yellow of the tape #E29612 over a dark plum
+  hal: [[24, 9, 22], [190, 36, 150], [226, 150, 18]],
+  // Under the mirror ball: violet #583CDC and pink #C81E96 over deep blue
+  ball: [[12, 8, 30], [88, 60, 220], [200, 30, 150]],
+  // The small room: red #E21C30 and the blue of the lamps #4828C8 over a dark red
+  cafe: [[30, 5, 9], [226, 28, 48], [72, 40, 200]],
 };
 
 // The colour the Ø symbol takes in each light: the red of the original in the dark, the mode's own
@@ -24,6 +31,9 @@ export const SYMBOL: Record<LightName, number[]> = {
   gold: [26, 22, 18],
   inv: [224, 19, 40],
   dou: [26, 22, 18],
+  hal: [236, 168, 24],
+  ball: [226, 70, 190],
+  cafe: [240, 40, 56],
 };
 
 export const rgb = (c: number[]) => `rgb(${c.map((v) => Math.round(v)).join(' ')})`;
