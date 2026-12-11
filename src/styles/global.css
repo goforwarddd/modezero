@@ -3725,6 +3725,15 @@ button.plain {
 .book-portrait {
   width: min(78%, 340px);
 }
+/* a portrait lifted off its backdrop (a see-through picture, tools/portrait_cutout.py): it stands on
+   the page as it is, not multiplied, or a white shirt would take the page's colour. Nothing to fade
+   at the sides; it is cut off at the legs, so it fades out at the bottom. */
+.portrait.cut {
+  mix-blend-mode: normal;
+  filter: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%);
+}
 /* a portrait that is cut off at the legs also fades out at the bottom */
 .portrait.fade {
   -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 11%, #000 89%, transparent 100%),

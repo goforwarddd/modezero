@@ -34,12 +34,13 @@ const bookingNote = takeNote(Astro.cookies, 'booking') || (Astro.url.searchParam
         </p>
       </div>
       <div class="hero-portrait">
+        {/* lifted off its studio backdrop (tools/portrait_cutout.py), so he stands on the page itself */}
         <Img
-          class="portrait"
-          mediaKey="avi/7594"
-          alt="Avi in a suede jacket, hand at his chin, looking down"
+          class="portrait cut"
+          mediaKey="avi/white-shirt"
+          alt="Avi in a white linen shirt, his hands folded, looking into the camera"
           eager
-          sizes="(min-width:900px) 40vw, 90vw"
+          sizes="(min-width:900px) 520px, 90vw"
           data-speed="-0.04"
         />
       </div>

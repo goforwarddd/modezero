@@ -405,6 +405,17 @@
       "1600": "/media/avi/7611-1600.webp"
     }
   },
+  "avi/white-shirt": {
+    "width": 1719,
+    "height": 2576,
+    "ratio": 0.6673,
+    "color": "rgb(8 8 8)",
+    "src": {
+      "480": "/media/avi/white-shirt-480.webp",
+      "960": "/media/avi/white-shirt-960.webp",
+      "1600": "/media/avi/white-shirt-1600.webp"
+    }
+  },
   "covers/400": {
     "width": 500,
     "height": 500,
