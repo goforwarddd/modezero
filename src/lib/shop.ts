@@ -7,12 +7,10 @@
 // Who makes and sends the pieces is not part of this: an order shows in the admin, and an email
 // goes to the crew.
 import { SAMPLES, shop as setup } from '~/data/shop';
-import { course } from '~/data/teaching';
 import { getDB } from './db';
 import { getEnv } from './env';
 import { mailConfigured, sendMail, esc, layout } from './mail';
 import { media, srcset } from './media';
-import { DEMO_COOKIE_NAME } from './members';
 import { stored, table, tryOut } from './store';
 import { stripe, stripeReady, type Obj } from './stripe';
 
@@ -66,7 +64,6 @@ export const money = (cents: number) => {
 const productsOf = (request: Request) => table<Product>(request, 'shop_products', 'id');
 const ordersOf = (request: Request) => table<Order>(request, 'shop_orders', 'id');
 
-const demoVisitor = (request: Request) => course.demo && new RegExp(`(?:^|;\\s*)${DEMO_COOKIE_NAME}=1`).test(request.headers.get('cookie') ?? '');
 
 /** The example products, with their pictures from the site's own media. */
 export function samples(): Product[] {
@@ -100,8 +97,8 @@ export async function allProducts(request: Request): Promise<Product[]> {
 }
 
 /**
- * What the shop shows: the products that are for sale or coming soon. While there are none, someone
- * looking around in the demo (and a try-out server) gets the example products.
+ * What the shop shows: the products that are for sale or coming soon. While there are none, it
+ * shows the example products of src/data/shop.ts, which cannot be bought.
  */
 export async function shopProducts(request: Request): Promise<Product[]> {
   let real: Product[] = [];
@@ -110,8 +107,7 @@ export async function shopProducts(request: Request): Promise<Product[]> {
   } catch (err) {
     console.error('shop products', err);
   }
-  if (real.length) return real;
-  return demoVisitor(request) || (tryOut(request) && getEnv('SHOP_SAMPLES') === '1') ? samples() : [];
+  return real.length ? real : samples();
 }
 
 export const productBySlug = async (request: Request, slug: string) => (await shopProducts(request)).find((p) => p.slug === slug);
@@ -119,7 +115,6 @@ export const productBySlug = async (request: Request, slug: string) => (await sh
 // whether the menu shows "Shop": asked on every page, so the answer is kept for a minute
 let open: { at: number; yes: boolean } | undefined;
 export async function shopOpen(request: Request): Promise<boolean> {
-  if (demoVisitor(request) || tryOut(request)) return (await shopProducts(request)).length > 0;
   if (open && Date.now() - open.at < 60_000) return open.yes;
   const yes = (await shopProducts(request)).length > 0;
   open = { at: Date.now(), yes };

@@ -14,8 +14,10 @@ export const shop = {
   most: 10,
 };
 
-// Example products, for showing the shop around while there are no real ones: in the demo behind
-// the "Go in" button, and on a try-out server on this machine. They cannot be bought.
+// Example products: the shop shows them while there are no real ones (Jurgen, 11 December 2026:
+// "put some example product so we can see how it is"). They go in the bag, so the bag can be seen
+// too, but paying refuses them. The first real product that is put on the shop in the admin takes
+// their place; to show an empty shop instead, empty this list.
 export const SAMPLES = [
   {
     id: 'sample-aw-tee',
@@ -29,14 +31,14 @@ export const SAMPLES = [
     status: 'on',
   },
   {
-    id: 'sample-mz-sweater',
-    slug: 'mode-zero-sweater',
-    name: 'Mode Zero sweater',
+    id: 'sample-mz-hoodie',
+    slug: 'mode-zero-hoodie',
+    name: 'Mode Zero hoodie',
     price: 5500,
-    description: 'The Ø in red on a black sweater. An example product, to show what the shop looks like.',
+    description: 'The Ø in red on a black hoodie. An example product, to show what the shop looks like.',
     details: 'Brushed fleece inside\nRelaxed fit\nPrinted to order',
     sizes: ['S', 'M', 'L', 'XL'],
-    pictures: ['shop/sample-mz-sweater'],
+    pictures: ['shop/sample-mz-hoodie'],
     status: 'on',
   },
   {

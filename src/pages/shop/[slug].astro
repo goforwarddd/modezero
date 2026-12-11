@@ -64,9 +64,9 @@ const ld = forSale
                     <input type="number" name="qty" value="1" min="1" max={shop.most} inputmode="numeric" />
                     <button type="button" data-qty="1" aria-label="One more">+</button>
                   </label>
-                  <button class="btn" type="submit" disabled={p.sample}>Add to bag</button>
+                  <button class="btn" type="submit">Add to bag</button>
                 </div>
-                <p class="product-say" data-product-say role="status">{p.sample ? 'An example product: it cannot be bought.' : ''}</p>
+                <p class="product-say" data-product-say role="status">{p.sample ? 'An example product: it goes in the bag, paying is off.' : ''}</p>
                 {shop.delivery && <p class="fine">{shop.delivery}</p>}
               </form>
             ) : (

@@ -1597,15 +1597,15 @@
       "1200": "/media/shop/sample-dou-tee-1200.webp"
     }
   },
-  "shop/sample-mz-sweater": {
+  "shop/sample-mz-hoodie": {
     "width": 1200,
     "height": 1500,
     "ratio": 0.8,
     "color": "rgb(40 24 24)",
     "src": {
-      "480": "/media/shop/sample-mz-sweater-480.webp",
-      "960": "/media/shop/sample-mz-sweater-960.webp",
-      "1200": "/media/shop/sample-mz-sweater-1200.webp"
+      "480": "/media/shop/sample-mz-hoodie-480.webp",
+      "960": "/media/shop/sample-mz-hoodie-960.webp",
+      "1200": "/media/shop/sample-mz-hoodie-1200.webp"
     }
   }
 }
