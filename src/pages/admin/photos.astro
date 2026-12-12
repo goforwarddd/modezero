@@ -1,0 +1,95 @@
+---
+// The photos in the admin: the theme nights of the Afterworkz page (Halloween, Christmas,
+// birthdays…), each a folder of photos. Add a night, fill or thin its folder, pick the wide photo
+// behind, hide a night or take it off. The page shows a few photos of each folder at random and
+// picks again every hour. For owners and admins.
+// Everything here is done by src/scripts/photos-admin.ts through /api/photos-admin/.
+// In the demo behind "Go in" it shows the nights as they are and keeps nothing.
+import Base from '~/layouts/Base.astro';
+import '~/styles/admin.css';
+import '~/styles/shop.css';
+import { crewOf, may } from '~/lib/admin';
+import { stored } from '~/lib/store';
+import { FEWEST, MOST, THEME_LIGHTS, allThemes } from '~/lib/themes';
+
+export const prerender = false;
+
+const { crew, signedIn } = await crewOf(Astro.request);
+if (!crew && !signedIn) return Astro.redirect('/login/?next=/admin/', 302);
+if (!crew || !may(crew.role, 'photos')) return Astro.redirect('/admin/', 302);
+
+const themes = await allThemes(Astro.request).catch(() => []);
+---
+
+<Base title="Photos | Admin | Mode Zero" description="The photos of the theme nights on the Afterworkz page." light="zero" noindex app>
+  <main class="sadm" data-photos-admin>
+    <header class="sadm-top">
+      <h1 class="big">Photos</h1>
+      <p class="links">
+        <a href="/admin/">Back to the admin</a>
+        <a href="/afterworkz/#elsewhere">Look at the page</a>
+      </p>
+    </header>
+    {crew.demo && <p class="dash-demo">This is a demo of the admin. Nothing you change here is saved.</p>}
+    {!crew.demo && !stored(Astro.request) && <p class="dash-demo">There is no database connected yet, so changes cannot be kept.</p>}
+    <noscript><p class="dash-demo">The admin needs JavaScript to work.</p></noscript>
+
+    <section aria-label="Theme nights">
+      <div class="sadm-bar">
+        <p class="quiet">
+          The theme nights on the Afterworkz page, in this order. Each night is a folder: the page shows the wide photo behind and up to six of
+          the others, picked at random and picked again every hour. A night shows from {FEWEST} photos. "By the sea" stays at the end and is
+          not changed here.
+        </p>
+        <button class="btn" type="button" data-new>Add a night</button>
+      </div>
+
+      <form class="sadm-edit" data-edit hidden>
+        <h2 class="mid" data-edit-title>New night</h2>
+        <div class="two">
+          <div class="field">
+            <label for="ph-title">Name</label>
+            <input id="ph-title" name="title" type="text" maxlength="40" required placeholder="Christmas" />
+          </div>
+          <div class="field">
+            <label for="ph-status">On the page</label>
+            <select id="ph-status" name="status">
+              <option value="shown">Shown</option>
+              <option value="hidden">Hidden</option>
+            </select>
+          </div>
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="ph-line">One line under the name <span class="opt">(optional)</span></label>
+            <input id="ph-line" name="line" type="text" maxlength="140" />
+          </div>
+          <div class="field">
+            <label for="ph-light">Light</label>
+            <select id="ph-light" name="light">
+              {THEME_LIGHTS.map((l) => <option value={l.light}>{l.label}</option>)}
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Photos <span class="opt">(up to {MOST}; "Behind" makes a photo the wide one behind the night)</span></label>
+          <ul class="sadm-pics wide" data-pics></ul>
+        </div>
+        <div class="sadm-foot">
+          <button class="btn" type="submit">Save</button>
+          <button class="sadm-link" type="button" data-cancel>Close without saving</button>
+          <p class="sadm-say" data-say role="status"></p>
+        </div>
+      </form>
+
+      <ul class="sadm-list" data-themes></ul>
+      <p class="quiet" data-no-themes hidden>No theme nights. Add the first one.</p>
+    </section>
+
+    <script type="application/json" id="photos-data" set:html={JSON.stringify({ themes, fewest: FEWEST, most: MOST, demo: crew.demo }).replace(/</g, '\\u003c')} />
+  </main>
+</Base>
+
+<script>
+  import '~/scripts/photos-admin.ts';
+</script>

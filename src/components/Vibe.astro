@@ -1,60 +1,38 @@
 ---
-// One night of Afterworkz away from its own floor, as a room you scroll through: the page takes
-// that night's light, a wide photo opens from a window to the whole screen and stays there, and
-// a row of photos travels past it sideways while you scroll (src/scripts/site.ts, "The vibes").
+// One theme night of Afterworkz, as a room you scroll through: the page takes that night's light,
+// a wide photo opens from a window to the whole screen and stays there, and a row of photos
+// travels past it sideways while you scroll (src/scripts/site.ts, "The vibes").
 // A click on a photo opens it large, in the viewer of Base.astro.
+// Which nights there are and which photos they show comes from src/lib/themes.ts: the crew fill
+// the folders in the admin (/admin/photos/).
 // Without the script, or for someone who asked for less motion, it is one still screen with the
 // wide photo, the words, and the row to scroll sideways by hand.
-import Img from '~/components/Img.astro';
-import { media, srcset } from '~/lib/media';
-import type { LightName } from '~/data/lights';
+import type { ShownTheme } from '~/lib/themes';
 
-interface Photo {
-  /** A key from the media manifest. */
-  key: string;
-  /** What is seen in the photo. No names. */
-  alt: string;
-  /** Which part stays in view where the photo is cut upright (a phone): CSS object-position. */
-  at?: string;
-}
-interface Props {
-  id: string;
-  light: LightName;
-  title: string;
-  line: string;
-  back: Photo;
-  photos: Photo[];
-  /** The row comes from the left and the words stand right. */
-  flip?: boolean;
-  /** The wide photo is black and white and takes the colours of the night's light. */
-  tint?: boolean;
-}
-
-const { id, light, title, line, back, photos, flip = false, tint = false } = Astro.props;
-const shown = photos.flatMap((photo) => {
-  const entry = media(photo.key);
-  return entry ? [{ photo, entry, set: srcset(entry) }] : [];
-});
+type Props = ShownTheme;
+const { id, light, title, line, back, photos, flip, tint } = Astro.props;
 ---
 
 <section class:list={['vibe', { flip, tint }]} id={id} data-light={light} data-vibe aria-labelledby={`${id}-title`}>
   <div class="vibe-stage">
-    <div class="vibe-back"><Img mediaKey={back.key} alt={back.alt} sizes="100vw" style={back.at ? `object-position:${back.at}` : undefined} /></div>
+    <div class="vibe-back">
+      <img src={back.src} srcset={back.srcset} sizes="100vw" width={back.w} height={back.h} alt={back.alt} loading="lazy" decoding="async" style={back.at ? `object-position:${back.at}` : undefined} />
+    </div>
     <div class="vibe-veil"></div>
     <div class="vibe-words">
       <h3 class="big" id={`${id}-title`}>{title}</h3>
-      <p class="copy">{line}</p>
+      {line && <p class="copy">{line}</p>}
     </div>
     <div class="vibe-strip" data-gallery data-vibe-strip>
       {
-        shown.map(({ photo, entry, set }) => (
-          <a href={set.largest} data-w={entry.width} data-h={entry.height} data-caption="Afterworkz" style={`--ratio:${entry.ratio}`}>
+        photos.map((photo) => (
+          <a href={photo.href} data-w={photo.w} data-h={photo.h} data-caption="Afterworkz" style={`--ratio:${(photo.w / photo.h).toFixed(4)}`}>
             <img
-              src={set.src}
-              srcset={set.srcset}
-              sizes="80vh"
-              width={entry.width}
-              height={entry.height}
+              src={photo.src}
+              srcset={photo.srcset}
+              sizes={photo.srcset ? '80vh' : undefined}
+              width={photo.w}
+              height={photo.h}
               alt={photo.alt}
               loading="lazy"
               decoding="async"

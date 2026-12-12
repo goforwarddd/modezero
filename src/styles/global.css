@@ -3400,6 +3400,14 @@ button.plain {
 .vibes-intro {
   padding-bottom: clamp(48px, 9vh, 110px);
 }
+.vibes-quote {
+  max-width: 17em;
+  font-size: clamp(1.9rem, 4.6vw, 4.2rem);
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
 .vibe {
   position: relative;
   --card: clamp(210px, min(44vh, 46vw), 480px);

@@ -573,8 +573,8 @@
   font-size: 0.84rem;
 }
 .sadm-state.on {
-  background: var(--fg);
-  color: var(--on-fg);
+  background: var(--chalk);
+  color: #000;
   box-shadow: none;
 }
 .sadm-edit {
@@ -677,4 +677,27 @@
 }
 .sadm-order p + p {
   margin-top: 0.2em;
+}
+
+/* ── The photos in the admin (/admin/photos/): the same frame as the shop's admin ── */
+.sadm-pics.wide li,
+.sadm-pics.wide .sadm-add {
+  width: 148px;
+}
+.sadm-pics.wide img,
+.sadm-pics.wide .sadm-add {
+  aspect-ratio: 3 / 2;
+}
+.sadm-pics.wide li:first-child img {
+  outline: 0;
+}
+.sadm-pics.wide li.cover img {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+.sadm-thumb.wide {
+  aspect-ratio: 3 / 2;
+}
+.sadm-row.wide {
+  grid-template-columns: 96px minmax(0, 1fr) auto;
 }

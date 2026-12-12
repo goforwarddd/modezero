@@ -51,7 +51,12 @@ export const afterworkz = {
   ],
   // oct-… is October 2026, sep-… is September 2026. A few more of both nights are in the folder, ready to swap in.
   // Afterworkz away from its own floor (the page names no other venue). The folder keeps its old name.
-  // Three nights in other rooms, each a part of the page with its own light (src/components/Vibe.astro).
+  // The line above the theme nights (Reza, 12 December 2026; his words were "Unwind your Tuesday in
+  // the evening with a dance and delight").
+  quote: 'Unwind your Tuesday evening with a dance and delight.',
+  // The theme nights the site came with, each a part of the page with its own light
+  // (src/components/Vibe.astro). The crew change them, hide them and add others in the admin
+  // (/admin/photos/, src/lib/themes.ts): from the first save a night counts as it is there.
   // The page names no venue, and neither do the file names. Photos in which a venue's name can be
   // read are left out. `back` is the wide photo behind, `photos` the row that travels past.
   // `at` says which part of a photo stays in view where it is cut upright (a phone).

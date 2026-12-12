@@ -1,7 +1,7 @@
 // The light of each mode: a base colour and two glows, sampled from Mode Zero's own photos.
 // "zero" is the room with the lights off. Used by the layout (first paint) and the scroll script.
 
-export type LightName = 'zero' | 'aw' | 'gold' | 'inv' | 'dou' | 'hal' | 'ball' | 'cafe';
+export type LightName = 'zero' | 'aw' | 'gold' | 'inv' | 'dou' | 'hal' | 'ball' | 'cafe' | 'xmas' | 'bday';
 export type Light = [number[], number[], number[]];
 
 export const LIGHTS: Record<LightName, Light> = {
@@ -21,6 +21,11 @@ export const LIGHTS: Record<LightName, Light> = {
   ball: [[12, 8, 30], [88, 60, 220], [200, 30, 150]],
   // The small room: red #E21C30 and the blue of the lamps #4828C8 over a dark red
   cafe: [[30, 5, 9], [226, 28, 48], [72, 40, 200]],
+  // Two more for theme nights the crew add in the admin (/admin/photos/).
+  // Christmas: red #C8202C and gold #D2A03C over a dark pine green
+  xmas: [[8, 24, 17], [200, 32, 44], [210, 160, 60]],
+  // Birthday: gold #F0AA28 and pink #E65090 over a dark aubergine
+  bday: [[28, 12, 30], [240, 170, 40], [230, 80, 144]],
 };
 
 // The colour the Ø symbol takes in each light: the red of the original in the dark, the mode's own
@@ -34,6 +39,8 @@ export const SYMBOL: Record<LightName, number[]> = {
   hal: [236, 168, 24],
   ball: [226, 70, 190],
   cafe: [240, 40, 56],
+  xmas: [226, 52, 48],
+  bday: [240, 170, 40],
 };
 
 export const rgb = (c: number[]) => `rgb(${c.map((v) => Math.round(v)).join(' ')})`;

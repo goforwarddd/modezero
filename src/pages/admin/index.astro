@@ -168,6 +168,15 @@ const data = crew && {
                 )}
               </a>
             ))}
+            {can('photos') && (
+              <a href="/admin/photos/">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M4 6.5h16v11H4zM4 15l4.5-4.5 4 4 2.5-2.5 5 5M15.5 9.5h.01" />
+                </svg>
+                <span class="long">Photos</span>
+                <span class="short">Photos</span>
+              </a>
+            )}
             {can('shop') && (
               <a href="/admin/shop/">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">

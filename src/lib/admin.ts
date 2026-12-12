@@ -19,12 +19,12 @@ import { PERIODS, sampleAnalytics, type AnalyticsOverview, type Period } from '.
 export type Role = 'owner' | 'admin' | 'crew';
 export const ROLES: Record<Role, { label: string; can: string }> = {
   owner: { label: 'Owner', can: 'Everything: also the sales, the transfer to the bank, what the subscription costs, and who else comes in' },
-  admin: { label: 'Admin', can: 'The agenda, the lessons, the members, the inbox, the tickets, the emails, the analytics and the shop' },
+  admin: { label: 'Admin', can: 'The agenda, the lessons, the members, the inbox, the tickets, the emails, the analytics, the shop and the photos' },
   crew: { label: 'Crew', can: 'The agenda' },
 };
 export const isRole = (v: unknown): v is Role => v === 'owner' || v === 'admin' || v === 'crew';
 
-export type Part = 'agenda' | 'lessons' | 'members' | 'inbox' | 'tickets' | 'emails' | 'analytics' | 'sales' | 'offer' | 'users' | 'shop';
+export type Part = 'agenda' | 'lessons' | 'members' | 'inbox' | 'tickets' | 'emails' | 'analytics' | 'sales' | 'offer' | 'users' | 'shop' | 'photos';
 const MAY: Record<Part, Role[]> = {
   agenda: ['crew', 'admin', 'owner'],
   lessons: ['admin', 'owner'],
@@ -37,6 +37,7 @@ const MAY: Record<Part, Role[]> = {
   offer: ['owner'],
   users: ['owner'],
   shop: ['admin', 'owner'],
+  photos: ['admin', 'owner'],
 };
 export const may = (role: Role, part: Part) => MAY[part].includes(role);
 

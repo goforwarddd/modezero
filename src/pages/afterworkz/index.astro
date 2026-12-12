@@ -8,6 +8,7 @@ import Img from '~/components/Img.astro';
 import Frame from '~/components/Frame.astro';
 import Reel from '~/components/Reel.astro';
 import Vibe from '~/components/Vibe.astro';
+import { shownThemes } from '~/lib/themes';
 import ShopWindow from '~/components/ShopWindow.astro';
 import { site } from '~/data/site';
 import { afterworkz as a } from '~/data/afterworkz';
@@ -22,6 +23,8 @@ export const prerender = false;
 const { night, coming } = await comingAfterworkz(Astro.request);
 const event = await nextEvent('afterworkz', Astro.request);
 const special = night.special;
+// the theme nights, each with a hand of photos from its folder (the admin's Photos page)
+const themes = await shownThemes(Astro.request);
 const venue = special?.venue || [a.venue.name, a.venue.address].filter(Boolean).join(', ');
 const hours = a.doors ? (a.until ? `from ${a.doors} to ${a.until}` : `from ${a.doors}`) : '';
 ---
@@ -154,16 +157,12 @@ const hours = a.doors ? (a.until ? `from ${a.doors} to ${a.until}` : `from ${a.d
   {/* Afterworkz away from its own floor. No other venue is named here (Reza, 9 December 2026). */}
   <section id="elsewhere" class="mode tight vibes-intro" aria-labelledby="elsewhere-title">
     <div class="inner">
-      <div class="cols">
-        <h2 class="big" id="elsewhere-title">Somewhere else</h2>
-        <div>
-          <p class="copy wide">Some weeks Afterworkz moves somewhere else. Every room gives the night its own light.</p>
-        </div>
-      </div>
+      <h2 class="sr" id="elsewhere-title">Theme nights</h2>
+      <p class="vibes-quote">{a.quote}</p>
     </div>
   </section>
 
-  {a.vibes.map((vibe) => <Vibe {...vibe} />)}
+  {themes.map((theme) => <Vibe {...theme} />)}
 
   <section id="sea" class="mode flush" data-light="gold" aria-labelledby="sea-title">
     <div class="band low">
