@@ -1,5 +1,13 @@
 ---
 // Teaching: Avi, Douceur, and booking us for a class. His online course has a page of its own: /courses/.
+// The page moves with the scroll, and everything comes "into focus", softly, as Douceur does
+// (src/scripts/site.ts, "What moves with the scroll"; styles under "Teaching: into focus"):
+//   data-flow="hero"   the top of the page: the words lift and thin out, the portrait comes a little closer
+//   data-flow="focus"  a heading or a line comes into focus as it enters the screen
+//   data-flow="read"   the words of a paragraph light up one after the other while you read down
+//   data-flow="pass"   the row of films: every other film drifts the other way while the row passes
+// At the top the name, the line and the buttons come into focus one after the other when the page
+// opens. None of it runs for someone who asked for less motion, and without the script nothing is hidden.
 import Base from '~/layouts/Base.astro';
 import Logo from '~/components/Logo.astro';
 import Img from '~/components/Img.astro';
@@ -29,7 +37,7 @@ const demos = avi.demos.flatMap((d) => {
   light="dou"
   imageAlt="Douceur, taught by Avi of Mode Zero"
 >
-  <section class="mode page" data-light="dou">
+  <section class="mode page teach-hero" data-light="dou" data-flow="hero">
     <div class="inner cols end">
       <div class="text">
         <h1 class="wordmark douceur">
@@ -60,14 +68,14 @@ const demos = avi.demos.flatMap((d) => {
   <!-- What Douceur is, in Mode Zero's own words (Jurgen, 12 December 2026: "kan je deze bij teaching") -->
   <section class="mode tight" aria-labelledby="douceur-title">
     <div class="inner douceur">
-      <h2 class="mid" id="douceur-title">Douceur</h2>
+      <h2 class="mid" id="douceur-title" data-flow="focus">Douceur</h2>
       <div class="douceur-words">
-        <p class="douceur-feel">
+        <p class="douceur-feel" data-flow="read">
           Douceur is what it makes us feel when we dance. It is in French <i lang="fr">ressenti</i> (feeling) and it is{' '}
           <i lang="fr">douceur</i> (sweetness) all together. It comes from the understanding that dancing is not only about steps. In
           Douceur, two people experience an unprecedented mind and bodily connection dancing with musicality and flow.
         </p>
-        <p class="copy">
+        <p class="copy" data-flow="focus">
           Technically, Douceur is a dance state achieved through soft steps, micromovements, and controlled body isolation. Drawing
           directly from kizomba and tarraxinha, we use these subtle, grounded techniques to establish a seamless physical flow.
         </p>
@@ -78,8 +86,8 @@ const demos = avi.demos.flatMap((d) => {
   <section class="mode tight" aria-labelledby="avi-title">
     <div class="inner bio">
       <div class="bio-story">
-        <h2 class="mid" id="avi-title">Avi</h2>
-        <p class="bio-lead">
+        <h2 class="mid" id="avi-title" data-flow="focus">Avi</h2>
+        <p class="bio-lead" data-flow="read">
           Avinash, Avi for short, started dancing kizomba in early 2015. He was noticed in the Mode Zero classes, joined the team,
           and has been teaching since late 2017.
         </p>
@@ -89,9 +97,9 @@ const demos = avi.demos.flatMap((d) => {
 
   <section class="mode tight demos" aria-labelledby="demos-title">
     <div class="inner">
-      <h2 class="mid" id="demos-title">Avi on the floor</h2>
-      <p class="copy">Demos at the end of a class, at schools and festivals.</p>
-      <ul class="demo-row" data-demos>
+      <h2 class="mid" id="demos-title" data-flow="focus">Avi on the floor</h2>
+      <p class="copy" data-flow="focus">Demos at the end of a class, at schools and festivals.</p>
+      <ul class="demo-row" data-demos data-flow="pass">
         {
           demos.map((demo) => (
             <li>
@@ -114,7 +122,7 @@ const demos = avi.demos.flatMap((d) => {
   <section id="book" class="mode" aria-labelledby="book-title">
     <div class="inner cols">
       <div class="text">
-        <h2 class="mid" id="book-title">Book us</h2>
+        <h2 class="mid" id="book-title" data-flow="focus">Book us</h2>
         <p class="copy lead">For a workshop, a festival, weekly classes or a private class. Tell us what you have in mind and we will answer by email.</p>
       </div>
       <BookingForm error={bookingNote} />

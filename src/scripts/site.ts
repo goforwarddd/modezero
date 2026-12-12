@@ -146,6 +146,40 @@ let zeroH = 1;
 let tops: number[] = [];
 let geo: { el: HTMLElement; mid: number; s: number; ty: number }[] = [];
 let rooms: { el: HTMLElement; top: number; h: number; key: string }[] = [];
+// What moves with the scroll on a page that asks for it (the Teaching page): each element with
+// data-flow gets a number in --f that follows the scroll, and the styles do the rest.
+//   focus  0 to 1 while it comes onto the screen (then it is marked data-on and left alone)
+//   read   0 to 1.1 while a paragraph is read down: its words light up one after the other
+//   pass   -1 to 1 while it crosses the screen
+//   hero   0 to 1 over the first screen of the page
+// Not for someone who asked for less motion: then nothing is hidden and nothing moves.
+const flowing = reduce ? [] : $$('[data-flow]');
+if (flowing.length) root.classList.add('flowing');
+let flows: { el: HTMLElement; kind: string; top: number; h: number; key: string }[] = [];
+// a paragraph that lights up word by word: each word becomes a span that knows its place (--i, 0 to 1)
+flowing
+  .filter((el) => el.dataset.flow === 'read')
+  .forEach((el) => {
+    const words: HTMLElement[] = [];
+    const walk = (node: Node) =>
+      [...node.childNodes].forEach((child) => {
+        if (child.nodeType === 1) return walk(child);
+        if (child.nodeType !== 3) return;
+        const parts = document.createDocumentFragment();
+        (child.textContent ?? '').split(/(\s+)/).forEach((part) => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) return parts.append(part);
+          const word = document.createElement('span');
+          word.className = 'w';
+          word.textContent = part;
+          words.push(word);
+          parts.append(word);
+        });
+        child.replaceWith(parts);
+      });
+    walk(el);
+    words.forEach((word, i) => word.style.setProperty('--i', (i / Math.max(1, words.length)).toFixed(4)));
+  });
 // a night whose photos were asked for already: they wait at the side of the screen, where the
 // browser does not fetch them by itself until they are close
 const fetched = new WeakSet<HTMLElement>();
@@ -167,6 +201,10 @@ function measure() {
   rooms = vibes.map((el) => {
     const r = el.getBoundingClientRect();
     return { el, top: r.top + scrollY, h: r.height, key: '' };
+  });
+  flows = flowing.map((el) => {
+    const r = el.getBoundingClientRect();
+    return { el, kind: el.dataset.flow ?? '', top: r.top + scrollY, h: r.height, key: '' };
   });
   geo = drifting.map((el) => {
     const r = el.getBoundingClientRect();
@@ -270,6 +308,21 @@ function frame() {
     g.el.style.setProperty('--w', w.toFixed(3));
     g.el.style.setProperty('--p', p.toFixed(4));
     g.el.style.setProperty('--q', seg(p, 0.04, 0.96).toFixed(4));
+  });
+
+  // what moves with the scroll (the Teaching page)
+  flows.forEach((g) => {
+    let v: number;
+    if (g.kind === 'focus') v = ease(seg((y + vh - g.top) / vh, 0.03, 0.24));
+    else if (g.kind === 'read') v = seg(y + vh * 0.86 - g.top, 0, g.h + vh * 0.38) * 1.1;
+    else if (g.kind === 'pass') v = clamp((y + vh / 2 - (g.top + g.h / 2)) / (vh / 2 + g.h / 2), -1, 1);
+    else v = clamp(y / (vh * 0.9));
+    const key = v.toFixed(3);
+    if (key === g.key) return;
+    g.key = key;
+    g.el.style.setProperty('--f', key);
+    // by the number as it is written, so a line that stops a hair short of 1 is still let go
+    if (g.kind === 'focus') g.el.toggleAttribute('data-on', key === '1.000');
   });
 
   // frames drift a little against the scroll

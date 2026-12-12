@@ -66,6 +66,23 @@ The Ø in the bar is a drawing, not a picture: `tools/symbol.py` traced it from 
 
 The icon next to the site's name in a browser tab is that same Ø, chalk on a black tile. `python3 tools/favicon.py` makes the four files from `src/assets/mode-zero-symbol.svg`: `public/favicon.svg`, `favicon-32.png` and `favicon.ico` carry the Ø as one solid shape (at tab size the scribble turns to gray dust), `apple-touch-icon.png` for a phone's home screen carries the scribbled Ø itself. Browsers hold on to a tab icon for a long time, so after a change raise the number behind `?v=` on the three icon links in `src/layouts/Base.astro`.
 
+### What moves with the scroll on Teaching
+
+The Teaching page moves with the scroll, and everything on it comes "into focus" out of a soft blur,
+the way Douceur itself is described. An element says what it does with `data-flow`:
+
+- `hero`: the top of the page. The words lift and thin out while the portrait comes a little closer.
+- `focus`: a heading or a line comes into focus as it enters the screen, then it is left alone.
+- `read`: the words of a paragraph light up one after the other while you read down (the script
+  wraps each word in a span, the French words keep their italics).
+- `pass`: the row of demo films. Every other film drifts the other way while the row passes.
+
+`src/scripts/site.ts` ("What moves with the scroll") measures where each of them is and writes one
+number, `--f`, on it per frame; the styles ("Teaching: into focus" in `src/styles/global.css`) do the
+rest. When the page opens, the name, the line, the words and the buttons come into focus one after
+the other (plain CSS). For someone who asked for less motion none of it runs, and without the script
+nothing is hidden. To give another page the same, put the same `data-flow` on its elements.
+
 ## Settings
 
 Plain settings are in `wrangler.jsonc`. Secrets go in Cloudflare (Worker → Settings → Variables and secrets), never in this repo.
