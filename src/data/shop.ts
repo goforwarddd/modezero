@@ -1,8 +1,11 @@
 // The shop: settings that are not a product. Products are added in the admin (/admin/shop/).
 // Empty values stay off the page, so nothing unconfirmed is shown.
 export const shop = {
-  /** Countries an order can be sent to (Stripe asks for the address). */
-  countries: ['NL', 'BE', 'DE'],
+  /**
+   * Countries an order can be sent to. Empty: worldwide (Jurgen, 12 December 2026: "we ship
+   * worldwide"). The buyer picks the country first on the checkout page, then gives the address.
+   */
+  countries: [] as string[],
   /**
    * What sending an order costs, in cents, as one amount per order. `null` while it is not decided:
    * then the checkout adds nothing for sending and the shop says nothing about it.
@@ -15,9 +18,11 @@ export const shop = {
 };
 
 // Example products: the shop shows them while there are no real ones (Jurgen, 11 December 2026:
-// "put some example product so we can see how it is"). They go in the bag, so the bag can be seen
-// too, but paying refuses them. The first real product that is put on the shop in the admin takes
-// their place; to show an empty shop instead, empty this list.
+// "put some example product so we can see how it is"). On 12 December he asked to treat them as
+// real products all the way through the checkout, so they can be paid for like any other: with
+// Stripe live that is real money for a product that does not exist. Stripe's page names each as
+// "(example product)". The first real product that is put on the shop in the admin takes their
+// place; to show an empty shop instead, empty this list.
 export const SAMPLES = [
   {
     id: 'sample-aw-tee',

@@ -6,6 +6,9 @@ import type { Obj } from './stripe';
 
 const now = () => Math.floor(Date.now() / 1000);
 let n = 0;
+// the coupons the shop made for its discount codes
+const coupons = new Map<string, Obj>();
+export const mockCoupon = (couponId: string) => coupons.get(couponId);
 const id = (prefix: string) => `${prefix}_mock${String(++n).padStart(4, '0')}`;
 
 export const mock = {
@@ -152,6 +155,11 @@ export function mockStripe(request: Request, method: string, path: string, param
       const customer = { id: id('cus'), object: 'customer', ...params };
       mock.customers.set(customer.id, customer);
       return customer;
+    }
+    case 'POST coupons': {
+      const coupon = { id: id('coupon'), object: 'coupon', valid: true, ...params };
+      coupons.set(coupon.id, coupon);
+      return coupon;
     }
     case 'POST checkout/sessions': {
       const session = { id: id('cs_test'), object: 'checkout.session', status: 'open', payment_status: 'unpaid', subscription: null, livemode: false, ...params, url: '' };

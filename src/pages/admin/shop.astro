@@ -7,7 +7,7 @@ import Base from '~/layouts/Base.astro';
 import '~/styles/admin.css';
 import '~/styles/shop.css';
 import { crewOf, may } from '~/lib/admin';
-import { STATUS, allProducts, paidOrders, samples } from '~/lib/shop';
+import { STATUS, allCodes, allProducts, paidOrders, samples } from '~/lib/shop';
 import { stripeReady } from '~/lib/stripe';
 import { stored } from '~/lib/store';
 
@@ -27,6 +27,7 @@ const read = async <T,>(what: string, get: () => Promise<T>, otherwise: T) => {
 };
 const products = crew.demo ? samples() : await read('products', () => allProducts(Astro.request), []);
 const orders = crew.demo ? [] : await read('orders', () => paidOrders(Astro.request), []);
+const codes = crew.demo ? [] : await read('codes', () => allCodes(Astro.request), []);
 const ready = { stored: stored(Astro.request), paying: stripeReady(Astro.request) };
 ---
 
@@ -47,6 +48,7 @@ const ready = { stored: stored(Astro.request), paying: stripeReady(Astro.request
     <nav class="sadm-tabs" aria-label="Shop">
       <a href="#products" data-tab="products" aria-current="true">Products</a>
       <a href="#orders" data-tab="orders">Orders <span data-order-count></span></a>
+      <a href="#codes" data-tab="codes">Discount codes</a>
     </nav>
 
     <section id="products" data-pane="products" aria-label="Products">
@@ -110,7 +112,35 @@ const ready = { stored: stored(Astro.request), paying: stripeReady(Astro.request
       <p class="quiet" data-no-orders hidden>No orders yet.</p>
     </section>
 
-    <script type="application/json" id="shop-data" set:html={JSON.stringify({ products, orders, labels: STATUS, demo: crew.demo }).replace(/</g, '\\u003c')} />
+    <section id="codes" data-pane="codes" aria-label="Discount codes" hidden>
+      <p class="quiet" style="margin-top:1.6em">
+        A buyer types a code in the bag. It takes a share or an amount off the products, once per order. Switch a code off to stop it; a
+        code cannot be changed, only removed and made again.
+      </p>
+      <form class="sadm-edit sadm-code-form" data-code-form>
+        <div class="field">
+          <label for="sc-code">Code</label>
+          <input id="sc-code" name="code" type="text" maxlength="24" required placeholder="WELCOME10" autocapitalize="characters" spellcheck="false" />
+        </div>
+        <div class="field">
+          <label for="sc-kind">Takes off</label>
+          <select id="sc-kind" name="kind">
+            <option value="percent">A share (%)</option>
+            <option value="amount">An amount (€)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sc-value">How much</label>
+          <input id="sc-value" name="value" type="text" inputmode="decimal" maxlength="7" required placeholder="10" />
+        </div>
+        <button class="btn" type="submit">Add the code</button>
+      </form>
+      <p class="sadm-say" data-code-say role="status"></p>
+      <ul class="sadm-list" data-codes></ul>
+      <p class="quiet" data-no-codes hidden>No discount codes yet.</p>
+    </section>
+
+    <script type="application/json" id="shop-data" set:html={JSON.stringify({ products, orders, codes, labels: STATUS, demo: crew.demo }).replace(/</g, '\\u003c')} />
   </main>
 </Base>
 

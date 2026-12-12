@@ -42,6 +42,19 @@ export interface Line {
   qty: number;
   price: number;
 }
+export interface Code extends Record<string, unknown> {
+  /** As it is typed, in capitals. */
+  code: string;
+  /** percent: `value` is a share of the bag. amount: `value` is cents off the bag. */
+  kind: 'percent' | 'amount';
+  value: number;
+  active: boolean;
+  /** How many paid orders used it. */
+  uses: number;
+  /** The coupon at Stripe that stands for it, made the first time someone pays with it. */
+  coupon?: string | null;
+  created_at?: string;
+}
 export interface Order extends Record<string, unknown> {
   id: string;
   created_at?: string;
@@ -49,6 +62,9 @@ export interface Order extends Record<string, unknown> {
   items: Line[];
   total: number;
   shipping: number;
+  /** The discount code it was paid with, and what that took off in cents. */
+  code?: string | null;
+  discount?: number;
   email?: string | null;
   name?: string | null;
   address?: Obj | null;
@@ -63,6 +79,7 @@ export const money = (cents: number) => {
 
 const productsOf = (request: Request) => table<Product>(request, 'shop_products', 'id');
 const ordersOf = (request: Request) => table<Order>(request, 'shop_orders', 'id');
+const codesOf = (request: Request) => table<Code>(request, 'shop_codes', 'code');
 
 
 /** The example products, with their pictures from the site's own media. */
@@ -261,11 +278,139 @@ export async function pictureOf(request: Request, file: string): Promise<Respons
 }
 
 /* ── Checkout ────────────────────────────────────────────────────────────────────────────────── */
+/* ── Where an order goes ─────────────────────────────────────────────────────────────────────── */
+export interface Details {
+  email: string;
+  name: string;
+  country: string;
+  line1: string;
+  line2: string;
+  postal: string;
+  city: string;
+  state: string;
+}
+// Every country, by its two letters, with its English name: the runtime knows them. Left out are
+// the codes that are not a place to send a parcel to (the EU as a whole, "unknown", test codes).
+const NOT_A_COUNTRY = new Set(['EU', 'EZ', 'UN', 'ZZ', 'QO', 'XA', 'XB', 'AC', 'CP', 'DG', 'EA', 'IC', 'TA', 'AQ', 'BV', 'HM']);
+let countryList: { code: string; name: string }[] | undefined;
+export function countries(): { code: string; name: string }[] {
+  if (countryList) return countryList;
+  const names = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' });
+  const list: { code: string; name: string }[] = [];
+  for (let a = 65; a <= 90; a++)
+    for (let b = 65; b <= 90; b++) {
+      const code = String.fromCharCode(a, b);
+      if (NOT_A_COUNTRY.has(code)) continue;
+      let name: string | undefined;
+      try {
+        name = names.of(code);
+      } catch {
+        name = undefined;
+      }
+      if (name && name !== code) list.push({ code, name });
+    }
+  const only = setup.countries.length ? list.filter((c) => setup.countries.includes(c.code)) : list;
+  countryList = only.sort((x, y) => x.name.localeCompare(y.name, 'en'));
+  return countryList;
+}
+
+/** The details as typed on the checkout page, tidied; or what is wrong with them. */
+function detailsOf(input: unknown): { ok: true; details: Details } | { ok: false; message: string } {
+  const d = (input ?? {}) as Obj;
+  const details: Details = {
+    email: line(d.email, 160).toLowerCase(),
+    name: line(d.name, 80),
+    country: line(d.country, 2).toUpperCase(),
+    line1: line(d.line1, 120),
+    line2: line(d.line2, 120),
+    postal: line(d.postal, 16),
+    city: line(d.city, 80),
+    state: line(d.state, 80),
+  };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(details.email)) return { ok: false, message: 'Give an email address, so the receipt can reach you.' };
+  if (!countries().some((c) => c.code === details.country)) return { ok: false, message: 'Pick the country the order goes to.' };
+  if (details.name.length < 2) return { ok: false, message: 'Give the name of the person the order goes to.' };
+  if (details.line1.length < 3) return { ok: false, message: 'Give the street and house number.' };
+  if (!details.city) return { ok: false, message: 'Give the town or city.' };
+  return { ok: true, details };
+}
+
 export type Started = { ok: true; url: string } | { ok: false; message: string; status?: number };
 const tries = new Map<string, number[]>();
 
+/* ── Discount codes ──────────────────────────────────────────────────────────────────────────── */
+const codeOf = (raw: unknown) =>
+  String(raw ?? '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, '')
+    .slice(0, 24);
+/** What a code takes off a bag, in cents. */
+export const offOf = (code: Pick<Code, 'kind' | 'value'>, bag: number) => (code.kind === 'percent' ? Math.round((bag * code.value) / 100) : code.value);
+/** In words: "10% off" or "€5 off". */
+export const codeSays = (code: Pick<Code, 'kind' | 'value'>) => (code.kind === 'percent' ? `${code.value}% off` : `${money(code.value)} off`);
+
+/** Every code, newest first. For the admin. */
+export async function allCodes(request: Request): Promise<Code[]> {
+  if (!stored(request)) return [];
+  return (await codesOf(request).all({ order: 'created_at', newestFirst: true })).map((c) => ({ ...c, value: Number(c.value) || 0, uses: Number(c.uses) || 0, active: c.active !== false }));
+}
+
+const guesses = new Map<string, number[]>();
+/** The code a buyer typed, when it is one that counts now. A stranger gets twenty tries in ten minutes. */
+export async function codeFor(request: Request, raw: unknown, counted = true): Promise<Code | undefined | 'slow'> {
+  const code = codeOf(raw);
+  if (!code || !stored(request)) return undefined;
+  if (counted) {
+    const who = request.headers.get('cf-connecting-ip') ?? 'local';
+    const recent = (guesses.get(who) ?? []).filter((t) => Date.now() - t < 10 * 60_000);
+    if (recent.length >= 20) return 'slow';
+    guesses.set(who, [...recent, Date.now()]);
+  }
+  const found = await codesOf(request).one(code);
+  return found && found.active !== false ? { ...found, value: Number(found.value) || 0, uses: Number(found.uses) || 0, active: true } : undefined;
+}
+
+export async function saveCode(request: Request, input: Obj): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (!stored(request)) return { ok: false, message: 'There is no database connected yet.' };
+  const code = codeOf(input.code);
+  if (code.length < 3) return { ok: false, message: 'A code is 3 to 24 letters and digits, for example WELCOME10.' };
+  if (await codesOf(request).one(code)) return { ok: false, message: 'That code is there already. Remove it first to change it.' };
+  const kind = input.kind === 'amount' ? 'amount' : 'percent';
+  const typed = Number(String(input.value ?? '').replace(',', '.').replace(/[^\d.]/g, ''));
+  const value = kind === 'percent' ? Math.round(typed) : Math.round(typed * 100);
+  if (kind === 'percent' ? !(value >= 1 && value <= 100) : !(value >= 50 && value <= 100_000)) return { ok: false, message: kind === 'percent' ? 'Give a share from 1 to 100.' : 'Give an amount in euros, for example 5.' };
+  await codesOf(request).put({ code, kind, value, active: true, uses: 0, coupon: null });
+  return { ok: true };
+}
+export async function switchCode(request: Request, raw: unknown, active: boolean) {
+  const found = await codesOf(request).one(codeOf(raw));
+  if (!found) return false;
+  await codesOf(request).put({ ...found, active });
+  return true;
+}
+export const dropCode = async (request: Request, raw: unknown) => {
+  const code = codeOf(raw);
+  if (!code || !(await codesOf(request).one(code))) return false;
+  await codesOf(request).drop(code);
+  return true;
+};
+
+// Stripe shows a discount as a coupon: one is made for a code the first time someone pays with it
+async function couponOf(request: Request, code: Code): Promise<string | undefined> {
+  if (code.coupon) return code.coupon;
+  const made = await stripe(request, 'POST', '/v1/coupons', {
+    name: code.code,
+    duration: 'once',
+    ...(code.kind === 'percent' ? { percent_off: code.value } : { amount_off: code.value, currency: 'eur' }),
+    metadata: { shop: '1' },
+  });
+  if (!made?.id) return undefined;
+  await codesOf(request).put({ ...code, coupon: made.id });
+  return made.id;
+}
+
 /** Starts paying for a bag: checks every line against the shop as it is now and hands over to Stripe. */
-export async function startCheckout(request: Request, asked: unknown): Promise<Started> {
+export async function startCheckout(request: Request, asked: unknown, typedCode?: unknown, typedDetails?: unknown): Promise<Started> {
   const who = request.headers.get('cf-connecting-ip') ?? 'local';
   const recent = (tries.get(who) ?? []).filter((t) => Date.now() - t < 10 * 60_000);
   if (recent.length >= 12) return { ok: false, message: 'That is a lot of tries. Wait a few minutes.', status: 429 };
@@ -278,18 +423,33 @@ export async function startCheckout(request: Request, asked: unknown): Promise<S
     const size = line(raw?.size, 12);
     const qty = Math.floor(Number(raw?.qty));
     if (!product) return { ok: false, message: 'Something in your bag is no longer in the shop. Take it out and try again.' };
-    if (product.sample) return { ok: false, message: `${product.name} is an example product. It cannot be bought.` };
     if (product.status !== 'on') return { ok: false, message: `${product.name} is not for sale yet.` };
     if (product.sizes.length ? !product.sizes.includes(size) : size) return { ok: false, message: `Pick a size for ${product.name}.` };
     if (!(qty >= 1 && qty <= setup.most)) return { ok: false, message: `Up to ${setup.most} of one product per order.` };
-    lines.push({ id: product.id, name: product.name, size, qty, price: product.price });
+    // an example product is named as one on Stripe's page and in the order
+    lines.push({ id: product.id, name: product.sample ? `${product.name} (example product)` : product.name, size, qty, price: product.price });
   }
   if (!lines.length) return { ok: false, message: 'Your bag is empty.' };
+  const typed = detailsOf(typedDetails);
+  if (!typed.ok) return typed;
+  const to = typed.details;
   if (!stripeReady(request)) return { ok: false, message: 'Paying is not switched on yet.', status: 503 };
 
   const origin = new URL(request.url).origin;
   const total = lines.reduce((sum, l) => sum + l.qty * l.price, 0);
+  // a discount code, checked again here: what the bag showed is not taken on trust
+  let code: Code | undefined;
+  let coupon: string | undefined;
+  if (String(typedCode ?? '').trim()) {
+    const found = await codeFor(request, typedCode, false);
+    if (!found || found === 'slow') return { ok: false, message: 'That discount code does not count (any more). Take it out of the bag and try again.' };
+    if (offOf(found, total) >= total) return { ok: false, message: `The code ${found.code} is worth more than this bag. Add something or take the code out.` };
+    coupon = await couponOf(request, found);
+    if (!coupon) return { ok: false, message: 'The discount code could not be used right now. Try again.', status: 502 };
+    code = found;
+  }
   const session = await stripe(request, 'POST', '/v1/checkout/sessions', {
+    ...(coupon ? { discounts: [{ coupon }] } : {}),
     mode: 'payment',
     line_items: lines.map((l) => {
       const picture = products.find((p) => p.id === l.id)?.pictures[0];
@@ -302,14 +462,32 @@ export async function startCheckout(request: Request, asked: unknown): Promise<S
         },
       };
     }),
-    shipping_address_collection: { allowed_countries: setup.countries },
+    // the address was given on our own checkout page: Stripe keeps it with the payment and asks only how to pay
+    customer_email: to.email,
+    payment_intent_data: {
+      receipt_email: to.email,
+      shipping: { name: to.name, address: { line1: to.line1, ...(to.line2 ? { line2: to.line2 } : {}), ...(to.postal ? { postal_code: to.postal } : {}), city: to.city, ...(to.state ? { state: to.state } : {}), country: to.country } },
+    },
     ...(setup.shipping !== null ? { shipping_options: [{ shipping_rate_data: { type: 'fixed_amount', display_name: 'Sending', fixed_amount: { amount: setup.shipping, currency: 'eur' } } }] } : {}),
     metadata: { shop: '1' },
     success_url: `${origin}/shop/thanks/?s={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/shop/?bag=open`,
   });
   if (!session?.id || !session.url) return { ok: false, message: 'The payment page could not be opened. Try again.', status: 502 };
-  await ordersOf(request).put({ id: session.id, status: 'open', items: lines, total, shipping: setup.shipping ?? 0 });
+  await ordersOf(request).put({
+    id: session.id,
+    status: 'open',
+    items: lines,
+    total,
+    shipping: setup.shipping ?? 0,
+    code: code?.code ?? null,
+    discount: code ? offOf(code, total) : 0,
+    email: to.email,
+    name: to.name,
+    address: { line1: to.line1, line2: to.line2 || null, postal_code: to.postal, city: to.city, state: to.state || null, country: to.country },
+  });
+  // a checkout that was started and never paid holds someone's address: after three days it goes
+  forgetUnpaid(request).catch((err) => console.error('shop unpaid', err));
   return { ok: true, url: session.url };
 }
 
@@ -324,19 +502,32 @@ export async function orderPaid(request: Request, session: Obj): Promise<Order |
   if (!order) return undefined;
   if (order.status !== 'open') return order;
   if (session.payment_status !== 'paid') return undefined;
-  const sent = session.collected_information?.shipping_details ?? session.shipping_details ?? session.customer_details ?? {};
+  const sent = session.collected_information?.shipping_details ?? session.shipping_details ?? {};
   const paid: Order = {
     ...order,
     status: 'paid',
-    total: Number(session.amount_total ?? order.total + order.shipping),
-    email: session.customer_details?.email ?? null,
-    name: sent.name ?? session.customer_details?.name ?? null,
-    address: sent.address ?? session.customer_details?.address ?? null,
+    total: Number(session.amount_total ?? order.total + order.shipping - (order.discount ?? 0)),
+    discount: Number(session.total_details?.amount_discount ?? order.discount ?? 0),
+    // what the buyer gave on our checkout page stays; Stripe's own answer fills what is missing
+    email: order.email ?? session.customer_details?.email ?? null,
+    name: order.name ?? sent.name ?? session.customer_details?.name ?? null,
+    address: order.address ?? sent.address ?? session.customer_details?.address ?? null,
     paid_at: new Date().toISOString(),
   };
   await ordersOf(request).put(paid);
+  // the code counts one more paid order
+  if (paid.code) {
+    const used = await codesOf(request).one(paid.code).catch(() => undefined);
+    if (used) await codesOf(request).put({ ...used, uses: (Number(used.uses) || 0) + 1 }).catch(() => {});
+  }
   await tellCrew(request, paid).catch((err) => console.error('shop order email', err));
   return paid;
+}
+
+async function forgetUnpaid(request: Request) {
+  const old = Date.now() - 3 * 86_400_000;
+  const rows = await ordersOf(request).all({ order: 'created_at', limit: 200 });
+  for (const row of rows) if (row.status === 'open' && row.created_at && Date.parse(row.created_at) < old) await ordersOf(request).drop(row.id);
 }
 
 /** The order of a checkout, for the thanks page: asks Stripe whether it was paid when the site does not know yet. */
@@ -366,12 +557,17 @@ export async function markSent(request: Request, id: string, sent: boolean) {
 }
 
 export const addressLines = (address?: Obj | null) =>
-  address ? [address.line1, address.line2, [address.postal_code, address.city].filter(Boolean).join(' '), address.country].map((l) => String(l ?? '').trim()).filter(Boolean) : [];
+  address
+    ? [address.line1, address.line2, [address.postal_code, address.city].filter(Boolean).join(' '), address.state, countries().find((c) => c.code === address.country)?.name ?? address.country]
+        .map((l) => String(l ?? '').trim())
+        .filter(Boolean)
+    : [];
 
 async function tellCrew(request: Request, order: Order) {
   const to = (getEnv('CONTACT_TO') ?? '').split(',').map((a) => a.trim()).filter(Boolean);
   if (!mailConfigured() || !to.length) return;
   const rows = order.items.map((l) => `${l.qty} × ${l.name}${l.size ? `, size ${l.size}` : ''}`);
+  if (order.code) rows.push(`Discount code ${order.code}: ${money(order.discount ?? 0)} off`);
   const where = [order.name, ...addressLines(order.address)].filter(Boolean) as string[];
   const origin = new URL(request.url).origin;
   await sendMail(

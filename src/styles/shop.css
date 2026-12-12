@@ -297,33 +297,6 @@
 }
 
 /* ── The bag ──────────────────────────────────────────────────────────────── */
-.bag-open {
-  position: fixed;
-  z-index: 40;
-  right: max(var(--gut) - 6px, 12px);
-  bottom: max(18px, env(safe-area-inset-bottom));
-  padding: 0.85em 1.25em;
-  border: 0;
-  background: var(--chalk);
-  color: #000;
-  font: inherit;
-  font-weight: 500;
-  box-shadow: 0 10px 34px rgb(0 0 0 / 0.45);
-  cursor: pointer;
-}
-.bag-open span {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.6em;
-  height: 1.6em;
-  margin-left: 0.4em;
-  padding-inline: 0.3em;
-  border-radius: 1em;
-  background: #000;
-  color: var(--chalk);
-  font-size: 0.86em;
-  font-variant-numeric: tabular-nums;
-}
 .bag {
   width: min(460px, 100vw);
   max-width: none;
@@ -433,6 +406,64 @@
   justify-content: space-between;
   font-size: 1.15rem;
 }
+.bag-sum.quiet {
+  margin-bottom: 0.35em;
+  font-size: 1rem;
+  opacity: 0.85;
+}
+.bag-sum[hidden] {
+  display: none;
+}
+.bag-sum .bag-out {
+  margin-left: 0.5em;
+}
+/* the place for a discount code: one line, the field and its button */
+.bag-code {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.bag-code[hidden] {
+  display: none;
+}
+.bag-code input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.7em 0.85em;
+  border: 0;
+  box-shadow: inset 0 0 0 1.5px rgb(242 238 230 / 0.3);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-transform: uppercase;
+}
+.bag-code input::placeholder {
+  text-transform: none;
+  color: inherit;
+  opacity: 0.6;
+}
+.bag-code input:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 1.5px #f2eee6;
+}
+.bag-code button {
+  padding: 0 1.1em;
+  border: 0;
+  box-shadow: inset 0 0 0 1.5px rgb(242 238 230 / 0.3);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.bag-code button:hover {
+  box-shadow: inset 0 0 0 1.5px #f2eee6;
+}
+.bag-foot a.btn {
+  display: grid;
+  place-items: center;
+  min-height: 3.2em;
+  text-decoration: none;
+}
 .bag-sum strong {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -450,6 +481,87 @@
 }
 .bag-foot .fine {
   margin-top: 0.9em;
+}
+
+/* ── The checkout page: the details left, the bag right ───────────────────── */
+.checkout-cols {
+  display: grid;
+  gap: clamp(30px, 6vw, 96px);
+  margin-top: clamp(26px, 5vh, 54px);
+}
+.checkout-cols[hidden] {
+  display: none;
+}
+.checkout-step {
+  margin-bottom: 0.4em;
+  font-size: clamp(1.25rem, 1.8vw, 1.55rem);
+  font-weight: 400;
+}
+.checkout-form .checkout-step:not(:first-child) {
+  margin-top: 2.2em;
+}
+.checkout-form select {
+  display: block;
+  width: 100%;
+  padding: 0.5em 0;
+  border: 0;
+  border-bottom: 1.5px solid var(--fg);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.checkout-form select option {
+  background: #111;
+  color: #f2eee6;
+}
+.checkout-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 0 22px;
+}
+.checkout-say {
+  min-height: 1.5em;
+  margin: 1.6em 0 0.6em;
+}
+.checkout-form .btn {
+  width: 100%;
+  min-height: 3.3em;
+}
+.checkout-bag {
+  padding: clamp(18px, 2.6vw, 30px);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.checkout-bag .bag-lines {
+  margin: 0.6em 0 1em;
+  padding: 0;
+  overflow: visible;
+  list-style: none;
+}
+.checkout-bag .bag-line {
+  border-top: 1px solid var(--rule);
+}
+.checkout-bag .bag-line:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.checkout-bag .links {
+  margin-top: 1.2em;
+}
+@media (min-width: 900px) {
+  .checkout-cols {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .checkout-bag {
+    position: sticky;
+    top: clamp(84px, 12vh, 120px);
+  }
+}
+/* a narrow screen: the bag first, short, then the details */
+@media (max-width: 899px) {
+  .checkout-bag {
+    order: -1;
+  }
 }
 
 /* ── Thank you ────────────────────────────────────────────────────────────── */
@@ -700,4 +812,27 @@
 }
 .sadm-row.wide {
   grid-template-columns: 96px minmax(0, 1fr) auto;
+}
+
+/* the discount codes in the shop's admin */
+.sadm-code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.sadm-code-form {
+  display: grid;
+  gap: 0 22px;
+  align-items: end;
+}
+@media (min-width: 720px) {
+  .sadm-code-form {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.8fr) auto;
+  }
+}
+.sadm-code-form .btn {
+  margin-bottom: 1.1em;
 }

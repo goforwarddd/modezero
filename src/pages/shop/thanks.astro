@@ -29,6 +29,12 @@ const where = paid ? [order.name, ...addressLines(order.address)].filter(Boolean
                   <span>{money(l.qty * l.price)}</span>
                 </li>
               ))}
+              {order.code && (order.discount ?? 0) > 0 && (
+                <li>
+                  <span>Discount code {order.code}</span>
+                  <span>−{money(order.discount ?? 0)}</span>
+                </li>
+              )}
               <li class="sum">
                 <span>Paid</span>
                 <span>{money(order.total)}</span>

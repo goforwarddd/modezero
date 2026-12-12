@@ -353,6 +353,56 @@ a {
 .me:hover svg {
   transform: translateY(-1.5px);
 }
+/* the bag of the shop, next to the way in: only there while something is in it */
+#bar nav .bag-link {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 -10px 0 -2px;
+  padding: 0;
+  border-radius: 50%;
+}
+#bar nav .bag-link[hidden] {
+  display: none;
+}
+.bag-link svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.3s var(--ease);
+}
+.bag-link:hover svg {
+  transform: translateY(-1.5px);
+}
+.bag-n {
+  position: absolute;
+  top: 3px;
+  right: 1px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--symbol, #fd0000);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+/* a phone has no room for both: while there is a bag, the way in to an account is in the menu */
+@media (max-width: 719px) {
+  #bar.has-bag nav .me {
+    display: none;
+  }
+}
 /* the narrowest phones (320 wide): the words in the bar sit closer together, so the way in still fits */
 @media (max-width: 359px) {
   #bar {

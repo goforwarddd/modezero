@@ -1,0 +1,90 @@
+---
+// The checkout of the shop, between the bag and paying: who the order is for and where it goes
+// (the country first, then the address), next to what is in the bag. "Continue to payment" sends
+// it to the site, which checks everything once more and hands over to Stripe's payment page.
+// The bag is kept in the visitor's browser, so its lines are drawn by src/scripts/shop.ts.
+import Base from '~/layouts/Base.astro';
+import '~/styles/shop.css';
+import { countries } from '~/lib/shop';
+
+export const prerender = false;
+
+const list = countries();
+---
+
+<Base title="Checkout | Mode Zero shop" description="Where your order from Mode Zero's shop goes." light="zero" noindex>
+  <section class="mode product checkout" aria-labelledby="checkout-title">
+    <div class="inner">
+      <p class="product-back"><a href="/shop/">Back to the shop</a></p>
+      <h1 class="big" id="checkout-title">Checkout</h1>
+
+      <p class="copy lead" data-checkout-empty hidden>Your bag is empty. <a href="/shop/">Look around the shop</a> first.</p>
+
+      <div class="checkout-cols" data-checkout-cols>
+        <form class="checkout-form" data-checkout novalidate>
+          <h2 class="checkout-step">Your email</h2>
+          <div class="field">
+            <label for="co-email">Email address</label>
+            <input id="co-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="160" required />
+            <p class="hint">For the receipt and news about your order.</p>
+          </div>
+
+          <h2 class="checkout-step">Where it goes</h2>
+          <div class="field">
+            <label for="co-country">Country</label>
+            <select id="co-country" name="country" autocomplete="country" required>
+              <option value="">Pick a country</option>
+              {list.map((c) => <option value={c.code}>{c.name}</option>)}
+            </select>
+          </div>
+          <div class="field">
+            <label for="co-name">Full name</label>
+            <input id="co-name" name="name" type="text" autocomplete="name" maxlength="80" required />
+          </div>
+          <div class="field">
+            <label for="co-line1">Street and house number</label>
+            <input id="co-line1" name="line1" type="text" autocomplete="address-line1" maxlength="120" required />
+          </div>
+          <div class="field">
+            <label for="co-line2">Apartment, floor, company <span class="opt">(optional)</span></label>
+            <input id="co-line2" name="line2" type="text" autocomplete="address-line2" maxlength="120" />
+          </div>
+          <div class="checkout-two">
+            <div class="field">
+              <label for="co-postal">Postal code</label>
+              <input id="co-postal" name="postal" type="text" autocomplete="postal-code" maxlength="16" />
+            </div>
+            <div class="field">
+              <label for="co-city">Town or city</label>
+              <input id="co-city" name="city" type="text" autocomplete="address-level2" maxlength="80" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="co-state">State, province or region <span class="opt">(where your address has one)</span></label>
+            <input id="co-state" name="state" type="text" autocomplete="address-level1" maxlength="80" />
+          </div>
+
+          <p class="checkout-say" data-checkout-say role="alert"></p>
+          <button class="btn" type="submit">Continue to payment</button>
+          <p class="fine">You pay on Stripe's secure page. We keep your address to send the order, as the <a href="/privacy/">privacy page</a> says.</p>
+        </form>
+
+        <aside class="checkout-bag" aria-labelledby="checkout-bag-title">
+          <h2 class="checkout-step" id="checkout-bag-title">Your bag</h2>
+          <ul class="bag-lines" data-checkout-lines></ul>
+          <p class="bag-sum quiet" data-bag-sub hidden><span>Bag</span> <span data-bag-sub-amount></span></p>
+          <p class="bag-sum quiet" data-bag-off hidden>
+            <span><span data-bag-off-label></span></span>
+            <span data-bag-off-amount></span>
+          </p>
+          <p class="bag-sum"><span>Total</span> <strong data-bag-total></strong></p>
+          <p class="links"><a href="/shop/?bag=open">Change the bag</a></p>
+        </aside>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import '~/scripts/shop.ts';
+</script>

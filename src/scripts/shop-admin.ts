@@ -24,12 +24,22 @@ interface Order {
   email?: string | null;
   name?: string | null;
   address?: Record<string, string> | null;
+  code?: string | null;
+  discount?: number;
+}
+interface Code {
+  code: string;
+  kind: 'percent' | 'amount';
+  value: number;
+  active: boolean;
+  uses: number;
 }
 
 const root = document.querySelector<HTMLElement>('[data-shop-admin]');
-const data = JSON.parse(document.getElementById('shop-data')?.textContent ?? '{}') as { products: Product[]; orders: Order[]; labels: Record<string, string>; demo: boolean };
+const data = JSON.parse(document.getElementById('shop-data')?.textContent ?? '{}') as { products: Product[]; orders: Order[]; codes: Code[]; labels: Record<string, string>; demo: boolean };
 let products = data.products ?? [];
 let orders = data.orders ?? [];
+let codes = data.codes ?? [];
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = root ?? document) => r.querySelector<T>(s);
 const money = (cents: number) => `€${(cents / 100).toLocaleString('en-GB', { minimumFractionDigits: cents % 100 === 0 ? 0 : 2, maximumFractionDigits: 2 })}`;
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) {
@@ -68,6 +78,7 @@ tabs.forEach((a) =>
   }),
 );
 if (location.hash === '#orders') show('orders');
+if (location.hash === '#codes') show('codes');
 
 /* ── the list of products ── */
 const list = $('[data-products]');
@@ -265,10 +276,11 @@ function drawOrders() {
       const li = el('li', 'sadm-order');
       const what = el('div');
       o.items.forEach((l) => what.append(el('p', '', `${l.qty} × ${l.name}${l.size ? `, size ${l.size}` : ''}`)));
+      if (o.code) what.append(el('p', 'quiet', `Discount code ${o.code}: ${money(o.discount ?? 0)} off`));
       what.append(el('p', 'quiet', `${money(o.total)}, paid ${day(o.paid_at ?? o.created_at)}`));
       const who = el('div');
       const a = o.address ?? {};
-      [o.name, a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(' '), a.country, o.email].filter(Boolean).forEach((line) => who.append(el('p', '', String(line))));
+      [o.name, a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(' '), a.state, a.country, o.email].filter(Boolean).forEach((line) => who.append(el('p', '', String(line))));
       const acts = el('div', 'sadm-acts');
       const state = el('span', `sadm-state ${o.status === 'sent' ? '' : 'on'}`, o.status === 'sent' ? 'Sent' : 'To send');
       acts.append(
@@ -290,5 +302,54 @@ function drawOrders() {
   if (count) count.textContent = open ? `(${open} to send)` : '';
 }
 
+/* ── the discount codes ── */
+const codeList = $('[data-codes]');
+const codeForm = $<HTMLFormElement>('[data-code-form]');
+const codeSay = $('[data-code-say]');
+function drawCodes() {
+  if (!codeList) return;
+  codeList.replaceChildren(
+    ...codes.map((c) => {
+      const li = el('li', 'sadm-code');
+      const words = el('div');
+      const state = el('span', `sadm-state ${c.active ? 'on' : ''}`, c.active ? 'On' : 'Off');
+      const sub = el('p', 'quiet', `${c.kind === 'percent' ? `${c.value}% off` : `${money(c.value)} off`}, used ${c.uses} ${c.uses === 1 ? 'time' : 'times'} `);
+      sub.append(state);
+      words.append(el('p', '', c.code), sub);
+      const acts = el('div', 'sadm-acts');
+      acts.append(
+        act(c.active ? 'Switch off' : 'Switch on', async () => {
+          const answer = await ask({ action: 'code-switch', code: c.code, active: !c.active });
+          if (answer.codes) codes = answer.codes;
+          else if (answer.demo) c.active = !c.active;
+          drawCodes();
+        }),
+        act('Remove', async () => {
+          const answer = await ask({ action: 'code-drop', code: c.code });
+          if (answer.codes) codes = answer.codes;
+          else if (answer.demo) codes = codes.filter((x) => x !== c);
+          drawCodes();
+        }),
+      );
+      li.append(words, acts);
+      return li;
+    }),
+  );
+  const none = $('[data-no-codes]');
+  if (none) none.hidden = codes.length > 0;
+}
+codeForm?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const get = (name: string) => (codeForm.elements.namedItem(name) as HTMLInputElement).value;
+  const answer = await ask({ action: 'code-save', code: { code: get('code'), kind: get('kind'), value: get('value') } });
+  if (codeSay) codeSay.textContent = answer.message ?? '';
+  if (answer.codes) {
+    codes = answer.codes;
+    codeForm.reset();
+  }
+  drawCodes();
+});
+
 drawProducts();
 drawOrders();
+drawCodes();

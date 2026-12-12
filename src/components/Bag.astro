@@ -1,13 +1,9 @@
 ---
-// The bag of the shop: a button that follows the page while there is something in it, and a sheet
-// from the side with what was picked, the amounts to change, and the way to Stripe's payment page.
-// The bag itself is kept in the visitor's own browser (src/scripts/shop.ts); names and prices are
-// checked against the shop again when paying starts.
+// The bag of the shop: a sheet from the side with what was picked, the amounts to change, a place
+// for a discount code, and the way to the checkout page. The bag itself is kept in the visitor's
+// own browser (src/scripts/shop.ts); names, prices and the code are checked against the shop again
+// when paying starts. The bag in the bar at the top of every page opens it (src/components/Header.astro).
 ---
-
-<button class="bag-open" type="button" data-bag-open hidden>
-  Bag <span data-bag-count>0</span>
-</button>
 
 <dialog class="bag" id="bag" aria-labelledby="bag-title">
   <div class="bag-in">
@@ -18,10 +14,20 @@
     <ul class="bag-lines" data-bag-lines></ul>
     <p class="bag-empty" data-bag-empty>There is nothing in your bag yet.</p>
     <footer class="bag-foot" data-bag-foot hidden>
+      <form class="bag-code" data-bag-code>
+        <label class="sr" for="bag-code-field">Discount code</label>
+        <input id="bag-code-field" name="code" type="text" placeholder="Discount code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" />
+        <button type="submit">Apply</button>
+      </form>
+      <p class="bag-sum quiet" data-bag-sub hidden><span>Bag</span> <span data-bag-sub-amount></span></p>
+      <p class="bag-sum quiet" data-bag-off hidden>
+        <span><span data-bag-off-label></span> <button class="bag-out" type="button" data-bag-code-out>Take off</button></span>
+        <span data-bag-off-amount></span>
+      </p>
       <p class="bag-sum"><span>Total</span> <strong data-bag-total></strong></p>
       <p class="bag-say" data-bag-say role="status"></p>
-      <button class="btn" type="button" data-bag-pay>Check out</button>
-      <p class="fine">You pay on Stripe's secure page. Your address is asked there.</p>
+      <a class="btn" href="/shop/checkout/" data-bag-pay>Check out</a>
+      <p class="fine">Next: where it goes. Then you pay on Stripe's secure page.</p>
     </footer>
   </div>
 </dialog>

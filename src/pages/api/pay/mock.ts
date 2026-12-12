@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { handleStripeEvent } from '~/lib/pay';
 import { stripeMock } from '~/lib/stripe';
-import { mock, mockMove, mockPay } from '~/lib/stripe-mock';
+import { mock, mockMove, mockPay, mockCoupon } from '~/lib/stripe-mock';
 
 export const prerender = false;
 
@@ -26,10 +26,15 @@ export const GET: APIRoute = async ({ request }) => {
     if (q.get('do') === 'pay' && found.metadata?.shop === '1') {
       // a bag from the shop: paid, with an address as Stripe would have asked for it
       const lines = Object.values((found.line_items ?? {}) as Record<string, any>);
+      const sum = lines.reduce((total: number, l: any) => total + Number(l.quantity) * Number(l.price_data?.unit_amount ?? 0), 0);
+      // a discount code: the coupon the shop made for it, taken off as Stripe would
+      const coupon = mockCoupon(String((Object.values((found.discounts ?? {}) as Record<string, any>)[0] as any)?.coupon ?? ''));
+      const off = coupon ? (coupon.percent_off ? Math.round((sum * Number(coupon.percent_off)) / 100) : Math.min(sum, Number(coupon.amount_off ?? 0))) : 0;
       Object.assign(found, {
         status: 'complete',
         payment_status: 'paid',
-        amount_total: lines.reduce((sum: number, l: any) => sum + Number(l.quantity) * Number(l.price_data?.unit_amount ?? 0), 0),
+        amount_total: sum - off,
+        total_details: { amount_discount: off },
         customer_details: { email: 'buyer@example.com', name: 'Sam Example', address: { line1: 'Voorbeeldstraat 1', postal_code: '3011 AA', city: 'Rotterdam', country: 'NL' } },
       });
       return Response.redirect(String(found.success_url).replace('{CHECKOUT_SESSION_ID}', session), 303);

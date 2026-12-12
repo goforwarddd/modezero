@@ -564,6 +564,34 @@ demoFilms.forEach((demo) => {
   });
 });
 
+/* ── The bag in the bar ─────────────────────────────────────────────────────────────────────── */
+// The shop keeps its bag in this browser ("mz-bag"). While there is something in it, the bar shows
+// a bag with the number of pieces on every page. It leads to the shop with the bag open; on the
+// shop's own pages it opens the bag where you are (src/scripts/shop.ts).
+const bagLink = $<HTMLAnchorElement>('[data-bag-link]');
+if (bagLink) {
+  const count = () => {
+    try {
+      const list = JSON.parse(localStorage.getItem('mz-bag') ?? '[]');
+      return Array.isArray(list) ? list.reduce((n: number, l: { qty?: number }) => n + (Number(l?.qty) > 0 ? Number(l.qty) : 0), 0) : 0;
+    } catch {
+      return 0;
+    }
+  };
+  const show = (n: number) => {
+    bagLink.hidden = n === 0;
+    $('#bar')?.classList.toggle('has-bag', n > 0);
+    const badge = $('[data-bag-n]', bagLink);
+    const words = $('[data-bag-words]', bagLink);
+    if (badge) badge.textContent = String(n);
+    if (words) words.textContent = n === 1 ? 'Your bag: 1 piece' : `Your bag: ${n} pieces`;
+  };
+  show(count());
+  // the shop's script says so when the bag changes; another tab does through the browser's store
+  addEventListener('mz-bag', (e) => show(typeof (e as CustomEvent).detail === 'number' ? (e as CustomEvent).detail : count()));
+  addEventListener('storage', (e) => e.key === 'mz-bag' && show(count()));
+}
+
 /* ── The films ─────────────────────────────────────────────────────────────────────────────── */
 // The play button puts YouTube's player in the place of the picture; a film in the row puts itself
 // on the screen and plays. Until then nothing is loaded from YouTube (src/components/Films.astro).
