@@ -3982,6 +3982,30 @@ button.plain {
   letter-spacing: -0.012em;
   text-wrap: pretty;
 }
+/* ── What Douceur is (the Teaching page): the name left, the words right ── */
+.douceur {
+  display: grid;
+  gap: clamp(18px, 3vw, 40px);
+}
+.douceur-feel {
+  max-width: 30em;
+  font-size: clamp(1.25rem, 1.9vw, 1.7rem);
+  font-weight: 300;
+  line-height: 1.38;
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+}
+.douceur-words .copy {
+  max-width: 52ch;
+  margin-top: 1.5em;
+}
+@media (min-width: 900px) {
+  .douceur {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+    align-items: start;
+  }
+}
+
 /* ── Films of Avi dancing (the Teaching page) ── */
 .demos .copy {
   margin-top: 0.7em;
