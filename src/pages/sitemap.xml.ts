@@ -1,3 +1,4 @@
+import { course } from '~/data/teaching';
 import type { APIRoute } from 'astro';
 
 export const prerender = true;
@@ -9,7 +10,8 @@ const PAGES = [
   { loc: '/invite/', changefreq: 'weekly', priority: '0.9' },
   { loc: '/tickets/', changefreq: 'daily', priority: '0.8' },
   { loc: '/teaching/', changefreq: 'monthly', priority: '0.8' },
-  { loc: '/courses/', changefreq: 'monthly', priority: '0.8' },
+  // only while the page is on as written in src/data/teaching.ts (this list is made when the site is built)
+  ...(course.pageOn ? [{ loc: '/courses/', changefreq: 'monthly', priority: '0.8' }] : []),
   { loc: '/code-of-conduct/', changefreq: 'yearly', priority: '0.2' },
   { loc: '/privacy/', changefreq: 'yearly', priority: '0.2' },
   { loc: '/terms/', changefreq: 'yearly', priority: '0.2' },

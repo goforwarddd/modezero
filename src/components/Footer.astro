@@ -28,6 +28,9 @@ const mail = [
 ];
 import { menuOf } from '~/lib/nav';
 const nav = await menuOf(Astro.request);
+import { coursesOn } from '~/lib/offer';
+// the Courses page can be switched off in the admin: then nothing leads to it
+const courses = await coursesOn(Astro.request);
 ---
 
 <footer class="foot" id="contact" data-light="zero">
@@ -38,7 +41,7 @@ const nav = await menuOf(Astro.request);
       </a>
       <p class="foot-go">
         <a class="btn" href="/tickets/">Get tickets</a>
-        <a class="btn line" href="/courses/">The online course</a>
+        {courses ? <a class="btn line" href="/courses/">The online course</a> : <a class="btn line" href="/teaching/#book">Book us</a>}
       </p>
     </div>
 

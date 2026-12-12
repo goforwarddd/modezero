@@ -11,6 +11,17 @@ export const avi = {
     'Urban kiz, tarraxa and Douceur',
   ],
   portraits: ['avi/7578', 'avi/7611', 'avi/7553'],
+  // Films of Avi dancing a demo, on the Teaching page (Reza, 12 December 2026; from the folder
+  // "Avi Demo videos"). The films are public/video/<file>.mp4 (720 wide, made by
+  // tools/demo_films.sh), the still each shows first is media-src/avi-demos/<still>.jpg.
+  demos: [
+    { file: 'avi-demo-1', still: 'avi-demos/demo-1', alt: 'Avi and his partner dance a demo in a studio, the class sitting around them' },
+    { file: 'avi-demo-2', still: 'avi-demos/demo-2', alt: 'A demo in a hall with purple light, the class standing in a circle' },
+    { file: 'avi-demo-3', still: 'avi-demos/demo-3', alt: 'A demo on a wooden floor, a full room watching' },
+    { file: 'avi-demo-4', still: 'avi-demos/demo-4', alt: 'A slow demo in a close embrace, filmed from nearby' },
+    { file: 'avi-demo-5', still: 'avi-demos/demo-5', alt: 'A demo at a festival, people watching from the side' },
+    { file: 'avi-demo-6', still: 'avi-demos/demo-6', alt: 'A demo in a bright room at a festival' },
+  ],
 };
 
 export const bookingKinds = ['Workshop', 'Festival', 'Weekly classes', 'Private class', 'Something else'];
@@ -105,4 +116,8 @@ export const course = {
   monthlyStarts: 'later' as 'later' | 'now',
   // Whether the prices also show on the public Teaching page.
   showPrices: false,
+  // Whether the Courses page is on the site at all: in the menu, at /courses/, and in the buttons
+  // that lead to it. Off for now (Reza, 12 December 2026: hidden, not deleted). The owner switches
+  // it in the admin, under Subscription; this is what counts until someone saves there.
+  pageOn: false,
 };

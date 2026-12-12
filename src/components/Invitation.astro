@@ -10,6 +10,7 @@
 // The idea of a readable invitation under a cover that lifts, and of a ticket with a perforated
 // stub, comes from two components on 21st.dev (named in the README). The code here is our own.
 import Logo from './Logo.astro';
+import { TICKET_STATE, gone } from '~/data/tickets';
 import { bannerUrl, shopInPage, type LiveEvent, type Ticket } from '~/lib/cm';
 import type { ManualEdition } from '~/data/invite';
 import { longDate } from '~/lib/time';
@@ -33,22 +34,22 @@ const shopUrl = event?.shopUrl ?? manual?.ticketUrl;
 const embed = shopInPage(shopUrl);
 
 // The banner: its own shape when the file says its size, and the card grows to give it room.
-const banner = event?.banner;
+// The upright poster of the edition (the picture the shop names for sharing) goes first: Reza,
+// 12 December 2026. A shop without one shows its wide banner here.
+const which = event?.poster ? 'poster' : 'banner';
+const banner = event?.[which];
 const shape = banner?.width && banner.height ? banner.height / banner.width : 9 / 16;
 // a poster (clearly taller than wide) is shown whole; a wide banner runs from edge to edge
 const poster = shape > 1.1;
-const bannerSrc = bannerUrl(event);
+const bannerSrc = bannerUrl(event, which);
 const tickets = event?.tickets ?? [];
 const soldOut = event?.soldOut ?? false;
+// nothing to buy in the shop now (CM.com says of every ticket that it is not on sale): no button
+const onSale = event?.onSale ?? true;
 
 const price = (p: number) => `€${Number.isInteger(p) ? p : p.toFixed(2)}`;
-const STATE: Record<Ticket['state'], string> = {
-  'on-sale': '',
-  last: 'Last tickets',
-  'sold-out': 'Sold out',
-  'not-yet': 'Not on sale yet',
-  closed: 'Sales closed',
-};
+// a ticket that is simply on sale gets no stamp; the others say what CM.com says of them
+const STATE: Record<Ticket['state'], string> = { ...TICKET_STATE, 'on-sale': '' };
 ---
 
 <div
@@ -75,6 +76,7 @@ const STATE: Record<Ticket['state'], string> = {
         date ? (
           <>
             <p class="inv-date">
+              <span class="inv-next">Next edition</span>
               <span>{weekday}</span>
               <span>
                 {day} {month}
@@ -106,7 +108,7 @@ const STATE: Record<Ticket['state'], string> = {
           {tickets.length > 0 && (
             <ul class="types">
               {tickets.map((t) => (
-                <li class:list={{ off: t.state === 'sold-out' || t.state === 'closed' }}>
+                <li class:list={{ off: gone(t.state) }}>
                   <span class="type-name">
                     {t.name}
                     {t.note && <small>{t.note}</small>}
@@ -122,7 +124,7 @@ const STATE: Record<Ticket['state'], string> = {
               <p>
                 This edition is sold out. <a href={instagram} rel="noopener">Follow Invite on Instagram</a> to hear about the next one first.
               </p>
-            ) : shopUrl ? (
+            ) : shopUrl && onSale ? (
               <>
                 <a class="btn" href={shopUrl} target="_blank" rel="noopener" data-shop={embed ? '' : undefined}>
                   Get tickets

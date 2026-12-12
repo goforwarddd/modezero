@@ -3,6 +3,7 @@
 // The page arrives with its facts in a block of JSON (#adm-data): the picked nights, the emails
 // as they are set up, the log, the crew. Every change goes to /api/admin/ as one small request and
 // the page shows it at once. In the demo nothing is sent: the page only acts as if.
+import { TICKET_STATE } from '~/data/tickets';
 import { AUTOMATIONS, KIND_LABELS, isEmailKind, renderEmail, type EmailKind, type EmailSetup } from '~/data/emails';
 import { withName } from '~/data/inbox';
 import type { AdminEvent, AdminTicket, TicketsOverview } from '~/lib/cm';
@@ -87,7 +88,7 @@ interface Data {
   fallback: string;
   nights: NightRow[];
   course?: CourseModule[];
-  offer?: { once: number; monthly: number; monthlyStarts: 'later' | 'now'; showPrices: boolean };
+  offer?: { once: number; monthly: number; monthlyStarts: 'later' | 'now'; showPrices: boolean; pageOn: boolean };
   frames?: { key: string; url: string }[];
   origin: string;
   domain: string;
@@ -386,6 +387,7 @@ function start(data: Data) {
       monthly: Number((form.elements.namedItem('monthly') as HTMLInputElement).value),
       monthlyStarts: (form.elements.namedItem('monthlyStarts') as RadioNodeList).value === 'now' ? 'now' : 'later',
       showPrices: (form.elements.namedItem('showPrices') as HTMLInputElement).checked,
+      pageOn: (form.elements.namedItem('pageOn') as HTMLInputElement).checked,
     });
     // in words what a new member pays, as they will read it
     const say2 = () => {
@@ -1166,7 +1168,7 @@ function start(data: Data) {
 
     const dayOf = (e: AdminEvent) => (e.date ? `${longDate(e.date)}${e.time ? `, ${e.time}` : ''}` : 'No date yet');
     const money = (n: number) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n);
-    const STATE: Record<AdminTicket['state'], string> = { 'on-sale': 'On sale', last: 'Last tickets', 'sold-out': 'Sold out', 'not-yet': 'Not on sale yet', closed: 'Sale closed' };
+    const STATE: Record<AdminTicket['state'], string> = TICKET_STATE;
 
     function typeList(rows: AdminTicket[]) {
       if (!rows.length) return h('p', { class: 'fine' }, 'This event has no ticket types at CM.com.');

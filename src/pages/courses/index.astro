@@ -21,6 +21,8 @@ const price = (p: number) => `€${Number.isInteger(p) ? p : p.toFixed(2)}`;
 const poster = media(course.film.poster);
 // what access costs, and whether this page shows it: set by the owner in the admin (Subscription)
 const offer = await offerOf(Astro.request);
+// switched off in the admin (Subscription): the page is not on the site
+if (!offer.pageOn) return Astro.rewrite('/404');
 const member = course.signIn && seemsSignedIn(Astro.request, course.demo);
 // where the frames lead: the lessons for a member, the login page for everyone else
 const door = member ? '/account/' : '/login/';

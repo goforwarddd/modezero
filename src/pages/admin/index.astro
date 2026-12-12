@@ -923,6 +923,10 @@ const data = crew && {
                   <input type="checkbox" name="showPrices" checked={offer.showPrices} />
                   <span>Show these amounts on the public Courses page</span>
                 </label>
+                <label class="switch">
+                  <input type="checkbox" name="pageOn" checked={offer.pageOn} />
+                  <span>Show the Courses page on the site: in the menu, at /courses/ and behind the buttons that lead to it</span>
+                </label>
                 <p class="offer-line" data-offer-line />
                 <p class="adm-actions">
                   <button class="btn" type="submit">

@@ -173,6 +173,13 @@ All emails share one look, `emailShell` in `src/data/emails.ts`: black, chalk wh
 
 While `course.demo` is on, the "Go in" button also shows the admin, as a sample owner with made-up people. Nothing is read from or written to the database then.
 
+### 12 December 2026: the Courses switch, tickets as CM.com says, the poster, Avi's films
+
+- **Courses on or off.** The Courses page is hidden for now: not in the menu or the footer, `/courses/` answers "not found", and the buttons that led to it are gone (Home's Douceur chapter and the Teaching page say "Book us" instead). Nothing is deleted. The owner switches it in the admin, under Subscription: "Show the Courses page on the site". Until someone saves there, `pageOn` in `src/data/teaching.ts` counts (false). The login and the member dashboard stay where they are.
+- **Ticket states follow CM.com.** A ticket's own status at CM.com (`ticket_status_type_id`) goes first: sold out there is "Sold out" here, not in sale is "Not on sale", door sale is "At the door", in reservation is "Reserved", and a hidden or offline ticket is not shown. Only a ticket that is online at CM.com can say "Last tickets" (10 or fewer left, or a tenth of its capacity) or follow its sale dates. When nothing can be bought, the invitation has no "Get tickets" button and says tickets are not on sale yet. The words are in `src/data/tickets.ts`.
+- **The poster on the invitation.** The card on the Invite page shows the upright picture the shop names for sharing (the poster of the edition), with "Next edition" above the date. A shop without one shows its wide banner. The Tickets page keeps the wide banner. `/api/cm-banner/?k=poster` serves the poster.
+- **Films of Avi dancing** are on the Teaching page, in place of the list of countries: six films from the folder "Avi Demo videos" as `public/video/avi-demo-<n>.mp4` (720 wide, made by `tools/demo_films.sh`), listed in `src/data/teaching.ts` (`demos`). A film loads only when someone presses play.
+
 ### The films on Home
 
 The part "On film" on the home page shows one playlist of Mode Zero's YouTube channel. Which one is set in `src/data/films.ts`: the id is the part after `list=` in the playlist's link. The titles and pictures are read from the playlist's public feed by the server (no key needed) and kept for half an hour, so a film added to the playlist shows by itself. The pictures are served from the site's own address (`/api/yt-thumb/`), so a visitor's browser loads nothing from YouTube before they press play; then YouTube's player (youtube-nocookie.com) takes the place of the picture. While YouTube gives no films, the part stays off the page.

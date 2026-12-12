@@ -11,6 +11,16 @@ export const prerender = false;
 
 // what went wrong with a booking sent without JavaScript: the words come in a short-lived cookie (src/lib/note.ts)
 const bookingNote = takeNote(Astro.cookies, 'booking') || (Astro.url.searchParams.has('error') ? 'That did not work. Please check the form and try again.' : '');
+import { avi } from '~/data/teaching';
+import { media, srcset } from '~/lib/media';
+import { coursesOn } from '~/lib/offer';
+// the Courses page can be switched off in the admin: then nothing leads to it
+const courses = await coursesOn(Astro.request);
+// the films of Avi dancing, each with the still it shows before it plays
+const demos = avi.demos.flatMap((d) => {
+  const still = media(d.still);
+  return still ? [{ ...d, poster: srcset(still).largest }] : [];
+});
 ---
 
 <Base
@@ -30,7 +40,7 @@ const bookingNote = takeNote(Astro.cookies, 'booking') || (Astro.url.searchParam
         <p class="copy lead">It is the soft side of kizomba: grounded feet, a calm embrace, breathing together. Avi teaches it.</p>
         <p class="links">
           <a class="btn" href="#book">Book us</a>
-          <a href="/courses/">The online course</a>
+          {courses && <a href="/courses/">The online course</a>}
         </p>
       </div>
       <div class="hero-portrait">
@@ -56,12 +66,30 @@ const bookingNote = takeNote(Astro.cookies, 'booking') || (Astro.url.searchParam
           and has been teaching since late 2017.
         </p>
       </div>
-      <div class="bio-where">
-        <h3 id="avi-where">Since then he has taught in</h3>
-        <ul aria-labelledby="avi-where">
-          {['Russia', 'Ukraine', 'Norway', 'Spain', 'Sweden', 'the Netherlands'].map((country) => <li>{country}</li>)}
-        </ul>
-      </div>
+    </div>
+  </section>
+
+  <section class="mode tight demos" aria-labelledby="demos-title">
+    <div class="inner">
+      <h2 class="mid" id="demos-title">Avi on the floor</h2>
+      <p class="copy">Demos at the end of a class, at schools and festivals.</p>
+      <ul class="demo-row" data-demos>
+        {
+          demos.map((demo) => (
+            <li>
+              <div class="demo" data-demo>
+                <video src={`/video/${demo.file}.mp4`} poster={demo.poster} playsinline preload="none" controls aria-label={demo.alt} />
+                <button class="demo-play" type="button" hidden>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M7 4.5v15l13-7.5z" />
+                  </svg>
+                  <span class="sr">Play: {demo.alt}</span>
+                </button>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
     </div>
   </section>
 

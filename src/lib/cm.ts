@@ -14,6 +14,7 @@
 // wide picture across its top (the header image of the shop's design), or else the picture the
 // page names for when the shop is shared.
 
+import { buyable, type TicketState } from '~/data/tickets';
 import { getEnv } from './env';
 import { stored, table } from './store';
 import { localParts } from './time';
@@ -48,6 +49,8 @@ interface CmProduct {
   is_visible?: boolean;
   sales_from?: string;
   sales_until?: string;
+  /** CM.com's own status of the ticket: ONLINE, NOT_IN_SALE, DOOR_SALE, IN_RESERVATION, SOLD_OUT, OFFLINE or HIDDEN. */
+  ticket_status_type_id?: string;
 }
 
 export type Brand = 'invite' | 'afterworkz' | 'other';
@@ -58,7 +61,7 @@ export interface Ticket {
   note?: string;
   /** In euros; undefined while CM_PRICE_UNIT is not set. */
   price?: number;
-  state: 'on-sale' | 'last' | 'sold-out' | 'not-yet' | 'closed';
+  state: TicketState;
 }
 
 /** The picture CM.com shows for an edition's shop. */
@@ -85,10 +88,14 @@ export interface LiveEvent {
   city?: string;
   country?: string;
   shopUrl?: string;
-  /** For an event that comes with its ticket types, when its shop has a picture. */
+  /** For an event that comes with its ticket types, when its shop has a picture: the wide one across the top of the shop. */
   banner?: Banner;
+  /** The upright picture the shop names for sharing (the poster), when it has one. */
+  poster?: Banner;
   tickets: Ticket[];
   soldOut: boolean;
+  /** Can anything be bought in the shop now? True too while CM.com names no ticket types. */
+  onSale: boolean;
 }
 
 const DEFAULT_BASE = 'https://api.cm.com/ticketing/v1';
@@ -179,7 +186,15 @@ async function get<T>(path: string): Promise<T> {
 
 const list = <T,>(answer: CmList<T> | T[]): T[] => (Array.isArray(answer) ? answer : (answer.items ?? []));
 
-function ticketState(p: CmProduct, now: number): Ticket['state'] {
+// What CM.com itself says about a ticket goes first: the site never says "Last tickets" of one that
+// CM.com shows as not on sale or sold out. Then its sale dates, then what is left of it.
+const STATUS: Record<string, TicketState> = { SOLD_OUT: 'sold-out', NOT_IN_SALE: 'not-on-sale', DOOR_SALE: 'door', IN_RESERVATION: 'reserved' };
+/** A ticket CM.com keeps off the shop (hidden or offline) stays off the site too. */
+const offShop = (p: CmProduct) => p.is_visible === false || /^(HIDDEN|OFFLINE)$/i.test(p.ticket_status_type_id ?? '');
+
+function ticketState(p: CmProduct, now: number): TicketState {
+  const said = STATUS[(p.ticket_status_type_id ?? '').toUpperCase()];
+  if (said) return said;
   if (p.sales_from && Date.parse(p.sales_from) > now) return 'not-yet';
   if (p.sales_until && Date.parse(p.sales_until) < now) return 'closed';
   if (p.has_unlimited_stock) return 'on-sale';
@@ -334,12 +349,13 @@ export function pictureSize(b: Uint8Array): { width: number; height: number } | 
 
 const edgeCache = () => (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
 // what a look at a shop's page gave, kept under a name of our own (never asked over the network)
-const bannerKey = (shopUrl: string) => `https://cm-banner.invalid/?shop=${encodeURIComponent(shopUrl)}`;
+const bannerKey = (shopUrl: string) => `https://cm-banner.invalid/?look=2&shop=${encodeURIComponent(shopUrl)}`;
 
 /** What a shop's own page says: is the shop there, and which picture does it show. */
 interface ShopLook {
   there: boolean;
   banner?: Banner;
+  poster?: Banner;
 }
 
 /**
@@ -372,12 +388,19 @@ async function lookAtShop(shopUrl: string): Promise<ShopLook | undefined> {
       look = { there: true };
       // the main banner across the top of the shop; a shop without one: the picture it names for sharing
       const html = new TextDecoder().decode(await firstBytes(page, 300_000));
-      const src = headerPicture(html, page.url) ?? sharePicture(html, page.url);
-      if (src) {
+      // and apart from it the picture the shop names for sharing: the poster of the edition
+      const sized = async (src: string | undefined): Promise<Banner | undefined> => {
+        if (!src) return undefined;
         const head = await fetch(src, { headers: { accept: 'image/*', range: 'bytes=0-262143' }, signal: AbortSignal.timeout(5000) });
-        if (head.ok && PICTURE.test(head.headers.get('content-type') ?? '')) look.banner = { src, ...pictureSize(await firstBytes(head, 262_144)) };
-        else await head.body?.cancel().catch(() => {});
-      }
+        if (head.ok && PICTURE.test(head.headers.get('content-type') ?? '')) return { src, ...pictureSize(await firstBytes(head, 262_144)) };
+        await head.body?.cancel().catch(() => {});
+        return undefined;
+      };
+      const share = sharePicture(html, page.url);
+      const header = headerPicture(html, page.url);
+      const [banner, poster] = await Promise.all([sized(header ?? share), header && share && share !== header ? sized(share) : Promise.resolve(undefined)]);
+      look.banner = banner;
+      look.poster = poster ?? (header ? undefined : banner);
     }
   } catch (err) {
     console.error('CM.com shop page', err);
@@ -398,14 +421,14 @@ async function lookAtShop(shopUrl: string): Promise<ShopLook | undefined> {
  * whose page is really there wins. Only when CM.com says of every one that it is not there, the
  * event has no shop link. When we cannot tell, the first one stays, as before.
  */
-async function pickShop(channels: CmChannel[], now: number): Promise<{ shopUrl?: string; banner?: Banner }> {
+async function pickShop(channels: CmChannel[], now: number): Promise<{ shopUrl?: string; banner?: Banner; poster?: Banner }> {
   const online = (c: CmChannel) => (!c.online_from || Date.parse(c.online_from) <= now) && (!c.online_till || Date.parse(c.online_till) >= now);
   const withUrl = channels.filter((c) => c.url);
   const urls = [...new Set([...withUrl.filter(online), ...withUrl].map((c) => c.url!))].slice(0, 3);
   if (urls.length === 0) return {};
   const looks = await Promise.all(urls.map((u) => lookAtShop(u)));
   const at = looks.findIndex((l) => l?.there);
-  if (at >= 0) return { shopUrl: urls[at], banner: looks[at]?.banner };
+  if (at >= 0) return { shopUrl: urls[at], banner: looks[at]?.banner, poster: looks[at]?.poster };
   if (looks.every((l) => l && !l.there)) return {};
   return { shopUrl: urls[0] };
 }
@@ -414,11 +437,12 @@ async function pickShop(channels: CmChannel[], now: number): Promise<{ shopUrl?:
  * Where a page finds an event's banner: our own /api/cm-banner/, with a short mark of the picture's
  * address at CM.com, so a new banner gets a new address of its own.
  */
-export function bannerUrl(event?: LiveEvent): string | undefined {
-  if (!event?.banner) return undefined;
+export function bannerUrl(event?: LiveEvent, which: 'banner' | 'poster' = 'banner'): string | undefined {
+  const picture = event?.[which];
+  if (!event || !picture) return undefined;
   let h = 5381;
-  for (let i = 0; i < event.banner.src.length; i++) h = ((h << 5) + h + event.banner.src.charCodeAt(i)) >>> 0;
-  return `/api/cm-banner/?e=${encodeURIComponent(event.id)}&v=${h.toString(36)}`;
+  for (let i = 0; i < picture.src.length; i++) h = ((h << 5) + h + picture.src.charCodeAt(i)) >>> 0;
+  return `/api/cm-banner/?e=${encodeURIComponent(event.id)}${which === 'poster' ? '&k=poster' : ''}&v=${h.toString(36)}`;
 }
 
 /** The banner itself, for /api/cm-banner/: fetched from CM.com, checked to be a picture, kept at the edge for an hour. */
@@ -466,6 +490,7 @@ async function loadEvent(e: CmEvent, withTickets: boolean, now: number): Promise
     country: e.venue?.country_code || undefined,
     tickets: [],
     soldOut: false,
+    onSale: true,
   };
   if (!withTickets) return out;
 
@@ -484,8 +509,9 @@ async function loadEvent(e: CmEvent, withTickets: boolean, now: number): Promise
   ]);
   out.shopUrl = shop.shopUrl;
   out.banner = shop.banner;
+  out.poster = shop.poster;
   out.tickets = details
-    .filter((p) => p.is_visible !== false)
+    .filter((p) => !offShop(p))
     .map((p) => ({
       id: p.uuid,
       name: text(p.name) || 'Ticket',
@@ -494,6 +520,7 @@ async function loadEvent(e: CmEvent, withTickets: boolean, now: number): Promise
       state: ticketState(p, now),
     }));
   out.soldOut = out.tickets.length > 0 && out.tickets.every((t) => t.state === 'sold-out' || t.state === 'closed');
+  out.onSale = out.tickets.length === 0 || out.tickets.some((t) => buyable(t.state));
   return out;
 }
 
@@ -667,6 +694,7 @@ function mockEvents(): LiveEvent[] {
         { id: 'm3', name: 'Door', price: 25, state: 'not-yet' },
       ],
       soldOut: false,
+      onSale: true,
     },
   ];
 }

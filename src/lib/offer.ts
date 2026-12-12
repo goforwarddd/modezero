@@ -17,6 +17,8 @@ export interface Offer {
   monthlyStarts: 'later' | 'now';
   /** also show the amounts on the public Courses page */
   showPrices: boolean;
+  /** the Courses page is on the site: in the menu, at /courses/ and behind the buttons that lead to it */
+  pageOn: boolean;
 }
 interface Kept extends Record<string, unknown> {
   key: string;
@@ -26,7 +28,7 @@ interface Kept extends Record<string, unknown> {
 const settings = (request: Request) => table<Kept>(request, 'settings', 'key');
 const KEY = 'course:offer';
 
-export const writtenOffer = (): Offer => ({ once: course.once, monthly: course.monthly, monthlyStarts: course.monthlyStarts, showPrices: course.showPrices });
+export const writtenOffer = (): Offer => ({ once: course.once, monthly: course.monthly, monthlyStarts: course.monthlyStarts, showPrices: course.showPrices, pageOn: course.pageOn });
 
 const whole = (v: unknown, min: number, max: number) => {
   const n = Number(v);
@@ -48,6 +50,7 @@ export async function offerOf(request: Request, fresh = false): Promise<Offer> {
         monthly: whole(value.monthly, 1, 1000) ?? offer.monthly,
         monthlyStarts: value.monthlyStarts === 'now' || value.monthlyStarts === 'later' ? value.monthlyStarts : offer.monthlyStarts,
         showPrices: typeof value.showPrices === 'boolean' ? value.showPrices : offer.showPrices,
+        pageOn: typeof value.pageOn === 'boolean' ? value.pageOn : offer.pageOn,
       };
     }
   } catch (err) {
@@ -63,8 +66,11 @@ export async function saveOffer(request: Request, input: Record<string, unknown>
   const monthly = whole(input.monthly, 1, 1000);
   if (once === undefined) return { ok: false, message: 'The start amount is a whole number of euros, from 1 to 5000.' };
   if (monthly === undefined) return { ok: false, message: 'The monthly amount is a whole number of euros, from 1 to 1000.' };
-  const offer: Offer = { once, monthly, monthlyStarts: input.monthlyStarts === 'now' ? 'now' : 'later', showPrices: input.showPrices === true };
+  const offer: Offer = { once, monthly, monthlyStarts: input.monthlyStarts === 'now' ? 'now' : 'later', showPrices: input.showPrices === true, pageOn: input.pageOn === true };
   await settings(request).put({ key: KEY, value: offer, updated_at: new Date().toISOString() });
   kept = { at: Date.now(), offer };
   return { ok: true, offer };
 }
+
+/** Is the Courses page on the site? Asked by the menu and by every button that leads to it. */
+export const coursesOn = async (request: Request) => (await offerOf(request).catch(() => writtenOffer())).pageOn;

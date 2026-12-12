@@ -614,6 +614,66 @@
       "1600": "/media/avi/white-shirt-1600.webp"
     }
   },
+  "avi-demos/demo-1": {
+    "width": 1080,
+    "height": 1920,
+    "ratio": 0.5625,
+    "color": "rgb(152 120 104)",
+    "src": {
+      "360": "/media/avi-demos/demo-1-360.webp",
+      "720": "/media/avi-demos/demo-1-720.webp"
+    }
+  },
+  "avi-demos/demo-2": {
+    "width": 1080,
+    "height": 1920,
+    "ratio": 0.5625,
+    "color": "rgb(152 136 136)",
+    "src": {
+      "360": "/media/avi-demos/demo-2-360.webp",
+      "720": "/media/avi-demos/demo-2-720.webp"
+    }
+  },
+  "avi-demos/demo-3": {
+    "width": 1080,
+    "height": 1920,
+    "ratio": 0.5625,
+    "color": "rgb(168 136 104)",
+    "src": {
+      "360": "/media/avi-demos/demo-3-360.webp",
+      "720": "/media/avi-demos/demo-3-720.webp"
+    }
+  },
+  "avi-demos/demo-4": {
+    "width": 1080,
+    "height": 1920,
+    "ratio": 0.5625,
+    "color": "rgb(248 232 168)",
+    "src": {
+      "360": "/media/avi-demos/demo-4-360.webp",
+      "720": "/media/avi-demos/demo-4-720.webp"
+    }
+  },
+  "avi-demos/demo-5": {
+    "width": 1080,
+    "height": 1920,
+    "ratio": 0.5625,
+    "color": "rgb(24 24 24)",
+    "src": {
+      "360": "/media/avi-demos/demo-5-360.webp",
+      "720": "/media/avi-demos/demo-5-720.webp"
+    }
+  },
+  "avi-demos/demo-6": {
+    "width": 1080,
+    "height": 1920,
+    "ratio": 0.5625,
+    "color": "rgb(24 24 24)",
+    "src": {
+      "360": "/media/avi-demos/demo-6-360.webp",
+      "720": "/media/avi-demos/demo-6-720.webp"
+    }
+  },
   "covers/400": {
     "width": 500,
     "height": 500,

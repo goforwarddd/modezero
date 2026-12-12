@@ -22,6 +22,7 @@ const SIZES = {
   shop: [480, 960, 1200],
   invite: [640, 1280, 1920],
   avi: [480, 960, 1600],
+  'avi-demos': [360, 720],
   archive: [480, 960],
   frames: [360, 580, 810],
   posters: [360, 720],

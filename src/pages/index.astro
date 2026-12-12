@@ -36,6 +36,9 @@ const sentence =
   'We bring together dance, event management and learning to empower dancers at every stage to grow, develop and experience the pure joy of Kizomba.'.split(
     ' ',
   );
+import { coursesOn } from '~/lib/offer';
+// the Courses page can be switched off in the admin: then nothing leads to it
+const courses = await coursesOn(Astro.request);
 ---
 
 <Base
@@ -149,10 +152,11 @@ const sentence =
       <div class="cols end">
         <div class="text">
           <p class="big">Douceur means softness</p>
-          <p class="copy lead">Avi teaches it at schools and festivals, and online, in a course you follow at home.</p>
+          <p class="copy lead">{courses ? 'Avi teaches it at schools and festivals, and online, in a course you follow at home.' : 'Avi teaches it at schools and festivals.'}</p>
           <p class="links">
-            <a class="btn" href="/courses/">The online course</a>
-            <a href="/teaching/#book">Book us</a>
+            {courses && <a class="btn" href="/courses/">The online course</a>}
+            <a class:list={{ btn: !courses }} href="/teaching/#book">Book us</a>
+            {!courses && <a href="/teaching/">About Avi and Douceur</a>}
           </p>
         </div>
         <div class="hero-portrait">

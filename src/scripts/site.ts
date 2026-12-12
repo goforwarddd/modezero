@@ -536,6 +536,34 @@ vibes.forEach((vibe) => {
   });
 });
 
+/* ── Films of Avi dancing (the Teaching page) ──────────────────────────────────────────────── */
+// Each film stands still on its first picture, with a play button of our own in place of the
+// browser's bar. A press plays it with sound and gives it the browser's bar; the others stop.
+// Without this script each film simply has the browser's own bar.
+const demoFilms = $$<HTMLElement>('[data-demo]');
+demoFilms.forEach((demo) => {
+  const film = $<HTMLVideoElement>('video', demo);
+  const play = $<HTMLButtonElement>('.demo-play', demo);
+  if (!film || !play) return;
+  film.controls = false;
+  play.hidden = false;
+  play.addEventListener('click', () => {
+    demoFilms.forEach((other) => other !== demo && $<HTMLVideoElement>('video', other)?.pause());
+    film.controls = true;
+    play.hidden = true;
+    film.play().catch(() => {
+      film.controls = false;
+      play.hidden = false;
+    });
+  });
+  film.addEventListener('play', () => demoFilms.forEach((other) => other !== demo && $<HTMLVideoElement>('video', other)?.pause()));
+  film.addEventListener('ended', () => {
+    film.controls = false;
+    play.hidden = false;
+    film.load(); // back to the still
+  });
+});
+
 /* ── The films ─────────────────────────────────────────────────────────────────────────────── */
 // The play button puts YouTube's player in the place of the picture; a film in the row puts itself
 // on the screen and plays. Until then nothing is loaded from YouTube (src/components/Films.astro).

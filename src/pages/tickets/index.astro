@@ -4,6 +4,7 @@
 // The list comes live from CM.com (src/lib/cm.ts) and is at most five minutes old; the webhook
 // (/api/cm-webhook/) refreshes it at once when tickets are sold.
 // While there is no CM.com key, or nothing is on sale, the page says so and points to the modes.
+import { TICKET_STATE, buyable, gone } from '~/data/tickets';
 import Base from '~/layouts/Base.astro';
 import Mark from '~/components/Mark.astro';
 import ShopWindow from '~/components/ShopWindow.astro';
@@ -22,11 +23,11 @@ try {
 }
 
 const BRAND = { invite: 'Invite', afterworkz: 'Afterworkz', other: '' } as const;
-const STATE: Record<Ticket['state'], string> = { 'on-sale': 'On sale', last: 'Last tickets', 'sold-out': 'Sold out', 'not-yet': 'Not on sale yet', closed: 'Sale closed' };
+const STATE = TICKET_STATE;
 const euro = (n: number) => `€${Number.isInteger(n) ? n : n.toFixed(2)}`;
 const where = (e: LiveEvent) => [e.venue, e.city].filter(Boolean).join(', ');
 const hours = (e: LiveEvent) => (e.time ? (e.endTime ? `${e.time} to ${e.endTime}` : `From ${e.time}`) : '');
-const open = (e: LiveEvent) => Boolean(e.shopUrl) && !e.soldOut && e.tickets.some((t) => t.state === 'on-sale' || t.state === 'last');
+const open = (e: LiveEvent) => Boolean(e.shopUrl) && !e.soldOut && e.tickets.some((t) => buyable(t.state));
 ---
 
 <Base
@@ -65,7 +66,7 @@ const open = (e: LiveEvent) => Boolean(e.shopUrl) && !e.soldOut && e.tickets.som
                     {e.tickets.length > 0 && (
                       <ul>
                         {e.tickets.map((t) => (
-                          <li class:list={{ out: t.state === 'sold-out' || t.state === 'closed' }}>
+                          <li class:list={{ out: gone(t.state) }}>
                             <span class="tix-name">
                               {t.name}
                               {t.note && <small>{t.note}</small>}

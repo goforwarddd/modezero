@@ -3802,6 +3802,14 @@ button.plain {
 .has-banner .inv-inside {
   min-height: calc(24rem + min(350px, 88vw) * var(--shape, 0.5625));
 }
+/* above the date, small: which edition this is */
+.inv-date .inv-next {
+  margin-bottom: 0.55em;
+  font-size: 0.98rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
 .inv-date {
   margin-top: auto;
   font-size: clamp(1.7rem, 2.5vw, 2.3rem);
@@ -3945,6 +3953,9 @@ button.plain {
   color: var(--hot-ink);
 }
 .tk-tag.not-yet,
+.tk-tag.not-on-sale,
+.tk-tag.door,
+.tk-tag.reserved,
 .tk-tag.closed {
   border-color: var(--rule);
   font-weight: 400;
@@ -3971,28 +3982,68 @@ button.plain {
   letter-spacing: -0.012em;
   text-wrap: pretty;
 }
-.bio-where h3 {
-  margin-bottom: 0.9em;
-  font-size: 1rem;
-  font-weight: 500;
+/* ── Films of Avi dancing (the Teaching page) ── */
+.demos .copy {
+  margin-top: 0.7em;
 }
-.bio-where ul {
-  margin: 0;
-  padding: 0;
+.demo-row {
+  display: flex;
+  gap: clamp(10px, 1.4vw, 20px);
+  margin: clamp(26px, 4vh, 44px) calc(var(--gut) * -1) 0;
+  padding: 0 var(--gut) 10px;
   list-style: none;
-  border-top: 1px solid var(--rule);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
 }
-.bio-where li {
-  padding: 0.5em 0;
-  border-bottom: 1px solid var(--rule);
-  font-size: clamp(1.15rem, 1.6vw, 1.45rem);
-  font-weight: 300;
+.demo-row::-webkit-scrollbar {
+  display: none;
 }
-@media (min-width: 900px) {
-  .bio {
-    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-    align-items: end;
-  }
+.demo-row li {
+  flex: none;
+  width: clamp(210px, 62vw, 300px);
+  scroll-snap-align: start;
+  scroll-margin-left: var(--gut);
+}
+.demo {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  background: #000;
+}
+.demo video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* the whole still starts the film; the round button says so */
+.demo-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: end start;
+  width: 100%;
+  padding: clamp(12px, 1.4vw, 18px);
+  border: 0;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.5), transparent 38%);
+  cursor: pointer;
+}
+.demo-play[hidden] {
+  display: none;
+}
+.demo-play svg {
+  box-sizing: content-box;
+  width: 20px;
+  height: 20px;
+  padding: 15px 13px 15px 17px;
+  border-radius: 50%;
+  background: #f2eee6;
+  fill: #000;
+  transition: transform 0.25s var(--ease);
+}
+.demo-play:hover svg {
+  transform: scale(1.08);
 }
 
 /* ── Facts and long text ─────────────────────────────────────────────────── */
