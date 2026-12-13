@@ -116,6 +116,90 @@ function drawHand() {
   }, end + 180);
 }
 
+/* ── The lettering gives way to the mouse ──────────────────────────────────────────────────── */
+// Every letter of "Kizomba made me do it" is its own shape (Hand.astro). A mouse that moves across
+// the lettering takes the letters near it along a little, the way it is going, and they swing back
+// by themselves. Only with a mouse, only once the lettering is written, and not for someone who
+// asked for less motion. All sizes are in the drawing's own units (it is 937 wide).
+const handLetters = $$<SVGGElement>('#zero .hand .hl');
+const handDrawing = $<SVGSVGElement>('#zero .hand svg');
+if (handDrawing && handLetters.length && !reduce && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  const REACH = 170; // how far from the mouse a letter still feels it
+  const PUSH = 0.05; // how much of the mouse's way a letter takes over
+  const MOST = 10; // the furthest a letter leaves its place
+  const TURN = 0.25; // degrees it leans per unit it has moved sideways
+  const moved = handLetters.map((el) => ({ el, cx: Number(el.dataset.x), cy: Number(el.dataset.y), x: 0, y: 0, vx: 0, vy: 0, key: '' }));
+  let before: { x: number; y: number; t: number } | null = null;
+  let swinging = false;
+  let then = 0;
+  const swing = (now: number) => {
+    const f = Math.min(2.5, (now - then) / 16.7 || 1);
+    then = now;
+    let alive = false;
+    moved.forEach((m) => {
+      // a soft spring back to its place
+      m.vx = (m.vx - m.x * 0.055 * f) * 0.87 ** f;
+      m.vy = (m.vy - m.y * 0.055 * f) * 0.87 ** f;
+      m.x += m.vx * f;
+      m.y += m.vy * f;
+      const far = Math.hypot(m.x, m.y);
+      if (far > MOST) {
+        m.x *= MOST / far;
+        m.y *= MOST / far;
+      }
+      if (far + Math.hypot(m.vx, m.vy) < 0.03) m.x = m.y = m.vx = m.vy = 0;
+      else alive = true;
+      const key = `${m.x.toFixed(2)} ${m.y.toFixed(2)}`;
+      if (key === m.key) return;
+      m.key = key;
+      if (m.x || m.y) m.el.setAttribute('transform', `translate(${key}) rotate(${(m.x * TURN).toFixed(2)} ${m.cx} ${m.cy})`);
+      else m.el.removeAttribute('transform');
+    });
+    swinging = alive;
+    if (alive) requestAnimationFrame(swing);
+  };
+  const stage = handDrawing.closest('section') ?? handDrawing;
+  stage.addEventListener(
+    'pointermove',
+    (event) => {
+      const e = event as PointerEvent;
+      if (e.pointerType !== 'mouse' || !body.classList.contains('intro-done')) return;
+      const screen = handDrawing.getScreenCTM();
+      if (!screen) return;
+      // where the mouse is on the drawing itself, whatever size the drawing has on the screen
+      const to = screen.inverse();
+      const x = to.a * e.clientX + to.c * e.clientY + to.e;
+      const y = to.b * e.clientX + to.d * e.clientY + to.f;
+      const was = before;
+      before = { x, y, t: e.timeStamp };
+      // the first move, or one after a rest, has no way yet
+      if (!was || e.timeStamp - was.t > 140) return;
+      let dx = x - was.x;
+      let dy = y - was.y;
+      const way = Math.hypot(dx, dy);
+      if (way < 0.2) return;
+      // a quick flick counts for no more than a firm stroke
+      const firm = Math.min(way, 45) / way;
+      dx *= firm;
+      dy *= firm;
+      moved.forEach((m) => {
+        const away = Math.hypot(x - m.cx, y - m.cy);
+        if (away >= REACH) return;
+        const near = (1 - away / REACH) ** 2;
+        m.vx += dx * PUSH * near;
+        m.vy += dy * PUSH * near;
+      });
+      if (!swinging) {
+        swinging = true;
+        then = performance.now();
+        requestAnimationFrame(swing);
+      }
+    },
+    { passive: true },
+  );
+  stage.addEventListener('pointerleave', () => (before = null));
+}
+
 /* ── Scroll: the hero, the light of each mode, the bar and the drift of the frames ─────────── */
 const zero = $('#zero');
 const hand = $('#zero .hand');

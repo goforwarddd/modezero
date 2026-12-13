@@ -66,6 +66,16 @@ The Ø in the bar is a drawing, not a picture: `tools/symbol.py` traced it from 
 
 The icon next to the site's name in a browser tab is that same Ø, chalk on a black tile. `python3 tools/favicon.py` makes the four files from `src/assets/mode-zero-symbol.svg`: `public/favicon.svg`, `favicon-32.png` and `favicon.ico` carry the Ø as one solid shape (at tab size the scribble turns to gray dust), `apple-touch-icon.png` for a phone's home screen carries the scribbled Ø itself. Browsers hold on to a tab icon for a long time, so after a change raise the number behind `?v=` on the three icon links in `src/layouts/Base.astro`.
 
+### The lettering gives way to the mouse
+
+On Home every letter of "Kizomba made me do it" is its own shape. A mouse that moves across the
+lettering takes the letters near it along a little, the way it is going, and they swing back by
+themselves. It only happens with a mouse, once the lettering has been written, and not for someone
+who asked for less motion. The four numbers at the top of "The lettering gives way to the mouse" in
+`src/scripts/site.ts` set how far the mouse reaches, how hard it pushes, the furthest a letter goes
+and how much it leans. `python3 tools/hand_letters.py` cuts the outline in `src/data/hand.json` into
+the letters (run it again if the outline is ever replaced).
+
 ### What moves with the scroll on Teaching
 
 The Teaching page moves with the scroll, and everything on it comes "into focus" out of a soft blur,
