@@ -1103,17 +1103,18 @@ button.plain {
 .films {
   margin-top: clamp(40px, 7vh, 84px);
 }
-/* the title, and where the films are from, on one line */
+/* where the films are from: one small line, on the screen's own left edge and close above it */
 .films-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px 32px;
+  width: 100%;
+  max-width: calc(76vh * 16 / 9);
+  max-width: calc(76svh * 16 / 9);
+  margin-inline: auto;
 }
-.films-head .big,
 .films-head .links {
   margin: 0;
+}
+.films-head + .films {
+  margin-top: 16px;
 }
 .film-screen {
   position: relative;
