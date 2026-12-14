@@ -66,6 +66,14 @@ The Ø in the bar is a drawing, not a picture: `tools/symbol.py` traced it from 
 
 The icon next to the site's name in a browser tab is that same Ø, chalk on a black tile. `python3 tools/favicon.py` makes the four files from `src/assets/mode-zero-symbol.svg`: `public/favicon.svg`, `favicon-32.png` and `favicon.ico` carry the Ø as one solid shape (at tab size the scribble turns to gray dust), `apple-touch-icon.png` for a phone's home screen carries the scribbled Ø itself. Browsers hold on to a tab icon for a long time, so after a change raise the number behind `?v=` on the three icon links in `src/layouts/Base.astro`.
 
+### The admin's menu
+
+Every page of the admin stands in the same frame: the menu on the left (a row along the bottom on a
+phone), the page next to it. `/admin/` holds most parts as tabs; Photos and Shop are pages of their
+own and keep the same menu, with their own place marked. The menu is `src/components/AdminSide.astro`,
+the list of parts `ADMIN_TABS` in `src/lib/admin.ts`, the bar on top on a phone
+`src/components/AdminTop.astro`.
+
 ### The lettering gives way to the mouse
 
 On Home every letter of "Kizomba made me do it" is its own shape. A mouse that moves across the

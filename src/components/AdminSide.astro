@@ -1,0 +1,89 @@
+---
+// The admin's menu: on the left on a wide screen, a row along the bottom on a phone. It is the same
+// on every page of the admin, so it stays where it is when Photos or Shop is opened.
+//   on /admin/ itself (no `here`) the parts are tabs of that page: links to #part, which
+//   src/scripts/site.ts switches between;
+//   on a page of its own (`here` is "photos" or "shop") the same links lead back to /admin/#part,
+//   and the page that is open is marked.
+// Who sees which part: src/lib/admin.ts.
+// On a phone the menu is a row to slide through; on a page of its own src/scripts/site.ts brings
+// that page's place into sight ("The admin's menu on a page of its own").
+import Symbol from '~/components/Symbol.astro';
+import { ADMIN_TABS, ROLES, may, type Crew } from '~/lib/admin';
+
+interface Props {
+  crew: Crew;
+  here?: 'photos' | 'shop';
+  /** Conversations waiting for an answer, shown as a number on Inbox (only known on /admin/ itself). */
+  waiting?: number;
+}
+const { crew, here, waiting = 0 } = Astro.props;
+const tabs = ADMIN_TABS.filter((tab) => may(crew.role, tab.id));
+const who = crew.member;
+const name = (who.name ?? '').trim();
+const initials = (text: string) =>
+  text
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('');
+---
+
+<aside class="dash-side">
+  <a class="dash-logo" href="/" aria-label="Mode Zero, back to the site">
+    <Symbol live class="symbol" />
+  </a>
+  <nav class="dash-nav" aria-label="Admin" data-admin-menu={here}>
+    {
+      tabs.map((tab) => (
+        <a href={here ? `/admin/#${tab.id}` : `#${tab.id}`} data-tab-link={here ? undefined : tab.id}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d={tab.icon} />
+          </svg>
+          <span class="long">{tab.long ?? tab.label}</span>
+          <span class="short">{tab.label}</span>
+          {tab.id === 'inbox' && !here && (
+            <span class="badge" data-inbox-count hidden={waiting === 0}>
+              {waiting}
+            </span>
+          )}
+        </a>
+      ))
+    }
+    {
+      may(crew.role, 'photos') && (
+        <a href="/admin/photos/" aria-current={here === 'photos' ? 'page' : undefined}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4 6.5h16v11H4zM4 15l4.5-4.5 4 4 2.5-2.5 5 5M15.5 9.5h.01" />
+          </svg>
+          <span class="long">Photos</span>
+          <span class="short">Photos</span>
+        </a>
+      )
+    }
+    {
+      may(crew.role, 'shop') && (
+        <a href="/admin/shop/" aria-current={here === 'shop' ? 'page' : undefined}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M6 8.5h12l-1 11H7zM9 8.5V7a3 3 0 0 1 6 0v1.5" />
+          </svg>
+          <span class="long">Shop</span>
+          <span class="short">Shop</span>
+        </a>
+      )
+    }
+  </nav>
+  <div class="adm-me">
+    <div class="dash-me">
+      <span class="avatar">{who.avatar ? <img src={who.avatar} alt="" /> : initials(name || who.email)}</span>
+      <span class="dash-who">
+        <strong>{name || who.email}</strong>
+        <span>{ROLES[crew.role].label}</span>
+      </span>
+    </div>
+    <p class="adm-out">
+      <a href="/">The site</a>
+    </p>
+  </div>
+</aside>

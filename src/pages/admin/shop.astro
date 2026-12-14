@@ -2,8 +2,11 @@
 // The shop in the admin: the products (add one, change it, put it on the shop or take it off, its
 // pictures, price, sizes and words) and the orders that were paid. For owners and admins.
 // Everything on this page is done by src/scripts/shop-admin.ts through /api/shop-admin/.
+// It stands in the admin's own frame, with the menu on the left (src/components/AdminSide.astro).
 // In the demo behind "Go in" it shows the example products and keeps nothing.
 import Base from '~/layouts/Base.astro';
+import AdminSide from '~/components/AdminSide.astro';
+import AdminTop from '~/components/AdminTop.astro';
 import '~/styles/admin.css';
 import '~/styles/shop.css';
 import { crewOf, may } from '~/lib/admin';
@@ -31,12 +34,15 @@ const codes = crew.demo ? [] : await read('codes', () => allCodes(Astro.request)
 const ready = { stored: stored(Astro.request), paying: stripeReady(Astro.request) };
 ---
 
-<Base title="Shop | Admin | Mode Zero" description="The shop's products and orders." light="zero" noindex app>
-  <main class="sadm" data-shop-admin>
+<Base title="Shop | Admin | Mode Zero" description="The shop's products and orders." light="dou" noindex app>
+  <div class="dash adm">
+  <AdminSide crew={crew} here="shop" />
+  <div class="dash-main">
+  <AdminTop crew={crew} />
+  <div class="sadm" data-shop-admin>
     <header class="sadm-top">
       <h1 class="big">Shop</h1>
       <p class="links">
-        <a href="/admin/">Back to the admin</a>
         <a href="/shop/">Look at the shop</a>
       </p>
     </header>
@@ -141,7 +147,9 @@ const ready = { stored: stored(Astro.request), paying: stripeReady(Astro.request
     </section>
 
     <script type="application/json" id="shop-data" set:html={JSON.stringify({ products, orders, codes, labels: STATUS, demo: crew.demo }).replace(/</g, '\\u003c')} />
-  </main>
+  </div>
+  </div>
+  </div>
 </Base>
 
 <script>

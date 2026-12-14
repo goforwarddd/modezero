@@ -116,6 +116,14 @@ function drawHand() {
   }, end + 180);
 }
 
+/* ── The admin's menu on a page of its own (Photos, Shop) ──────────────────────────────────── */
+// On a phone the admin's menu is a row to slide through: bring the place of the page that is open into sight.
+{
+  const menu = $('[data-admin-menu]');
+  const open = menu && $('[aria-current]', menu);
+  if (menu && open) menu.scrollLeft = open.offsetLeft - (menu.clientWidth - open.offsetWidth) / 2;
+}
+
 /* ── The lettering gives way to the mouse ──────────────────────────────────────────────────── */
 // Every letter of "Kizomba made me do it" is its own shape (Hand.astro). A mouse that moves across
 // the lettering takes the letters near it along a little, the way it is going, and they swing back

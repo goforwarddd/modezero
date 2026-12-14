@@ -593,6 +593,12 @@
   margin-inline: auto;
   padding: clamp(20px, 4vh, 44px) var(--gut) 120px;
 }
+/* it stands in the admin's own frame (the menu on the left), which already keeps the edges */
+.dash-main > .sadm {
+  max-width: 1120px;
+  margin: 0;
+  padding: 0;
+}
 .sadm-top {
   display: flex;
   flex-wrap: wrap;
@@ -677,6 +683,17 @@
 .sadm-acts button[disabled] {
   opacity: 0.35;
   cursor: default;
+}
+/* on a phone the name gets the whole row; Change, Up, Down and Remove go under it */
+@media (max-width: 619px) {
+  .sadm-row {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 4px 14px;
+  }
+  .sadm-row .sadm-acts {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
 }
 .sadm-state {
   display: inline-block;

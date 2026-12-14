@@ -1,0 +1,28 @@
+---
+// The bar on top of the admin on a phone: the symbol leads back to the site, the round picture to
+// your own dashboard. On a wide screen it is not shown (the menu on the left has both).
+import Symbol from '~/components/Symbol.astro';
+import type { Crew } from '~/lib/admin';
+
+interface Props {
+  crew: Crew;
+}
+const who = Astro.props.crew.member;
+const name = (who.name ?? '').trim();
+const initials = (text: string) =>
+  text
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('');
+---
+
+<header class="dash-top">
+  <a href="/" aria-label="Mode Zero, back to the site">
+    <Symbol echo class="symbol" />
+  </a>
+  <a class="avatar" href="/account/" aria-label="Your dashboard">
+    {who.avatar ? <img src={who.avatar} alt="" /> : initials(name || who.email)}
+  </a>
+</header>

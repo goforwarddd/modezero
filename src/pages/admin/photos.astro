@@ -4,8 +4,11 @@
 // behind, hide a night or take it off. The page shows a few photos of each folder at random and
 // picks again every hour. For owners and admins.
 // Everything here is done by src/scripts/photos-admin.ts through /api/photos-admin/.
+// It stands in the admin's own frame, with the menu on the left (src/components/AdminSide.astro).
 // In the demo behind "Go in" it shows the nights as they are and keeps nothing.
 import Base from '~/layouts/Base.astro';
+import AdminSide from '~/components/AdminSide.astro';
+import AdminTop from '~/components/AdminTop.astro';
 import '~/styles/admin.css';
 import '~/styles/shop.css';
 import { crewOf, may } from '~/lib/admin';
@@ -21,12 +24,15 @@ if (!crew || !may(crew.role, 'photos')) return Astro.redirect('/admin/', 302);
 const themes = await allThemes(Astro.request).catch(() => []);
 ---
 
-<Base title="Photos | Admin | Mode Zero" description="The photos of the theme nights on the Afterworkz page." light="zero" noindex app>
-  <main class="sadm" data-photos-admin>
+<Base title="Photos | Admin | Mode Zero" description="The photos of the theme nights on the Afterworkz page." light="dou" noindex app>
+  <div class="dash adm">
+  <AdminSide crew={crew} here="photos" />
+  <div class="dash-main">
+  <AdminTop crew={crew} />
+  <div class="sadm" data-photos-admin>
     <header class="sadm-top">
       <h1 class="big">Photos</h1>
       <p class="links">
-        <a href="/admin/">Back to the admin</a>
         <a href="/afterworkz/#elsewhere">Look at the page</a>
       </p>
     </header>
@@ -36,11 +42,7 @@ const themes = await allThemes(Astro.request).catch(() => []);
 
     <section aria-label="Theme nights">
       <div class="sadm-bar">
-        <p class="quiet">
-          The theme nights on the Afterworkz page, in this order. Each night is a folder: the page shows the wide photo behind and up to six of
-          the others, picked at random and picked again every hour. A night shows from {FEWEST} photos. "By the sea" stays at the end and is
-          not changed here.
-        </p>
+        <p class="quiet">Each night is a folder of photos. It shows on the Afterworkz page from {FEWEST} photos.</p>
         <button class="btn" type="button" data-new>Add a night</button>
       </div>
 
@@ -87,7 +89,9 @@ const themes = await allThemes(Astro.request).catch(() => []);
     </section>
 
     <script type="application/json" id="photos-data" set:html={JSON.stringify({ themes, fewest: FEWEST, most: MOST, demo: crew.demo }).replace(/</g, '\\u003c')} />
-  </main>
+  </div>
+  </div>
+  </div>
 </Base>
 
 <script>

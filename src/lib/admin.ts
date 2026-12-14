@@ -41,6 +41,20 @@ const MAY: Record<Part, Role[]> = {
 };
 export const may = (role: Role, part: Part) => MAY[part].includes(role);
 
+/** The parts of /admin/ in the order of its menu (src/components/AdminSide.astro), each with its icon. Photos and Shop are pages of their own and follow them. */
+export const ADMIN_TABS: { id: Part; label: string; long?: string; icon: string }[] = [
+    { id: 'agenda', label: 'Agenda', icon: 'M5 6.5h14v13H5zM5 10.6h14M8.6 4v4M15.4 4v4' },
+    { id: 'lessons', label: 'Lessons', icon: 'M8.5 5.8v12.4l9.8-6.2z' },
+    { id: 'members', label: 'Members', icon: 'M9.3 11.4c1.9 0 3.3-1.5 3.3-3.4S11.2 4.6 9.3 4.6 6 6.1 6 8s1.4 3.4 3.3 3.4ZM3.2 19.4c.4-3.1 2.8-5 6.1-5s5.7 1.9 6.1 5M15.8 11.2c1.5-.2 2.6-1.5 2.6-3.1 0-1.5-1-2.8-2.4-3.1M17.6 14.7c1.8.6 3 2.2 3.2 4.4' },
+    { id: 'inbox', label: 'Inbox', icon: 'M4 6.5h16v11H4zM4 13.5h4.5l1.2 2h4.6l1.2-2H20' },
+    { id: 'tickets', label: 'Tickets', icon: 'M4 8.2h16v2.4a1.9 1.9 0 0 0 0 3.8v2.4H4v-2.4a1.9 1.9 0 0 0 0-3.8zM14.5 8.6v7.8' },
+    { id: 'emails', label: 'Emails', icon: 'M4 6.5h16v11H4zM4.5 7l7.5 6.1L19.5 7' },
+    { id: 'analytics', label: 'Analytics', icon: 'M4.5 19.5h15M5.5 15.5l4.2-4.6 3.4 2.6 5.4-6.4' },
+    { id: 'sales', label: 'Sales', icon: 'M4.5 19.5h15M7 16.5v-5M12 16.5V5.5M17 16.5V9' },
+    { id: 'offer', label: 'Subscription', icon: 'M12 4.6l2.2 4.7 5.1.7-3.7 3.6.9 5.1-4.5-2.4-4.5 2.4.9-5.1L4.7 10l5.1-.7z' },
+    { id: 'users', label: 'Users', long: 'Users and roles', icon: 'M12 4.2l6.6 2.4v5c0 3.9-2.6 6.7-6.6 8.3-4-1.6-6.6-4.4-6.6-8.3v-5zM9.3 12.2l2 2 3.6-3.9' },
+];
+
 export interface CrewUser extends Record<string, unknown> {
   email: string;
   name?: string | null;

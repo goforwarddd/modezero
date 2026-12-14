@@ -14,12 +14,14 @@
 //
 // While `course.demo` is on, the "Go in" button shows this page too, with made-up people.
 import Base from '~/layouts/Base.astro';
+import AdminSide from '~/components/AdminSide.astro';
+import AdminTop from '~/components/AdminTop.astro';
 import Mark from '~/components/Mark.astro';
 import Symbol from '~/components/Symbol.astro';
 import '~/styles/admin.css';
 import { afterworkz } from '~/data/afterworkz';
 import { AUTOMATIONS, EMAIL_KINDS, FIXED, type EmailKind, type EmailSetup } from '~/data/emails';
-import { ROLES, crewList, crewOf, may, sampleAdmin, type CrewUser, type Part } from '~/lib/admin';
+import { ADMIN_TABS, ROLES, crewList, crewOf, may, sampleAdmin, type CrewUser, type Part } from '~/lib/admin';
 import { nextAfterworkz } from '~/lib/afterworkz';
 import { pickedNights, type Night } from '~/lib/agenda';
 import { emailLog, emailSetup, senderDomain, type LogRow } from '~/lib/emails';
@@ -74,20 +76,7 @@ if (can('emails')) {
   }
 }
 
-const tabs = (
-  [
-    { id: 'agenda', label: 'Agenda', icon: 'M5 6.5h14v13H5zM5 10.6h14M8.6 4v4M15.4 4v4' },
-    { id: 'lessons', label: 'Lessons', icon: 'M8.5 5.8v12.4l9.8-6.2z' },
-    { id: 'members', label: 'Members', icon: 'M9.3 11.4c1.9 0 3.3-1.5 3.3-3.4S11.2 4.6 9.3 4.6 6 6.1 6 8s1.4 3.4 3.3 3.4ZM3.2 19.4c.4-3.1 2.8-5 6.1-5s5.7 1.9 6.1 5M15.8 11.2c1.5-.2 2.6-1.5 2.6-3.1 0-1.5-1-2.8-2.4-3.1M17.6 14.7c1.8.6 3 2.2 3.2 4.4' },
-    { id: 'inbox', label: 'Inbox', icon: 'M4 6.5h16v11H4zM4 13.5h4.5l1.2 2h4.6l1.2-2H20' },
-    { id: 'tickets', label: 'Tickets', icon: 'M4 8.2h16v2.4a1.9 1.9 0 0 0 0 3.8v2.4H4v-2.4a1.9 1.9 0 0 0 0-3.8zM14.5 8.6v7.8' },
-    { id: 'emails', label: 'Emails', icon: 'M4 6.5h16v11H4zM4.5 7l7.5 6.1L19.5 7' },
-    { id: 'analytics', label: 'Analytics', icon: 'M4.5 19.5h15M5.5 15.5l4.2-4.6 3.4 2.6 5.4-6.4' },
-    { id: 'sales', label: 'Sales', icon: 'M4.5 19.5h15M7 16.5v-5M12 16.5V5.5M17 16.5V9' },
-    { id: 'offer', label: 'Subscription', icon: 'M12 4.6l2.2 4.7 5.1.7-3.7 3.6.9 5.1-4.5-2.4-4.5 2.4.9-5.1L4.7 10l5.1-.7z' },
-    { id: 'users', label: 'Users', long: 'Users and roles', icon: 'M12 4.2l6.6 2.4v5c0 3.9-2.6 6.7-6.6 8.3-4-1.6-6.6-4.4-6.6-8.3v-5zM9.3 12.2l2 2 3.6-3.9' },
-  ] as { id: Part; label: string; long?: string; icon: string }[]
-).filter((tab) => can(tab.id));
+const tabs = ADMIN_TABS.filter((tab) => can(tab.id));
 
 const BOLT = 'M13.2 3.5 6.3 13.4h4.9l-1 7.1 7-10h-4.9z';
 const MAIL = 'M4 6.5h16v11H4zM4.5 7l7.5 6.1L19.5 7';
@@ -149,67 +138,10 @@ const data = crew && {
       </section>
     ) : (
       <div class="dash adm" data-dash data-adm data-tab={tabs[0].id}>
-        <aside class="dash-side">
-          <a class="dash-logo" href="/" aria-label="Mode Zero, back to the site">
-            <Symbol live class="symbol" />
-          </a>
-          <nav class="dash-nav" aria-label="Admin">
-            {tabs.map((tab) => (
-              <a href={`#${tab.id}`} data-tab-link={tab.id}>
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d={tab.icon} />
-                </svg>
-                <span class="long">{tab.long ?? tab.label}</span>
-                <span class="short">{tab.label}</span>
-                {tab.id === 'inbox' && (
-                  <span class="badge" data-inbox-count hidden={waiting === 0}>
-                    {waiting}
-                  </span>
-                )}
-              </a>
-            ))}
-            {can('photos') && (
-              <a href="/admin/photos/">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M4 6.5h16v11H4zM4 15l4.5-4.5 4 4 2.5-2.5 5 5M15.5 9.5h.01" />
-                </svg>
-                <span class="long">Photos</span>
-                <span class="short">Photos</span>
-              </a>
-            )}
-            {can('shop') && (
-              <a href="/admin/shop/">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M6 8.5h12l-1 11H7zM9 8.5V7a3 3 0 0 1 6 0v1.5" />
-                </svg>
-                <span class="long">Shop</span>
-                <span class="short">Shop</span>
-              </a>
-            )}
-          </nav>
-          <div class="adm-me">
-            <div class="dash-me">
-              <span class="avatar">{who?.avatar ? <img src={who.avatar} alt="" /> : initials(name || who!.email)}</span>
-              <span class="dash-who">
-                <strong>{name || who!.email}</strong>
-                <span>{ROLES[crew.role].label}</span>
-              </span>
-            </div>
-            <p class="adm-out">
-              <a href="/">The site</a>
-            </p>
-          </div>
-        </aside>
+        <AdminSide crew={crew} waiting={waiting} />
 
         <div class="dash-main">
-          <header class="dash-top">
-            <a href="/" aria-label="Mode Zero, back to the site">
-              <Symbol echo class="symbol" />
-            </a>
-            <a class="avatar" href="/account/" aria-label="Your dashboard">
-              {who?.avatar ? <img src={who.avatar} alt="" /> : initials(name || who!.email)}
-            </a>
-          </header>
+          <AdminTop crew={crew} />
 
           <nav class="view-switch" aria-label="Switch between the member view and the admin">
             {
