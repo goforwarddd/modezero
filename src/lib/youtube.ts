@@ -2,10 +2,12 @@
 //   https://www.youtube.com/feeds/videos.xml?playlist_id=<id>
 // The page shows them in its own look. Nothing is loaded from YouTube in the visitor's browser
 // until they press play: the pictures come by way of /api/yt-thumb/ on our own address.
-// Kept for half an hour, in this Worker's memory and in Cloudflare's edge cache; while YouTube
-// cannot be reached the last good answer stays.
+// The list is a kept copy (src/lib/kept.ts): a page never waits for YouTube, and while YouTube
+// cannot be reached the last good list stays.
 import { films as setup } from '~/data/films';
 import { getEnv } from './env';
+import { kept as keptCopy } from './kept';
+import { fetchAs } from './timing';
 
 export interface Film {
   id: string;
@@ -23,10 +25,11 @@ export interface FilmList {
 }
 
 const KEEP_SECONDS = 30 * 60;
+/** How long a copy of the list may still be shown while a new one is made. The list seldom changes. */
+const GOOD_DAYS = 30;
 // A stand-in for YouTube while testing on this machine (feed and pictures); never set on the live site.
 const base = () => getEnv('YT_BASE')?.replace(/\/$/, '');
 const feedUrl = (playlist: string) => `${base() ?? 'https://www.youtube.com'}/feeds/videos.xml?playlist_id=${playlist}`;
-const edgeCache = () => (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
 
 const plain = (s: string) =>
   s
@@ -64,36 +67,34 @@ export function readFeed(xml: string, playlist: string): FilmList | undefined {
   return { playlist, name: tag(xml.split('<entry>')[0], 'title'), films: list.slice(0, setup.max) };
 }
 
-let kept: { at: number; list: FilmList } | undefined;
+/** Asks YouTube for the playlist's feed. Throws when it cannot be read, so the copy we have stays. */
+async function loadFilms(playlist: string): Promise<FilmList> {
+  const fresh = await fetchAs('yt')(feedUrl(playlist), { headers: { accept: 'application/atom+xml, application/xml' }, signal: AbortSignal.timeout(3500) });
+  if (!fresh.ok) throw new Error(`YouTube answered ${fresh.status}`);
+  const list = readFeed(await fresh.text(), playlist);
+  if (!list) throw new Error('YouTube gave a feed without films');
+  return list;
+}
 
-/** The films of the playlist in src/data/films.ts, or undefined while there is nothing to show. */
-export async function filmList(): Promise<FilmList | undefined> {
+/**
+ * The films of the playlist in src/data/films.ts, or undefined while there is nothing to show.
+ * A page does not wait for YouTube: it gets the kept copy (src/lib/kept.ts), renewed behind the
+ * scenes when it is older than half an hour.
+ */
+export async function filmList(request?: Request): Promise<FilmList | undefined> {
   const playlist = setup.playlist;
   if (!/^[\w-]{10,64}$/.test(playlist)) return undefined;
-  if (kept && kept.list.playlist === playlist && Date.now() - kept.at < KEEP_SECONDS * 1000) return kept.list;
-  const url = feedUrl(playlist);
-  try {
-    const edge = edgeCache();
-    const key = new Request(url);
-    let res = edge ? await edge.match(key) : undefined;
-    if (!res) {
-      const fresh = await fetch(url, { headers: { accept: 'application/atom+xml, application/xml' }, signal: AbortSignal.timeout(4000) });
-      if (!fresh.ok) throw new Error(`YouTube answered ${fresh.status}`);
-      res = new Response(await fresh.text(), { headers: { 'content-type': 'application/xml', 'cache-control': `public, s-maxage=${KEEP_SECONDS}` } });
-      if (edge) await edge.put(key, res.clone()).catch(() => {});
-    }
-    const list = readFeed(await res.text(), playlist);
-    if (list) kept = { at: Date.now(), list };
-    return list ?? kept?.list;
-  } catch (err) {
-    console.error('youtube feed', err);
-    return kept?.list.playlist === playlist ? kept.list : undefined;
-  }
+  return keptCopy(request, {
+    key: `yt:films:${playlist}`,
+    freshFor: KEEP_SECONDS * 1000,
+    goodFor: GOOD_DAYS * 86_400_000,
+    make: () => loadFilms(playlist),
+  });
 }
 
 /** The picture of one film of our playlist, as YouTube keeps it: the large one, or the smaller one every film has. */
-export async function filmPicture(id: string): Promise<Response | undefined> {
-  const list = await filmList();
+export async function filmPicture(id: string, request?: Request): Promise<Response | undefined> {
+  const list = await filmList(request);
   if (!list?.films.some((f) => f.id === id)) return undefined;
   const host = base() ?? 'https://i.ytimg.com';
   for (const size of ['maxresdefault', 'sddefault', 'hqdefault']) {

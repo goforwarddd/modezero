@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { getEnv } from './env';
+import { fetchAs } from './timing';
 
 // Optional database: a Supabase project for Mode Zero. It keeps booking requests for Avi and the
 // course waiting list (tables in supabase/migrations/). Without it the site still works: requests
@@ -19,6 +20,8 @@ export function getDB(): SupabaseClient | undefined {
   if (!client || clientFor !== url + key) {
     client = createClient(url, key, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      // every question to the database is timed (src/lib/timing.ts)
+      global: { fetch: fetchAs('db') },
     });
     clientFor = url + key;
   }

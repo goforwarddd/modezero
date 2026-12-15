@@ -16,7 +16,9 @@
 
 import { buyable, type TicketState } from '~/data/tickets';
 import { getEnv } from './env';
+import { kept, renew, type Keeping } from './kept';
 import { stored, table } from './store';
+import { fetchAs } from './timing';
 import { localParts } from './time';
 
 interface CmList<T> {
@@ -103,8 +105,9 @@ const CACHE_SECONDS = 300;
 /** "Last tickets" shows below this share of a ticket type's capacity (or below 10 tickets). */
 const LOW_SHARE = 0.1;
 
-let memo: { at: number; data: LiveEvent[] } | undefined;
 const cachedUrls = new Set<string>();
+/** How long a copy of the events may still be shown while a new one is made (src/lib/kept.ts). */
+const GOOD_HOURS = 6;
 
 export const cmConfigured = () => Boolean(getEnv('CM_PRODUCT_TOKEN'));
 
@@ -148,7 +151,7 @@ export async function savePriceUnit(request: Request, unit: unknown) {
   const value = asUnit(unit);
   await unitSetting(request).put({ key: 'cm:unit', value: { unit: value }, updated_at: new Date().toISOString() });
   chosen = { at: Date.now(), unit: value };
-  await forgetCmCache();
+  await renewEvents(request);
   return value;
 }
 
@@ -164,9 +167,9 @@ async function get<T>(path: string): Promise<T> {
   const cacheKey = new Request(url);
   let res = edge ? await edge.match(cacheKey) : undefined;
   if (!res) {
-    const live = await fetch(url, {
+    const live = await fetchAs('cm')(url, {
       headers: { accept: 'application/json', 'X-CM-ProductToken': getEnv('CM_PRODUCT_TOKEN') ?? '' },
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(4000),
     });
     if (!live.ok) {
       const detail = (await live.text().catch(() => '')).slice(0, 300);
@@ -373,7 +376,7 @@ async function lookAtShop(shopUrl: string): Promise<ShopLook | undefined> {
 
   let look: ShopLook;
   try {
-    const page = await fetch(shopUrl, { headers: { accept: 'text/html', 'accept-language': 'en-GB,en;q=0.8' }, signal: AbortSignal.timeout(5000) });
+    const page = await fetchAs('cm')(shopUrl, { headers: { accept: 'text/html', 'accept-language': 'en-GB,en;q=0.8' }, signal: AbortSignal.timeout(3500) });
     if (!onCm(page.url)) {
       await page.body?.cancel().catch(() => {});
       return undefined;
@@ -391,7 +394,7 @@ async function lookAtShop(shopUrl: string): Promise<ShopLook | undefined> {
       // and apart from it the picture the shop names for sharing: the poster of the edition
       const sized = async (src: string | undefined): Promise<Banner | undefined> => {
         if (!src) return undefined;
-        const head = await fetch(src, { headers: { accept: 'image/*', range: 'bytes=0-262143' }, signal: AbortSignal.timeout(5000) });
+        const head = await fetchAs('cm')(src, { headers: { accept: 'image/*', range: 'bytes=0-262143' }, signal: AbortSignal.timeout(3500) });
         if (head.ok && PICTURE.test(head.headers.get('content-type') ?? '')) return { src, ...pictureSize(await firstBytes(head, 262_144)) };
         await head.body?.cancel().catch(() => {});
         return undefined;
@@ -524,38 +527,56 @@ async function loadEvent(e: CmEvent, withTickets: boolean, now: number): Promise
   return out;
 }
 
+/** Asks CM.com for the events that have not ended yet, with the tickets of the first Invite and the first Afterworkz. */
+async function loadEvents(request?: Request): Promise<LiveEvent[]> {
+  // the crew's choice for the prices decides how they are read
+  await priceUnit(request);
+  const now = Date.now();
+  const events = list(await get<CmList<CmEvent>>('/events/?take=100'))
+    .filter((e) => !e.end_at || Date.parse(e.end_at) > now)
+    .sort((a, b) => Date.parse(a.start_at ?? '') - Date.parse(b.start_at ?? ''));
+  const seen = new Set<Brand>();
+  return Promise.all(
+    events.slice(0, 12).map((e) => {
+      const brand = brandOf(e.name);
+      const first = !seen.has(brand);
+      seen.add(brand);
+      return loadEvent(e, first, now);
+    }),
+  );
+}
+const keptEvents = (request?: Request): Keeping<LiveEvent[]> => ({
+  key: 'cm:events',
+  freshFor: CACHE_SECONDS * 1000,
+  goodFor: GOOD_HOURS * 3600_000,
+  make: () => loadEvents(request),
+});
+
 /**
  * Events that have not ended yet, soonest first. The first Invite and the first Afterworkz event
  * come with their ticket types; the rest with name, date and place only.
- * Cached for five minutes, in this Worker's memory and in Cloudflare's edge cache.
+ * A page does not wait for CM.com: it gets the kept copy (src/lib/kept.ts), which is renewed every
+ * five minutes behind the scenes while people visit, and at once when CM.com reports an order.
  */
 export async function upcomingEvents(request?: Request): Promise<LiveEvent[]> {
   if (!cmConfigured()) {
     return import.meta.env.DEV && getEnv('CM_MOCK') === '1' ? mockEvents() : [];
   }
-  // with the request at hand, the crew's choice for the prices is looked up first
-  await priceUnit(request);
-  if (memo && Date.now() - memo.at < CACHE_SECONDS * 1000) return memo.data;
-  try {
-    const now = Date.now();
-    const events = list(await get<CmList<CmEvent>>('/events/?take=100'))
-      .filter((e) => !e.end_at || Date.parse(e.end_at) > now)
-      .sort((a, b) => Date.parse(a.start_at ?? '') - Date.parse(b.start_at ?? ''));
-    const seen = new Set<Brand>();
-    const data = await Promise.all(
-      events.slice(0, 12).map((e) => {
-        const brand = brandOf(e.name);
-        const first = !seen.has(brand);
-        seen.add(brand);
-        return loadEvent(e, first, now);
-      }),
-    );
-    memo = { at: Date.now(), data };
-    return data;
-  } catch (err) {
-    console.error('CM.com request failed', err);
-    return memo?.data ?? [];
-  }
+  const events = (await kept(request, keptEvents(request))) ?? [];
+  // a copy can be a few hours old: a night that has ended since is not coming any more
+  const now = Date.now();
+  return events.filter((e) => !e.endAt || Date.parse(e.endAt) > now);
+}
+
+/**
+ * Reads the events from CM.com again, now, and keeps that as the new copy (after an order, after
+ * the crew changed how prices are read, or with "Read again" in the admin). With the id of the
+ * event an order was for, what Cloudflare's cache holds of that event is forgotten first.
+ */
+export async function renewEvents(request: Request, eventId?: string): Promise<void> {
+  if (!cmConfigured()) return;
+  await forgetCmCache(eventId);
+  await renew(request, keptEvents(request)).catch(() => {});
 }
 
 export async function nextEvent(brand: Brand, request?: Request): Promise<LiveEvent | undefined> {
@@ -651,11 +672,11 @@ export async function eventTickets(request: Request, id: string): Promise<AdminT
 }
 
 /**
- * Called by the webhook: forget what is cached, so the next visitor sees fresh stock.
+ * Forgets what Cloudflare's own cache holds of CM.com's answers (it only works on a domain of our own,
+ * not on the workers.dev address), so the next reading is CM.com's own. renewEvents() calls it.
  * With the id of the event the order was for, that event's tickets are forgotten too.
  */
 export async function forgetCmCache(eventId?: string) {
-  memo = undefined;
   const edge = (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
   if (!edge) return;
   const base = (getEnv('CM_API_BASE') ?? DEFAULT_BASE).replace(/\/$/, '');

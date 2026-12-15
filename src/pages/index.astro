@@ -23,10 +23,14 @@ import { longDate, today } from '~/lib/time';
 export const prerender = false;
 
 // the next night the crew picked in /admin/, or the next Tuesday while they picked none
-const { night } = await comingAfterworkz(Astro.request);
-// the films of our YouTube playlist; the part stays off the page while YouTube gives none
-const filmed = await filmList();
-const edition = await nextEvent('invite', Astro.request);
+// everything the page needs from elsewhere is asked for at once, not one after the other
+// (the films of our YouTube playlist: the part stays off the page while YouTube gives none)
+const [{ night }, filmed, edition, courses] = await Promise.all([
+  comingAfterworkz(Astro.request),
+  filmList(Astro.request),
+  nextEvent('invite', Astro.request),
+  coursesOn(Astro.request),
+]);
 const typed = invite.next && invite.next.date >= today().iso ? invite.next : null;
 const inviteDate = edition?.date ?? typed?.date;
 // a date typed by hand can be known before its tickets are: the button waits for the tickets
@@ -38,7 +42,6 @@ const sentence =
   );
 import { coursesOn } from '~/lib/offer';
 // the Courses page can be switched off in the admin: then nothing leads to it
-const courses = await coursesOn(Astro.request);
 ---
 
 <Base

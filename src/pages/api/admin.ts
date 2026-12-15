@@ -3,7 +3,7 @@ import { AUTOMATIONS, isEmailKind, type EmailSetup } from '~/data/emails';
 import { crewList, crewOf, dropCrew, may, saveCrew, type Part } from '~/lib/admin';
 import { isDay, noteNight, pickedNights, setNight } from '~/lib/agenda';
 import { emailLog, emailSetup, loggedEmail, saveEmailSetup, sendAuto, senderDomain } from '~/lib/emails';
-import { eventTickets, forgetCmCache, savePriceUnit, ticketsOverview } from '~/lib/cm';
+import { eventTickets, renewEvents, savePriceUnit, ticketsOverview } from '~/lib/cm';
 import { analyticsOverview, forgetAnalytics, isPeriod } from '~/lib/ga';
 import { conversations, markRead, postMessage, saveWelcome, threadOf, unreadFrom } from '~/lib/inbox';
 import { allMembers, cleanEmail, memberById } from '~/lib/members';
@@ -191,7 +191,7 @@ export const POST: APIRoute = async ({ request }) => {
         return json({ ok: true, message: 'Saved. The site shows prices this way from now on.', tickets: await ticketsOverview(request) });
       }
       case 'tickets-refresh': {
-        await forgetCmCache();
+        await renewEvents(request);
         return json({ ok: true, message: 'Read again from CM.com.', tickets: await ticketsOverview(request) });
       }
 

@@ -1,3 +1,4 @@
+import { serverTiming, timed } from '~/lib/timing';
 import { defineMiddleware } from 'astro:middleware';
 import { counted, gaId } from '~/lib/analytics';
 
@@ -86,5 +87,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // WordPress ?p=123 / ?page_id=123 links
   if (pathname === '/' && (searchParams.has('p') || searchParams.has('page_id'))) return context.redirect('/', 301);
 
-  return guard(await next(), context.url);
+  // what the page waited for (the database, CM.com, YouTube) goes along in the answer's Server-Timing header
+  const { out, marks, ms } = await timed(() => next());
+  const answer = guard(out, context.url);
+  answer.headers.set('Server-Timing', serverTiming(marks, ms));
+  return answer;
 });

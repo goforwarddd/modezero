@@ -20,11 +20,14 @@ import { longDate } from '~/lib/time';
 export const prerender = false;
 
 // the next night the crew picked in /admin/, or the next Tuesday while they picked none
-const { night, coming } = await comingAfterworkz(Astro.request);
-const event = await nextEvent('afterworkz', Astro.request);
+// everything the page needs from elsewhere is asked for at once, not one after the other
+const [{ night, coming }, event, themes] = await Promise.all([
+  comingAfterworkz(Astro.request),
+  nextEvent('afterworkz', Astro.request),
+  shownThemes(Astro.request),
+]);
 const special = night.special;
 // the theme nights, each with a hand of photos from its folder (the admin's Photos page)
-const themes = await shownThemes(Astro.request);
 const venue = special?.venue || [a.venue.name, a.venue.address].filter(Boolean).join(', ');
 const hours = a.doors ? (a.until ? `from ${a.doors} to ${a.until}` : `from ${a.doors}`) : '';
 ---
