@@ -9,6 +9,11 @@
     "binding": "ASSETS"
   },
   "observability": { "enabled": true },
+  // The Worker runs next to the database (Supabase, in London) instead of next to the visitor: a page
+  // asks the database a few things, and each question is then a few milliseconds instead of a trip
+  // across the world. Pictures, styles and scripts still come from the place nearest the visitor.
+  // If the database ever moves, change the region here (cloud:region, as Cloudflare names them).
+  "placement": { "region": "aws:eu-west-2" },
   // Variables added in the Cloudflare dashboard (for example SUPABASE_URL) stay when the repo deploys.
   "keep_vars": true,
   // Plain settings. Secrets (CM_PRODUCT_TOKEN, CM_WEBHOOK_KEY, RESEND_API_KEY, SUPABASE_SECRET_KEY, GA_SERVICE_ACCOUNT)
