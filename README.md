@@ -66,6 +66,32 @@ The Ø in the bar is a drawing, not a picture: `tools/symbol.py` traced it from 
 
 The icon next to the site's name in a browser tab is that same Ø, chalk on a black tile. `python3 tools/favicon.py` makes the four files from `src/assets/mode-zero-symbol.svg`: `public/favicon.svg`, `favicon-32.png` and `favicon.ico` carry the Ø as one solid shape (at tab size the scribble turns to gray dust), `apple-touch-icon.png` for a phone's home screen carries the scribbled Ø itself. Browsers hold on to a tab icon for a long time, so after a change raise the number behind `?v=` on the three icon links in `src/layouts/Base.astro`.
 
+### Speed: what a page waits for
+
+A page is made per visit, so it is as fast as the slowest thing it has to ask for. Three things keep
+that short:
+
+- **Kept copies** (`src/lib/kept.ts`). CM.com's events and tickets and YouTube's list of films are
+  kept: a page answers with the copy, and when the copy is past its time (five minutes for tickets,
+  half an hour for films) a new one is made behind the scenes for the next visitor. The copy is in
+  the Worker's memory and in the database (table `settings`, keys `kept:cm:events` and
+  `kept:yt:films:<playlist>`), because the Worker runs as many short-lived instances that share no
+  memory. CM.com's webhook and "Read again" in the admin (Tickets) make a new copy at once. While
+  CM.com or YouTube is down the old copy stays and nobody waits; a visitor only ever waits for
+  CM.com when there is no copy yet or the copy is older than six hours.
+- **The Worker runs next to the database** (`placement` in `wrangler.jsonc`: `aws:eu-west-2`,
+  London, where the Supabase project is). A question to the database is then a few milliseconds.
+  The answer's `cf-placement` header says where it ran (`remote-LHR`).
+- **Asking at once.** Home and Afterworkz ask for everything they need together, not one after the other.
+
+To see where time goes: every answer has a `Server-Timing` header (the browser's developer tools
+show it under Network, Timing) with what the page waited for: `db` (the database), `cm`, `yt`,
+`cm-copy` (answered from the kept copy), `cm-copy-renewing` (answered from the copy, new one on
+its way) and `app` (all the Worker's work). Only durations and counts.
+
+Cloudflare's own cache (`caches.default`, still used inside `src/lib/cm.ts`) does nothing on the
+`workers.dev` address; it starts to help once modezero.nl points to the Worker.
+
 ### The admin's menu
 
 Every page of the admin stands in the same frame: the menu on the left (a row along the bottom on a
